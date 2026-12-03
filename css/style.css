@@ -489,6 +489,10 @@ textarea::placeholder{color:#9aa297}
 .work-actions button:hover,.recite-buttons button:hover{color:var(--rust)}
 .work-actions .favorite-button[aria-pressed="true"]{color:var(--rust)}
 .work-actions .text-link,.recite-buttons .text-link{font-family:"Liyu Xingkai",var(--serif);font-size:15px;color:#304d3f}
+/* 词作欣赏 · 延伸阅读：四阕之外，去查古诗词 */
+.works-more{margin:38px auto 0;text-align:center}
+.works-more p{margin:0 0 10px;font-family:"Liyu Xingkai",var(--serif);font-size:15px;letter-spacing:.14em;color:#8d8272}
+.works-more .text-link{display:inline-block}
 .work-side{margin-top:53px;border-left:1px solid #cbd3c8;padding-left:17px;height:max-content;transition:border-color .5s ease,box-shadow .5s ease;will-change:transform;position:sticky;top:140px;align-self:start;opacity:var(--entry-progress,.2);transform:translateX(calc(var(--scroll-y,0px) * -.08)) scale(calc(.96 + var(--entry-progress,0) * .04))}
 .work-entry.is-active .work-side{border-left-color:var(--gold);box-shadow:-10px 0 30px -18px rgba(199,170,119,.5)}
 .work-side span{font-family:"Liyu Xingkai",var(--serif);font-size:14px;color:#8d523c;letter-spacing:.12em}
