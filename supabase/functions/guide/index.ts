@@ -11,6 +11,17 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { request as httpsRequest } from "node:https";
 
+// 课堂育人线：学案 / 小测 / 引用核对 / 三阶提示
+// 纯逻辑放在 teaching.ts，不碰网络与文件句柄，单测可直接覆盖。
+import {
+  buildLesson,
+  buildQuiz,
+  buildTutorInstruction,
+  checkCitations,
+  loadPoemMeta,
+  tutorFallback,
+} from "./teaching.ts";
+
 // ---------- 纯逻辑层（无网络、无 Deno 依赖，单元测试直接覆盖） ----------
 // 说明：本平台部署只打包 index.ts，故纯函数内联在此（不拆文件），用 export 暴露给 tests/ai-guide.test.ts
 
@@ -2617,6 +2628,16 @@ if (typeof Deno !== "undefined") {
   const poemSlug = normalize(body.poemSlug, 80);
   const page = normalize(body.page, 40);
   const sessionId = normalize(body.sessionId, 80);
+  // 课堂线参数：学段、提示阶数、是否揭示答案、学案范围、小测类型与题量
+  const grade = normalize(body.grade, 10) === "senior" ? "senior" : "junior";
+  const hintLevel = Math.max(1, Math.min(3, Number(body.hintLevel) || 1));
+  const reveal = body.reveal === true;
+  const focus = Array.isArray(body.focus)
+    ? body.focus.map((item: any) => normalize(item, 20)).filter(Boolean).slice(0, 6)
+    : [];
+  const quizKind = normalize(body.kind, 10);
+  const quizCount = Math.max(1, Math.min(5, Number(body.count) || 3));
+  const quizSeed = normalize(body.seed, 40);
   // 只保留最近 6 轮历史，避免上下文无限增长
   const history = Array.isArray(body.history)
     ? body.history
@@ -2654,7 +2675,7 @@ if (typeof Deno !== "undefined") {
 
     // 时间闸（问句）：读者直接问到 978 年以后的人和事，就明说自己不知道，
     // 不必检索、不必调模型，也不会出现「拿 975 年旧事答北宋灭亡」这种错位
-    if (action === "ask" && message) {
+    if ((action === "ask" || action === "tutor") && message) {
       const futureAsk = checkFutureQuestion(message);
       if (futureAsk) {
         logGuide({
@@ -2692,6 +2713,155 @@ if (typeof Deno !== "undefined") {
           ? `在词库里找到 ${rows.length} 首相关的词。`
           : "词库里暂时没有直接对应的词作，换个意象试试，比如「春水」「西楼」「梧桐」。",
         sources: clean,
+      });
+    }
+
+    // ---------- 课堂育人线：学案 / 小测 / 引用核对 / 三阶提示 ----------
+    // 前三个动作是规则化的：不调模型，结果可预测、可单测，也不消耗额度。
+    if (action === "lesson") {
+      const target = poemSlug ? await fetchPoem(poemSlug) : null;
+      if (!target) return jsonResponse({ error: "请先选择一首词。" }, 400);
+      const metas = loadPoemMeta(ROOT_DIR);
+      const lesson = buildLesson(target, metas[target.slug], grade, focus);
+      // 知人论世段挂两三条可核对出处：只挂检索命中的卷，不硬凑
+      try {
+        const hits = await searchHistory(`${target.title} ${(target.keywords ?? []).join(" ")}`, undefined, 2);
+        const cites = hits.map((hit) => ({
+          book: hit.book,
+          juan: hit.juan,
+          quote: hit.text.slice(0, 60),
+          url: hit.url,
+          tierLabel: tierName(chunkTier(hit)),
+        }));
+        if (cites.length) {
+          lesson.citations = cites;
+          const historySection = lesson.sections.find((section: any) => section.id === "history");
+          if (historySection) historySection.citations = cites;
+        }
+      } catch (error) {
+        console.warn("学案出处检索失败，降级为无引用", error);
+      }
+      logGuide({
+        session_id: sessionId,
+        mode: action,
+        page,
+        question: target.title,
+        answer: `lesson:${lesson.sections.length}`,
+        model: "rule",
+        tokens: 0,
+        tools: null,
+      });
+      return jsonResponse({ action, lesson, model: "rule" });
+    }
+
+    if (action === "quiz") {
+      const kind = quizKind === "imagery" || quizKind === "craft" ? quizKind : "date";
+      const poems = await loadPoems();
+      const items = buildQuiz(poems as any, loadPoemMeta(ROOT_DIR), kind, quizCount, quizSeed, poemSlug);
+      logGuide({
+        session_id: sessionId,
+        mode: action,
+        page,
+        question: `${kind}:${poemSlug || "all"}`,
+        answer: `quiz:${items.length}`,
+        model: "rule",
+        tokens: 0,
+        tools: null,
+      });
+      return jsonResponse({ action, items, model: "rule" });
+    }
+
+    if (action === "cite_check") {
+      if (!message) return jsonResponse({ error: "请先贴上要核对的文字。" }, 400);
+      loadRuntimeRag();
+      const chunks = [...(loadHistoryIndex()?.chunks ?? []), ...runtimeChunks];
+      const { checks, summary } = checkCitations(message, (book, juan) => {
+        const clean = juan.replace(/^第/, "");
+        const found = chunks.find((chunk) => {
+          if (chunk.juan.replace(/^第/, "") !== clean) return false;
+          return chunk.book === book || chunk.book.includes(book) || book.includes(chunk.book);
+        });
+        return found ? { text: found.text, url: found.url } : null;
+      });
+      logGuide({
+        session_id: sessionId,
+        mode: action,
+        page,
+        question: message.slice(0, 200),
+        answer: `cite:${summary.verified}/${summary.total}`,
+        model: "rule",
+        tokens: 0,
+        tools: null,
+      });
+      return jsonResponse({ action, checks, summary, model: "rule" });
+    }
+
+    if (action === "tutor") {
+      const target = poemSlug ? await fetchPoem(poemSlug) : null;
+      if (!target) return jsonResponse({ error: "请先选择一首词。" }, 400);
+      const metas = loadPoemMeta(ROOT_DIR);
+      const fallback = tutorFallback(hintLevel, target, metas[target.slug]);
+      let prompt = fallback.prompt;
+      let answer: string | null = null;
+      let resultModel = "rule";
+      try {
+        const guided = await callModel([
+          {
+            role: "system",
+            content: "你是一位中学语文教师，负责用问题引导学生自己读词：只依据给定词作，不编造史实，不逐句翻译，不给整首译文。",
+          },
+          { role: "user", content: buildTutorInstruction(hintLevel, target, message, metas[target.slug]) },
+        ], { maxTokens: 160, temperature: 0.6 });
+        if (guided.text) {
+          prompt = guided.text.split(/\n+/)[0].trim().slice(0, 120);
+          resultModel = guided.model;
+        }
+      } catch (error) {
+        console.warn("诗教提示改用本地模板", error);
+      }
+      // 参考答案只在第三阶且明确 reveal 时下发，避免前端藏、后端已发
+      if (hintLevel === 3 && reveal) {
+        try {
+          const detail = await callModel([
+            {
+              role: "system",
+              content: "你是一位中学语文教师，负责给出简洁的参考解读：只依据给定词作，不编造史实。",
+            },
+            {
+              role: "user",
+              content: `学生读《${target.title}》，问：「${message || "这首词怎么读"}」。请给 80—140 字参考解读，先点手法，再说情感，只依据这首词：\n${target.content}`,
+            },
+          ], { maxTokens: 240, temperature: 0.5 });
+          if (detail.text) {
+            answer = detail.text;
+            resultModel = detail.model;
+          }
+        } catch (error) {
+          console.warn("诗教参考答案生成失败", error);
+        }
+      }
+      logGuide({
+        session_id: sessionId,
+        mode: action,
+        page,
+        question: message.slice(0, 200),
+        answer: prompt.slice(0, 200),
+        model: resultModel,
+        tokens: null,
+        tools: null,
+      });
+      return jsonResponse({
+        action,
+        hint: {
+          level: hintLevel,
+          focus: fallback.focus,
+          prompt,
+          lookAt: fallback.lookAt,
+          followUps: fallback.followUps,
+        },
+        answer,
+        citations: [],
+        model: resultModel,
       });
     }
 

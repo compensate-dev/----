@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <!-- 文档头部：字符集、移动端视口、主题色、SEO 描述、分页标题，以及共用的样式表与交互脚本 -->
 <!-- 社交分享标签：部署到线上后请把 og:image 换成完整绝对地址（如 https://你的域名/ci-hero-background.jpg） -->
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e8eee4"><meta name="description" content="四阕词，四段心绪：读原句、读背景，也读见一个人的半生怎样藏进字里。附浏览器诵读与朗读建议。"><meta property="og:site_name" content="一梦江愁·李煜词境"><meta property="og:type" content="website"><meta property="og:title" content="词间春水｜一梦江愁·李煜词境"><meta property="og:description" content="四阕词，四段心绪：读原句、读背景，也读见一个人的半生怎样藏进字里。附浏览器诵读与朗读建议。"><meta property="og:image" content="../assets/image/ci-hero-background.jpg"><meta property="og:locale" content="zh_CN"><title>词间春水｜一梦江愁·李煜词境</title><link rel="stylesheet" href="../css/style.css?v=f173"><script src="../js/script.js?v=f178" defer></script><script src="../js/ai-guide.js?v=f142" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e8eee4"><meta name="description" content="四阕词，四段心绪：读原句、读背景，也读见一个人的半生怎样藏进字里。附浏览器诵读与朗读建议。"><meta property="og:site_name" content="一梦江愁·李煜词境"><meta property="og:type" content="website"><meta property="og:title" content="词间春水｜一梦江愁·李煜词境"><meta property="og:description" content="四阕词，四段心绪：读原句、读背景，也读见一个人的半生怎样藏进字里。附浏览器诵读与朗读建议。"><meta property="og:image" content="../assets/image/ci-hero-background.jpg"><meta property="og:locale" content="zh_CN"><title>词间春水｜一梦江愁·李煜词境</title><link rel="stylesheet" href="../css/style.css?v=f178"><script src="../js/script.js?v=f178" defer></script><script src="../js/ai-guide.js?v=f143" defer></script><script src="../js/mode.js?v=f1" defer></script><script src="../js/classroom.js?v=f1" defer></script></head>
 <body>
 <!-- 跳过导航：键盘用户按 Tab 时可直接跳入正文(#main-content) -->
   <a class="skip-link" href="#main-content">跳至主要内容</a>
@@ -20,6 +20,49 @@
 <!-- 词牌快速跳转标签：点击锚点滚动到对应词作；位于画廊外层，不随画廊背景一起滚动 -->
     <section class="subhero ci-hero"><div class="ci-hero-drift" aria-hidden="true"></div><div class="subhero-copy"><p class="eyebrow">SELECTED CI · 03</p><h1>一阕词，<br><em>半生</em>心事。</h1><p>人是梦里人，词是梦里话。四阕词，四段心绪——点开词牌，读原句、读背景，也读见一个人怎样把不能说的话，交给词。</p></div><div class="floating-verse"><span>春水向东</span><b>愁</b><small>LI YU · CI</small></div><div class="scroll-hint" aria-hidden="true"><i><b></b></i><span class="hint-desktop">滚轮向下 · 读他的词</span><span class="hint-touch">向上滑动 · 读他的词</span></div></section>
     <section class="works section-wrap"><span class="works-mountain works-mountain-left" aria-hidden="true"></span><span class="works-mountain works-mountain-right" aria-hidden="true"></span><div class="section-kicker">01 <span>FOUR POEMS</span></div><div class="works-heading"><h2>一阕一境，<br>读到春水深处。</h2><p>选一阕词，打开它的笺注。<br>也可以点「为我诵读」，让句子在耳边慢慢展开。</p></div>
+      <!-- 课堂育人线：按当前词作生成学案与随堂三问；学生模式由 js/mode.js 控制隐藏入口 -->
+      <section class="classroom-panel" aria-labelledby="classroomTitle">
+        <div class="classroom-inner">
+          <header class="classroom-head">
+            <div>
+              <p class="section-kicker">CLASSROOM <span>LESSON &amp; QUIZ</span></p>
+              <h3 id="classroomTitle">课堂学案与随堂三问</h3>
+              <p>按当前阅读的词作生成学案；参考答案默认收起，标「教师可见」。随堂三问只作即时判断，不计分、不排名。</p>
+            </div>
+            <span class="classroom-current" aria-live="polite">当前词作：《虞美人》</span>
+          </header>
+          <div class="classroom-toolbar">
+            <div class="classroom-lesson-tools" role="group" aria-label="学案设置">
+              <label class="classroom-field">学段
+                <select class="lesson-grade"><option value="junior">初中</option><option value="senior">高中</option></select>
+              </label>
+              <fieldset class="classroom-focus">
+                <legend>学案范围</legend>
+                <label><input type="checkbox" value="preview" checked>预习</label>
+                <label><input type="checkbox" value="recite" checked>诵读</label>
+                <label><input type="checkbox" value="imagery" checked>意象</label>
+                <label><input type="checkbox" value="craft" checked>手法</label>
+                <label><input type="checkbox" value="history" checked>知人论世</label>
+                <label><input type="checkbox" value="writing" checked>写作</label>
+              </fieldset>
+              <button class="classroom-btn lesson-generate" type="button">生成学案</button>
+              <button class="classroom-btn is-ghost lesson-print" type="button" disabled>打印/导出</button>
+            </div>
+            <div class="classroom-quiz-tools" role="group" aria-label="随堂小测">
+              <label class="classroom-field">题型
+                <select class="quiz-kind">
+                  <option value="date">写作时间</option>
+                  <option value="imagery">意象</option>
+                  <option value="craft">手法</option>
+                </select>
+              </label>
+              <button class="classroom-btn quiz-start" type="button">随堂三问</button>
+            </div>
+          </div>
+          <div class="lesson-output" aria-live="polite"></div>
+          <div class="quiz-output" aria-live="polite"></div>
+        </div>
+      </section>
       <nav class="poem-tabs" aria-label="选择词作"><a href="#虞美人">虞美人</a><a href="#相见欢">相见欢</a><a href="#浪淘沙令">浪淘沙令</a><a href="#清平乐">清平乐</a></nav>
       <!-- 单独呈现收藏清单，方便读者跳回已存词作或逐首移除。 -->
       <div class="favorites-toolbar"><button class="favorites-toggle" type="button" aria-expanded="false" aria-controls="favoritesPanel">我的收藏 <span class="favorites-count" aria-live="polite">0</span></button></div>
@@ -31,13 +74,13 @@
 <!-- 词作画廊：四首词统一包裹，背景为 poem-background.jpg 叠半透明纸色(poem-gallery) -->
       <div class="poem-gallery">
 <!-- 词 01：虞美人（正文 / 操作按钮 / 展开笺注 / 侧栏读词提示） -->
-      <article class="work-entry" id="虞美人"><div class="work-number">01</div><div class="work-main"><div class="work-meta"><span>故国之思</span><span>·</span><span>约作于北宋初年</span></div><h3>虞美人<small>春花秋月何时了</small></h3><div class="poem-text">春花秋月何时了？往事知多少。<br>小楼昨夜又东风，故国不堪回首月明中。<br><br>雕栏玉砌应犹在，只是朱颜改。<br>问君能有几多愁？恰似一江春水向东流。</div><div class="work-actions"><button class="read-aloud" data-poem="春花秋月何时了？往事知多少。小楼昨夜又东风，故国不堪回首月明中。雕栏玉砌应犹在，只是朱颜改。问君能有几多愁？恰似一江春水向东流。">为我诵读　▶</button><button class="favorite-button" aria-pressed="false">♡ 收藏这首</button><a class="text-link" href="listen.html#朗读">看诵读视频 ↗</a></div><details class="annotation"><summary>写作背景与笺注 <span>＋</span></summary><div><p><strong>写作背景：</strong>此词一般认为作于李煜被俘、居于汴京期间。身为亡国之君，春花秋月的美景反而勾起他对故国与往事的追忆。具体写作年份及背景细节，历来有不同说法。</p><p><strong>词句笺注：</strong>“春花秋月”本是美好时序，在词人眼中却成了触发愁思的无情循环；“一江春水”以奔流不尽的江水写愁，意象阔大，情感绵长。</p></div></details></div><div class="work-side"><span>读词时</span><p>试着将「春花秋月」与「故国不堪回首」之间的情绪转折，读得稍慢一些。</p></div></article>
+      <article class="work-entry" id="虞美人" data-slug="yu-mei-ren-chun-hua-qiu-yue"><div class="work-number">01</div><div class="work-main"><div class="work-meta"><span>故国之思</span><span>·</span><span>约作于北宋初年</span></div><h3>虞美人<small>春花秋月何时了</small></h3><div class="poem-text">春花秋月何时了？往事知多少。<br>小楼昨夜又东风，故国不堪回首月明中。<br><br>雕栏玉砌应犹在，只是朱颜改。<br>问君能有几多愁？恰似一江春水向东流。</div><div class="work-actions"><button class="read-aloud" data-poem="春花秋月何时了？往事知多少。小楼昨夜又东风，故国不堪回首月明中。雕栏玉砌应犹在，只是朱颜改。问君能有几多愁？恰似一江春水向东流。">为我诵读　▶</button><button class="favorite-button" aria-pressed="false">♡ 收藏这首</button><a class="text-link" href="listen.html#朗读">看诵读视频 ↗</a></div><details class="annotation"><summary>写作背景与笺注 <span>＋</span></summary><div><p><strong>写作背景：</strong>此词一般认为作于李煜被俘、居于汴京期间。身为亡国之君，春花秋月的美景反而勾起他对故国与往事的追忆。具体写作年份及背景细节，历来有不同说法。</p><p><strong>词句笺注：</strong>“春花秋月”本是美好时序，在词人眼中却成了触发愁思的无情循环；“一江春水”以奔流不尽的江水写愁，意象阔大，情感绵长。</p></div></details></div><div class="work-side"><span>读词时</span><p>试着将「春花秋月」与「故国不堪回首」之间的情绪转折，读得稍慢一些。</p></div></article>
 <!-- 词 02：相见欢 -->
-      <article class="work-entry" id="相见欢"><div class="work-number">02</div><div class="work-main"><div class="work-meta"><span>离愁别绪</span><span>·</span><span>《相见欢》</span></div><h3>相见欢<small>无言独上西楼</small></h3><div class="poem-text">无言独上西楼，月如钩。<br>寂寞梧桐深院锁清秋。<br><br>剪不断，理还乱，是离愁。<br>别是一般滋味在心头。</div><div class="work-actions"><button class="read-aloud" data-poem="无言独上西楼，月如钩。寂寞梧桐深院锁清秋。剪不断，理还乱，是离愁。别是一般滋味在心头。">为我诵读　▶</button><button class="favorite-button" aria-pressed="false">♡ 收藏这首</button><a class="text-link" href="listen.html#朗读">看诵读视频 ↗</a></div><details class="annotation"><summary>写作背景与笺注 <span>＋</span></summary><div><p><strong>写作背景：</strong>词中西楼、钩月、深院构成清冷幽闭的空间。常被视为李煜后期抒写身世离愁的作品，具体创作时间并无定论。</p><p><strong>词句笺注：</strong>「剪不断，理还乱」把抽象的愁写成纠缠难解的丝缕；结句不再铺陈，只说这是一种「别是」的滋味，余味悠长。</p></div></details></div><div class="work-side"><span>读词时</span><p>月如钩，夜清冷。让「剪不断」的停顿更长一点。</p></div></article>
+      <article class="work-entry" id="相见欢" data-slug="xiang-jian-huan-wu-yan-du-shang"><div class="work-number">02</div><div class="work-main"><div class="work-meta"><span>离愁别绪</span><span>·</span><span>《相见欢》</span></div><h3>相见欢<small>无言独上西楼</small></h3><div class="poem-text">无言独上西楼，月如钩。<br>寂寞梧桐深院锁清秋。<br><br>剪不断，理还乱，是离愁。<br>别是一般滋味在心头。</div><div class="work-actions"><button class="read-aloud" data-poem="无言独上西楼，月如钩。寂寞梧桐深院锁清秋。剪不断，理还乱，是离愁。别是一般滋味在心头。">为我诵读　▶</button><button class="favorite-button" aria-pressed="false">♡ 收藏这首</button><a class="text-link" href="listen.html#朗读">看诵读视频 ↗</a></div><details class="annotation"><summary>写作背景与笺注 <span>＋</span></summary><div><p><strong>写作背景：</strong>词中西楼、钩月、深院构成清冷幽闭的空间。常被视为李煜后期抒写身世离愁的作品，具体创作时间并无定论。</p><p><strong>词句笺注：</strong>「剪不断，理还乱」把抽象的愁写成纠缠难解的丝缕；结句不再铺陈，只说这是一种「别是」的滋味，余味悠长。</p></div></details></div><div class="work-side"><span>读词时</span><p>月如钩，夜清冷。让「剪不断」的停顿更长一点。</p></div></article>
 <!-- 词 03：浪淘沙令 -->
-      <article class="work-entry" id="浪淘沙令"><div class="work-number">03</div><div class="work-main"><div class="work-meta"><span>羁旅幽思</span><span>·</span><span>《浪淘沙令》</span></div><h3>浪淘沙令<small>帘外雨潺潺</small></h3><div class="poem-text">帘外雨潺潺，春意阑珊。<br>罗衾不耐五更寒。梦里不知身是客，一晌贪欢。<br><br>独自莫凭栏，无限江山，别时容易见时难。<br>流水落花春去也，天上人间。</div><div class="work-actions"><button class="read-aloud" data-poem="帘外雨潺潺，春意阑珊。罗衾不耐五更寒。梦里不知身是客，一晌贪欢。独自莫凭栏，无限江山，别时容易见时难。流水落花春去也，天上人间。">为我诵读　▶</button><button class="favorite-button" aria-pressed="false">♡ 收藏这首</button><a class="text-link" href="listen.html#朗读">看诵读视频 ↗</a></div><details class="annotation"><summary>写作背景与笺注 <span>＋</span></summary><div><p><strong>写作背景：</strong>作品写梦醒后的孤独与羁旅之感。「身是客」道出身份与处境的变化，春意将尽也像故国难再。</p><p><strong>词句笺注：</strong>「流水落花春去也」把暮春景色与人生失落叠合；末句「天上人间」以空间距离写出今昔之隔。</p></div></details></div><div class="work-side"><span>读词时</span><p>开篇如雨声渐近，收尾的「天上人间」却像一扇轻轻合上的门。</p></div></article>
+      <article class="work-entry" id="浪淘沙令" data-slug="lang-tao-sha-lian-wai-yu-chan"><div class="work-number">03</div><div class="work-main"><div class="work-meta"><span>羁旅幽思</span><span>·</span><span>《浪淘沙令》</span></div><h3>浪淘沙令<small>帘外雨潺潺</small></h3><div class="poem-text">帘外雨潺潺，春意阑珊。<br>罗衾不耐五更寒。梦里不知身是客，一晌贪欢。<br><br>独自莫凭栏，无限江山，别时容易见时难。<br>流水落花春去也，天上人间。</div><div class="work-actions"><button class="read-aloud" data-poem="帘外雨潺潺，春意阑珊。罗衾不耐五更寒。梦里不知身是客，一晌贪欢。独自莫凭栏，无限江山，别时容易见时难。流水落花春去也，天上人间。">为我诵读　▶</button><button class="favorite-button" aria-pressed="false">♡ 收藏这首</button><a class="text-link" href="listen.html#朗读">看诵读视频 ↗</a></div><details class="annotation"><summary>写作背景与笺注 <span>＋</span></summary><div><p><strong>写作背景：</strong>作品写梦醒后的孤独与羁旅之感。「身是客」道出身份与处境的变化，春意将尽也像故国难再。</p><p><strong>词句笺注：</strong>「流水落花春去也」把暮春景色与人生失落叠合；末句「天上人间」以空间距离写出今昔之隔。</p></div></details></div><div class="work-side"><span>读词时</span><p>开篇如雨声渐近，收尾的「天上人间」却像一扇轻轻合上的门。</p></div></article>
 <!-- 词 04：清平乐 -->
-      <article class="work-entry" id="清平乐"><div class="work-number">04</div><div class="work-main"><div class="work-meta"><span>相思之苦</span><span>·</span><span>《清平乐》</span></div><h3>清平乐<small>别来春半</small></h3><div class="poem-text">别来春半，触目柔肠断。<br>砌下落梅如雪乱，拂了一身还满。<br><br>雁来音信无凭，路遥归梦难成。<br>离恨恰如春草，更行更远还生。</div><div class="work-actions"><button class="read-aloud" data-poem="别来春半，触目柔肠断。砌下落梅如雪乱，拂了一身还满。雁来音信无凭，路遥归梦难成。离恨恰如春草，更行更远还生。">为我诵读　▶</button><button class="favorite-button" aria-pressed="false">♡ 收藏这首</button><a class="text-link" href="listen.html#朗读">看诵读视频 ↗</a></div><details class="annotation"><summary>写作背景与笺注 <span>＋</span></summary><div><p><strong>写作背景：</strong>此词以春日怀人为题，落梅、远雁、归梦层层推进。全词用细腻的景物写离别后的思念。</p><p><strong>词句笺注：</strong>「离恨恰如春草，更行更远还生」以春草喻离恨，越走越远，愁绪反而滋生不绝，是李煜词中流传极广的名句。</p></div></details></div><div class="work-side"><span>读词时</span><p>试想春草一路蔓延，「更行更远还生」便不只是景色。</p></div></article>
+      <article class="work-entry" id="清平乐" data-slug="qing-ping-yue-bie-lai-chun-ban"><div class="work-number">04</div><div class="work-main"><div class="work-meta"><span>相思之苦</span><span>·</span><span>《清平乐》</span></div><h3>清平乐<small>别来春半</small></h3><div class="poem-text">别来春半，触目柔肠断。<br>砌下落梅如雪乱，拂了一身还满。<br><br>雁来音信无凭，路遥归梦难成。<br>离恨恰如春草，更行更远还生。</div><div class="work-actions"><button class="read-aloud" data-poem="别来春半，触目柔肠断。砌下落梅如雪乱，拂了一身还满。雁来音信无凭，路遥归梦难成。离恨恰如春草，更行更远还生。">为我诵读　▶</button><button class="favorite-button" aria-pressed="false">♡ 收藏这首</button><a class="text-link" href="listen.html#朗读">看诵读视频 ↗</a></div><details class="annotation"><summary>写作背景与笺注 <span>＋</span></summary><div><p><strong>写作背景：</strong>此词以春日怀人为题，落梅、远雁、归梦层层推进。全词用细腻的景物写离别后的思念。</p><p><strong>词句笺注：</strong>「离恨恰如春草，更行更远还生」以春草喻离恨，越走越远，愁绪反而滋生不绝，是李煜词中流传极广的名句。</p></div></details></div><div class="work-side"><span>读词时</span><p>试想春草一路蔓延，「更行更远还生」便不只是景色。</p></div></article>
       </div>
     </section>
     </div>

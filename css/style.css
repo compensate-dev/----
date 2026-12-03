@@ -3122,3 +3122,186 @@ body.home-page.stage-mode{height:100svh;height:100dvh} /* dvh 跟随移动端地
   0%,100%{box-shadow:0 8px 18px rgba(110,38,20,.32),inset 0 0 0 2px rgba(247,239,221,.22)}
   50%{box-shadow:0 8px 24px rgba(160,58,36,.5),0 0 0 6px rgba(160,58,36,.16),inset 0 0 0 2px rgba(247,239,221,.34)}
 }
+
+/* ================= 课堂 / 学生模式（js/mode.js 写入 body 类） ================= */
+/* 课堂模式：正文放大、提高对比度、隐去装饰侧栏与动效 */
+body.class-mode{--line:#c4ccbd;--muted:#4b5a4f;background:#f6f6f0;color:#16261d;font-size:17px;line-height:2}
+body.class-mode .work-side,
+body.class-mode .works-mountain,
+body.class-mode .floating-verse,
+body.class-mode .scroll-hint,
+body.class-mode .work-watermark,
+body.class-mode .ci-hero-drift,
+body.class-mode .stage-ambience,
+body.class-mode .hero-cloud,
+body.class-mode .hero-lantern-field,
+body.class-mode .hero-petals,
+body.class-mode .stage-hint,
+body.class-mode .bamboo-leaves,
+body.class-mode .main-nav{animation:none!important}
+body.class-mode .work-side,
+body.class-mode .works-mountain,
+body.class-mode .floating-verse,
+body.class-mode .scroll-hint,
+body.class-mode .work-watermark,
+body.class-mode .ci-hero-drift,
+body.class-mode .stage-ambience,
+body.class-mode .hero-cloud,
+body.class-mode .hero-lantern-field,
+body.class-mode .hero-petals,
+body.class-mode .stage-hint,
+body.class-mode .bamboo-leaves{display:none!important}
+body.class-mode *,
+body.class-mode *::before,
+body.class-mode *::after{animation:none!important;transition:none!important}
+body.class-mode main,
+body.class-mode .poem-text,
+body.class-mode .work-main p,
+body.class-mode .lesson-prompt,
+body.class-mode .lesson-task{color:#12231a}
+body.class-mode .poem-text{font-size:clamp(19px,1.9vw,23px);line-height:2.3;letter-spacing:.04em}
+body.class-mode .work-meta,
+body.class-mode .lesson-meta,
+body.class-mode .classroom-head p{color:#405146}
+body.class-mode .site-header,
+body.class-mode .site-footer{background:#f8f7f1;border-color:#c0c8ba}
+
+/* 学生模式：不出现参考答案与「生成学案」入口 */
+body.student-mode .answer-reveal,
+body.student-mode .classroom-lesson-tools,
+body.student-mode .ai-guide-tutor-reveal{display:none!important}
+
+/* ================= 课堂学案 / 随堂小测（页面：pages/ci.html） ================= */
+.classroom-panel{margin:26px 0 34px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(251,250,244,.96),rgba(240,242,232,.72));font-family:"Xuandong Kaishu",var(--serif)}
+.classroom-inner{padding:clamp(16px,2.6vw,26px)}
+.classroom-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 22px}
+.classroom-head h3{margin:6px 0 6px;font-family:"HongLei Calligraphy",var(--serif);font-size:clamp(22px,2.6vw,30px);font-weight:400;letter-spacing:.06em;color:#24362e}
+.classroom-head p{max-width:640px;margin:0;font-size:13.5px;line-height:1.9;color:#5a695d}
+.classroom-current{font:11px var(--sans);letter-spacing:.12em;color:#7b8779;white-space:nowrap}
+.classroom-toolbar{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 30px;margin-top:16px;padding-top:14px;border-top:1px dashed rgba(48,77,63,.24)}
+.classroom-lesson-tools,.classroom-quiz-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.classroom-field{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;letter-spacing:.06em;color:#3b4d40}
+.classroom-field select{padding:5px 8px;border:1px solid rgba(48,77,63,.28);background:#fbfaf4;color:#2c3f34;font-family:"Xuandong Kaishu",var(--serif);font-size:13.5px}
+.classroom-focus{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;margin:0;padding:0;border:0}
+.classroom-focus legend{float:left;margin-right:4px;padding:0;font-size:13.5px;letter-spacing:.06em;color:#3b4d40}
+.classroom-focus label{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#4b5f50;cursor:pointer}
+.classroom-focus input{accent-color:#304d3f}
+.classroom-btn{border:1px solid #304d3f;background:#304d3f;color:#f4f1e6;padding:8px 16px;font-family:"Liyu Xingkai",var(--serif);font-size:14px;letter-spacing:.08em;cursor:pointer;transition:background .25s ease,border-color .25s ease,color .25s ease}
+.classroom-btn:hover:not([disabled]){background:#243b30;border-color:#243b30}
+.classroom-btn.is-ghost{background:transparent;color:#304d3f}
+.classroom-btn.is-ghost:hover:not([disabled]){background:rgba(48,77,63,.08)}
+.classroom-btn[disabled]{opacity:.45;cursor:not-allowed}
+.classroom-loading,.classroom-error{margin:14px 0 0;font-size:13.5px;letter-spacing:.06em;color:#6d7a6c}
+.classroom-error{color:#8a3b2a;padding-left:10px;border-left:2px solid rgba(169,104,76,.6)}
+
+.lesson-output:empty,.quiz-output:empty{display:none}
+.lesson-output{margin-top:20px}
+.quiz-output{margin-top:26px}
+.lesson-sheet{border:1px solid rgba(169,104,76,.32);background:linear-gradient(180deg,#fbfaf3,#f4f2e7);padding:clamp(18px,3vw,32px);color:#2e4336}
+.lesson-head{padding-bottom:12px;margin-bottom:4px;border-bottom:2px solid rgba(169,104,76,.42)}
+.lesson-kicker{margin:0;font:10px var(--sans);letter-spacing:.2em;color:#98583f;text-transform:uppercase}
+.lesson-title{margin:6px 0 4px;font-family:"HongLei Calligraphy",var(--serif);font-size:clamp(22px,3vw,30px);font-weight:400;letter-spacing:.05em}
+.lesson-meta{margin:0;font:12px var(--sans);letter-spacing:.06em;color:#6d786d}
+.lesson-objectives{margin:12px 0 0;padding-left:20px;font-size:13.5px;line-height:1.95;color:#44564a}
+.lesson-objectives li{margin:2px 0}
+.lesson-section{margin:16px 0 0;padding:14px 16px;border-left:2px solid rgba(48,77,63,.3);background:rgba(255,255,255,.42)}
+.lesson-section h4{margin:0;font-family:"Liyu Xingkai UI",var(--serif);font-size:17px;font-weight:400;letter-spacing:.08em;color:#2c3f34}
+.lesson-prompt,.lesson-task{margin:8px 0 0;font-size:14.5px;line-height:2;color:#33443a}
+.lesson-task{padding:8px 10px;background:rgba(199,170,119,.14);border-left:2px solid rgba(199,170,119,.7)}
+.lesson-answer{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(48,77,63,.26)}
+.lesson-answer summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;font:12px var(--sans);letter-spacing:.08em;color:#7b6a58}
+.lesson-answer summary::-webkit-details-marker{display:none}
+.lesson-answer summary::before{content:"▸";font-size:10px;color:#a9684c;transition:transform .2s ease}
+.lesson-answer[open] summary::before{transform:rotate(90deg)}
+.lesson-answer summary em{font-style:normal;font-size:10px;letter-spacing:.08em;color:#a9684c;border:1px solid rgba(169,104,76,.45);padding:1px 6px}
+.lesson-answer-body{margin-top:8px;font-size:14px;line-height:2;color:#2e4336;white-space:pre-wrap}
+.lesson-rhythm{list-style:none;margin:10px 0 0;padding:0;font-family:"Liyu Xingkai UI",var(--serif);font-size:clamp(16px,1.8vw,20px);line-height:2.4;letter-spacing:.08em;color:#2c3f34}
+.lesson-rhythm li{padding:2px 0;border-bottom:1px dotted rgba(48,77,63,.12)}
+.lesson-rhyme{background:none;color:#a33028}
+.lesson-pause{margin-left:4px;color:#a9684c}
+.lesson-table{width:100%;margin-top:10px;border-collapse:collapse;font-size:13.5px}
+.lesson-table th,.lesson-table td{padding:7px 9px;border:1px solid rgba(48,77,63,.2);text-align:left;vertical-align:top;line-height:1.8}
+.lesson-table th{background:rgba(48,77,63,.07);font:11px var(--sans);letter-spacing:.1em;color:#44564a}
+.lesson-citations{margin-top:12px;padding:10px 12px;border:1px dashed rgba(48,77,63,.24);background:rgba(250,249,242,.7)}
+.lesson-citations h5{margin:0 0 6px;font:10px var(--sans);letter-spacing:.14em;color:#6a7a68}
+.lesson-citations ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.9;color:#4b5f50}
+.lesson-citations a{color:#8a4f39;border-bottom:1px dashed rgba(169,104,76,.5)}
+.lesson-cite-quote{color:#6b7768}
+.lesson-note{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px;padding-top:12px;border-top:1px solid rgba(48,77,63,.18);font-size:12px;line-height:1.85;color:#6d7a6c}
+.lesson-note b{font-family:"Liyu Xingkai UI",var(--serif);font-weight:400;color:#8a4f39;letter-spacing:.08em}
+
+.quiz-block{border-top:1px solid rgba(48,77,63,.2);padding-top:16px}
+.quiz-head h3{margin:4px 0 4px;font-family:"HongLei Calligraphy",var(--serif);font-size:clamp(20px,2.4vw,26px);font-weight:400;letter-spacing:.05em;color:#24362e}
+.quiz-sub{margin:0;font-size:13px;color:#6d7a6c}
+.quiz-item{margin-top:12px;padding:14px 16px;border:1px solid var(--line);background:rgba(251,250,244,.92)}
+.quiz-kicker{margin:0;font:10px var(--sans);letter-spacing:.14em;color:#8a6a56}
+.quiz-stem{margin:6px 0 0;font-family:"Liyu Xingkai UI",var(--serif);font-size:16px;font-weight:400;line-height:1.9;color:#24362e}
+.quiz-options{display:grid;gap:8px;margin-top:10px}
+.quiz-option{text-align:left;padding:9px 12px;border:1px solid rgba(48,77,63,.24);background:#fbfaf4;font-family:"Xuandong Kaishu",var(--serif);font-size:14.5px;line-height:1.8;color:#33443a;cursor:pointer;transition:border-color .2s ease,background .2s ease}
+.quiz-option:hover:not([disabled]){border-color:rgba(169,104,76,.62);background:rgba(255,255,255,.8)}
+.quiz-option.is-correct{border-color:#3f6b4c;background:rgba(63,107,76,.1);color:#24452f}
+.quiz-option.is-wrong{border-color:#a33028;background:rgba(163,48,40,.08);color:#7c241e}
+.quiz-option[disabled]{cursor:default}
+.quiz-explain{margin:10px 0 0;padding:8px 10px;border-left:2px solid rgba(169,104,76,.5);background:rgba(169,104,76,.06);font-size:13.5px;line-height:1.9;color:#3d4f43}
+
+/* 引用核对标签（课堂与 AI 梦客共用） */
+.cite-tag{display:inline-block;padding:2px 8px;border:1px solid;border-radius:99px;font:10px var(--sans);letter-spacing:.08em;line-height:1.5}
+.cite-tag.is-verified{color:#2f6b45;border-color:rgba(47,107,69,.5);background:rgba(47,107,69,.09)}
+.cite-tag.is-mismatch{color:#7f630f;border-color:rgba(160,120,20,.5);background:rgba(199,170,119,.2)}
+.cite-tag.is-not-found{color:#666e64;border-color:rgba(109,117,107,.4);background:rgba(109,117,107,.08)}
+.cite-tag.is-unreferenced{color:#2d567f;border-color:rgba(45,86,127,.45);background:rgba(45,86,127,.08)}
+
+/* ================= AI 梦客：导学与引用核对（js/ai-guide.js） ================= */
+.ai-guide-extras{display:flex;justify-content:flex-end;padding:0 16px 8px}
+.ai-guide-cite-toggle{padding:4px 11px;border:1px solid rgba(48,77,63,.24);border-radius:99px;background:rgba(250,249,242,.8);color:#56675b;font:11px var(--serif);letter-spacing:.04em;cursor:pointer;transition:background .2s ease,border-color .2s ease,color .2s ease}
+.ai-guide-cite-toggle:hover{border-color:rgba(169,104,76,.55);color:#8a4f39}
+.ai-guide-cite-toggle.is-on{background:rgba(169,104,76,.12);border-color:rgba(169,104,76,.6);color:#8a4f39}
+.ai-guide-tutor{margin:0 0 12px;padding:10px 12px;border:1px solid rgba(48,77,63,.16);border-left:2px solid rgba(169,104,76,.55);background:rgba(251,250,244,.92);animation:ai-guide-rise .32s ease both}
+.ai-guide-tutor-level{margin:0 0 6px;font:9px var(--sans);letter-spacing:.14em;color:#8a6a56}
+.ai-guide-tutor-prompt{margin:0;font-size:13px;line-height:1.9;color:#2e4336}
+.ai-guide-tutor-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:9px}
+.ai-guide-tutor-actions button{padding:0 0 2px;border:0;border-bottom:1px solid rgba(169,104,76,.55);background:none;font:12px var(--serif);color:#8a4f39;cursor:pointer;transition:color .2s ease,border-color .2s ease}
+.ai-guide-tutor-actions button:hover:not([disabled]){color:#6f3b29;border-bottom-color:rgba(169,104,76,.9)}
+.ai-guide-tutor-actions button[disabled]{opacity:.5;cursor:default}
+.ai-guide-answer{margin-top:10px;padding-top:7px;border-top:1px dashed rgba(48,77,63,.2)}
+.ai-guide-answer summary{list-style:none;cursor:pointer;font:10px var(--sans);letter-spacing:.1em;color:#7b8779}
+.ai-guide-answer summary::-webkit-details-marker{display:none}
+.ai-guide-answer summary::before{content:"▸";margin-right:5px;font-size:9px;color:#a9684c}
+.ai-guide-answer[open] summary::before{content:"▾"}
+.ai-guide-answer p{margin:6px 0 0;font-size:12.5px;line-height:1.9;color:#3a4c40;white-space:pre-wrap}
+.ai-guide-citecheck{margin:2px 0 14px;padding:10px 11px;border:1px dashed rgba(48,77,63,.22);background:rgba(250,249,242,.72);animation:ai-guide-rise .32s ease both}
+.ai-guide-citecheck-label{display:block;margin-bottom:7px;font:9px var(--sans);letter-spacing:.16em;color:#87907f}
+.ai-guide-citecheck-empty{margin:0;font:11px var(--sans);color:#7f8a7d}
+.ai-guide-check{padding:7px 0;border-bottom:1px solid rgba(48,77,63,.1)}
+.ai-guide-check:last-child{padding-bottom:0;border-bottom:0}
+.ai-guide-check .cite-tag{margin-bottom:4px}
+.ai-guide-check-claim{margin:0;font-size:12px;line-height:1.8;color:#33443a}
+.ai-guide-check-quote{margin:3px 0 0;font-size:12px;color:#8a4f39}
+.ai-guide-check-cited,.ai-guide-check-note{margin:3px 0 0;font:10.5px var(--sans);line-height:1.7;color:#6d7a6d}
+.ai-guide-check-link{display:inline-block;margin-top:3px;font:10.5px var(--sans);color:#2d567f;border-bottom:1px dashed rgba(45,86,127,.5)}
+
+@media(prefers-reduced-motion:reduce){
+  .classroom-btn,.quiz-option,.lesson-answer summary::before,.ai-guide-tutor,.ai-guide-citecheck,.ai-guide-cite-toggle{animation:none!important;transition:none!important}
+}
+
+/* ================= 打印：只留学案 ================= */
+@media print{
+  @page{margin:16mm}
+  html,body{background:#fff!important;color:#000}
+  .site-header,.site-footer,.skip-link,.sound-controls,
+  .subhero,.works-mountain,.section-kicker,.works-heading,
+  .classroom-head,.classroom-toolbar,.classroom-current,.quiz-output,
+  .poem-tabs,.poem-gallery,.favorites-panel,.next-step,
+  .ai-guide-root,.ai-guide-bubble{display:none!important}
+  .subhero-stage{position:static!important;display:block!important;min-height:0!important}
+  .subhero-stage>.works{position:static!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important;transform:none!important;opacity:1!important;filter:none!important}
+  .classroom-panel{margin:0!important;border:0!important;background:#fff!important}
+  .classroom-inner{padding:0!important}
+  .lesson-output{margin:0!important}
+  .lesson-output:empty{display:none!important}
+  .lesson-sheet{padding:0!important;border:0!important;background:#fff!important;box-shadow:none!important}
+  .lesson-section,.lesson-answer{break-inside:avoid}
+  .lesson-table{break-inside:auto}
+  .lesson-table tr{break-inside:avoid}
+  *{animation:none!important;transition:none!important;box-shadow:none!important}
+}

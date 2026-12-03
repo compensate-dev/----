@@ -222,6 +222,40 @@
   const pageKey = resolvePageKey();
   const page = PAGES[pageKey] || PAGES.home;
 
+  // 当前词作 slug：导学模式需要它来锁定一首词
+  // 优先级：URL ?poem= → 锚点对应的 [data-slug] → 视口中心最近的一阕 → body[data-poem-slug]
+  const POEM_SLUG_BY_TITLE = {
+    虞美人: "yu-mei-ren-chun-hua-qiu-yue",
+    相见欢: "xiang-jian-huan-wu-yan-du-shang",
+    浪淘沙令: "lang-tao-sha-lian-wai-yu-chan",
+    清平乐: "qing-ping-yue-bie-lai-chun-ban",
+  };
+  const resolvePoemSlug = () => {
+    try {
+      const param = new URLSearchParams(location.search).get("poem");
+      if (param) return param;
+    } catch (error) {
+      // 老浏览器不支持 URLSearchParams 时继续走下面的兜底
+    }
+    const hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    const byHash = hash ? document.getElementById(hash) : null;
+    if (byHash && byHash.dataset.slug) return byHash.dataset.slug;
+    if (hash && POEM_SLUG_BY_TITLE[hash]) return POEM_SLUG_BY_TITLE[hash];
+    const candidates = Array.from(document.querySelectorAll("[data-slug]")).filter((el) => el.getClientRects().length);
+    let best = "";
+    let bestDist = Infinity;
+    const mid = window.innerHeight / 2;
+    candidates.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      const dist = Math.abs(rect.top + rect.height / 2 - mid);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = el.dataset.slug || "";
+      }
+    });
+    return best || document.body.dataset.poemSlug || "";
+  };
+
   // 对话历史：仅保存在内存，最多保留 6 条；刷新即清空
   const history = [];
 
@@ -250,6 +284,10 @@
         <div class="ai-guide-modes" role="group" aria-label="回答方式">
           <button type="button" class="is-on" data-mode="ask">问答</button>
           <button type="button" data-mode="search">检索词库</button>
+          <button type="button" data-mode="tutor">导学</button>
+        </div>
+        <div class="ai-guide-extras">
+          <button type="button" class="ai-guide-cite-toggle" aria-pressed="false" title="核对引文与出处">核对引用</button>
         </div>
         <div class="ai-guide-inputrow">
           <input class="ai-guide-input" type="text" maxlength="800" placeholder="问词、问人、问这一年……" aria-label="向李煜提问">
@@ -288,6 +326,7 @@
   const send = root.querySelector(".ai-guide-send");
   const closeBtn = root.querySelector(".ai-guide-close");
   const modeButtons = root.querySelectorAll(".ai-guide-modes button");
+  const citeToggle = root.querySelector(".ai-guide-cite-toggle");
   const leaf = root.querySelector(".ai-guide-leaf");
   const leafTitle = root.querySelector(".ai-guide-leaf-title");
   const leafMeta = root.querySelector(".ai-guide-leaf-meta");
@@ -295,8 +334,10 @@
   const leafLink = root.querySelector(".ai-guide-leaf-link");
   const leafClose = root.querySelector(".ai-guide-leaf-close");
 
-  // 当前模式：问答 / 检索
+  // 当前模式：问答 / 检索 / 导学
   let mode = "ask";
+  // 「核对引用」开关：开着时下一问改发 cite_check，不改动三个模式按钮
+  let citeMode = false;
   // 请求中标记，避免重复提交
   let busy = false;
   let speechRecognition = null;
@@ -998,12 +1039,215 @@
     close();
   });
 
+  // 输入框提示：随模式与「核对引用」开关切换
+  const syncPlaceholder = () => {
+    if (citeMode) {
+      input.placeholder = "贴上要核对的文字，如「《南唐书·卷三》……」";
+    } else if (mode === "search") {
+      input.placeholder = "输入意象或词句，如「春水」「西楼」";
+    } else if (mode === "tutor") {
+      input.placeholder = "先说说你读到哪里、哪里不明白……";
+    } else {
+      input.placeholder = "问词、问人、问这一年……";
+    }
+  };
+
+  // 「核对引用」开关：只改变下一问的请求动作，不挤占现有按钮
+  const setCiteMode = (on) => {
+    citeMode = on;
+    citeToggle.classList.toggle("is-on", on);
+    citeToggle.setAttribute("aria-pressed", String(on));
+    syncPlaceholder();
+  };
+  citeToggle.addEventListener("click", () => setCiteMode(!citeMode));
+
+  // 引用核对结果：按状态打标，附 note 与可点的原文链接
+  const CITE_STATUS_LABEL = {
+    verified: "可核",
+    mismatch: "引文不符",
+    not_found: "查无此卷",
+    unreferenced: "未标出处",
+  };
+  const renderCiteChecks = (checks, summary) => {
+    const list = (Array.isArray(checks) ? checks : []).filter(Boolean);
+    const box = document.createElement("section");
+    box.className = "ai-guide-citecheck";
+    box.setAttribute("aria-label", "引用核对结果");
+    const label = document.createElement("span");
+    label.className = "ai-guide-citecheck-label";
+    label.textContent = summary && summary.total ? `引用核对 · ${summary.total} 处` : "引用核对";
+    box.append(label);
+    if (!list.length) {
+      const empty = document.createElement("p");
+      empty.className = "ai-guide-citecheck-empty";
+      empty.textContent = "没有检到可核对的引文。";
+      box.append(empty);
+    }
+    list.forEach((check) => {
+      const status = Object.prototype.hasOwnProperty.call(CITE_STATUS_LABEL, check.status)
+        ? check.status
+        : "not_found";
+      const item = document.createElement("div");
+      item.className = "ai-guide-check";
+      const tag = document.createElement("span");
+      tag.className = `cite-tag is-${status.replace(/_/g, "-")}`;
+      tag.textContent = CITE_STATUS_LABEL[status];
+      const claim = document.createElement("p");
+      claim.className = "ai-guide-check-claim";
+      claim.textContent = check.claim || check.quote || "（此项无正文）";
+      item.append(tag, claim);
+      if (check.cited && check.cited.book) {
+        const cited = document.createElement("p");
+        cited.className = "ai-guide-check-cited";
+        cited.textContent = `出处：《${check.cited.book}${check.cited.juan ? `·${check.cited.juan}` : ""}》`;
+        item.append(cited);
+      }
+      if (check.quote) {
+        const quote = document.createElement("p");
+        quote.className = "ai-guide-check-quote";
+        quote.textContent = `「${check.quote}」`;
+        item.append(quote);
+      }
+      if (check.note) {
+        const note = document.createElement("p");
+        note.className = "ai-guide-check-note";
+        note.textContent = check.note;
+        item.append(note);
+      }
+      if (check.evidence && check.evidence.url) {
+        const link = document.createElement("a");
+        link.className = "ai-guide-check-link";
+        link.href = check.evidence.url;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "查看原文 ↗";
+        item.append(link);
+      }
+      box.append(item);
+    });
+    body.append(box);
+    body.scrollTop = body.scrollHeight;
+  };
+
+  // 导学模式：三阶提示；answer 只在第三阶且用户点「看参考答案」后才显示
+  const TUTOR_FOCUS_LABEL = { observation: "观察", craft: "手法", emotion: "情感" };
+  const submitTutor = async (text) => {
+    if (!text || busy) return;
+    const poemSlug = resolvePoemSlug();
+    if (!poemSlug) {
+      appendMessage("system", "请先打开一首词，再开始导学。");
+      return;
+    }
+    appendMessage("me", text);
+    input.value = "";
+    busy = true;
+    send.disabled = true;
+    const loading = appendMessage("system", "梦客在想，怎样引你自己读出来……");
+    loading.classList.add("is-loading");
+
+    let card = null;
+    let revealed = false;
+    let pending = false;
+
+    const renderHint = (data, level) => {
+      const hint = data.hint || {};
+      if (!card) {
+        card = document.createElement("section");
+        card.className = "ai-guide-tutor";
+        card.setAttribute("aria-live", "polite");
+        body.append(card);
+      }
+      card.innerHTML = "";
+      const focusText = TUTOR_FOCUS_LABEL[hint.focus] || "";
+      const head = document.createElement("p");
+      head.className = "ai-guide-tutor-level";
+      head.textContent = `导学 · 第 ${level} 阶${focusText ? ` · ${focusText}` : ""}`;
+      const prompt = document.createElement("p");
+      prompt.className = "ai-guide-tutor-prompt";
+      prompt.textContent = hint.prompt || "先说说你读到了什么？";
+      const actions = document.createElement("div");
+      actions.className = "ai-guide-tutor-actions";
+      if (level < 3) {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "ai-guide-tutor-more";
+        more.textContent = "再想一想";
+        more.addEventListener("click", () => request(level + 1, false));
+        actions.append(more);
+      } else if (!revealed) {
+        const show = document.createElement("button");
+        show.type = "button";
+        show.className = "ai-guide-tutor-reveal";
+        show.textContent = "看参考答案";
+        show.addEventListener("click", () => request(3, true));
+        actions.append(show);
+      }
+      card.append(head, prompt);
+      if (actions.children.length) card.append(actions);
+      // 关键闸门：未到第三阶或未点击前，answer 绝不进入页面
+      if (revealed && level === 3 && data.answer) {
+        const details = document.createElement("details");
+        details.className = "ai-guide-answer answer-reveal";
+        details.open = !document.body.classList.contains("class-mode") && !document.body.classList.contains("student-mode");
+        const summary = document.createElement("summary");
+        summary.textContent = "参考答案";
+        const answer = document.createElement("p");
+        answer.textContent = data.answer;
+        details.append(summary, answer);
+        card.append(details);
+      }
+      body.scrollTop = body.scrollHeight;
+    };
+
+    const request = async (level, reveal) => {
+      if (pending) return;
+      pending = true;
+      if (card) card.querySelectorAll("button").forEach((button) => (button.disabled = true));
+      try {
+        const response = await fetch(ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "tutor",
+            poemSlug,
+            message: text,
+            hintLevel: level,
+            reveal: Boolean(reveal),
+            page: page.name,
+            sessionId,
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "请求失败");
+        if (reveal) revealed = true;
+        loading.remove();
+        renderHint(data, level);
+      } catch (error) {
+        appendMessage("system", `暂时没接上：${explainError(error)}`);
+      } finally {
+        pending = false;
+        if (card) card.querySelectorAll("button").forEach((button) => (button.disabled = false));
+      }
+    };
+
+    try {
+      await request(1, false);
+    } finally {
+      loading.remove();
+      busy = false;
+      send.disabled = false;
+    }
+  };
+
   // 模式切换：检索只返回词库，不调用模型
   modeButtons.forEach((button) => {
     button.addEventListener("click", () => {
-      mode = button.dataset.mode === "search" ? "search" : "ask";
+      const next = button.dataset.mode;
+      mode = next === "search" ? "search" : next === "tutor" ? "tutor" : "ask";
       modeButtons.forEach((item) => item.classList.toggle("is-on", item === button));
-      input.placeholder = mode === "search" ? "输入意象或词句，如「春水」「西楼」" : "问词、问人、问这一年……";
+      // 切换回答方式时收起核对引用，避免两种动作叠加
+      if (citeMode) setCiteMode(false);
+      else syncPlaceholder();
     });
   });
 
@@ -1011,7 +1255,14 @@
   const submit = async (overrideMode) => {
     const text = input.value.trim();
     if (!text || busy) return;
-    const action = overrideMode || mode;
+    let action = overrideMode || mode;
+    // 显式传入的动作（如站内预设提问）优先，不被核对开关改写
+    if (citeMode && !overrideMode && action !== "tutor") action = "cite_check";
+    // 导学走独立的三阶流程，保留原有问答 / 检索逻辑不动
+    if (action === "tutor") {
+      submitTutor(text);
+      return;
+    }
     appendMessage("me", text);
     input.value = "";
     busy = true;
@@ -1036,6 +1287,12 @@
       loading.remove();
 
       if (!response.ok) throw new Error(data.error || "请求失败");
+
+      // 引用核对：只渲染逐条核对结果，不走回答气泡
+      if (action === "cite_check") {
+        renderCiteChecks(data.checks, data.summary);
+        return;
+      }
 
       const answer = data.answer || "这一处我没有答上来。";
       appendMessage("seer", answer);
