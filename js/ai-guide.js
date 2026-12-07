@@ -1359,6 +1359,7 @@
       tools.innerHTML = `
         <button type="button" data-ai-action="compose">让李煜续成一首词</button>
         <button type="button" data-ai-action="interpret">请李煜解读</button>
+        <button type="button" data-ai-action="critique">请李煜打分</button>
       `;
       // 结果笺：默认隐藏，拿到回答后再展开
       const resultBox = document.createElement("div");
@@ -1417,6 +1418,79 @@
         resultBox.append(actions);
       };
 
+      // 戏评小笺：大分数 + 四维 + 评语 + 一处建议
+      const renderCritique = (critique) => {
+        if (!critique || typeof critique.total !== "number") {
+          setHint("这一句还没评出来，再试一次。", true);
+          return;
+        }
+        resultBox.hidden = false;
+        resultBox.classList.remove("is-error");
+        resultBox.innerHTML = "";
+        const tag = document.createElement("span");
+        tag.className = "ai-write-tag";
+        tag.textContent = "李煜戏评";
+
+        const head = document.createElement("div");
+        head.className = "ai-critique-head";
+        const score = document.createElement("strong");
+        score.className = "ai-critique-score";
+        score.textContent = String(critique.total);
+        const unit = document.createElement("span");
+        unit.className = "ai-critique-unit";
+        unit.textContent = "分";
+        head.append(score, unit);
+
+        const dims = document.createElement("div");
+        dims.className = "ai-critique-dims";
+        (critique.dimensions || []).forEach((item) => {
+          const row = document.createElement("span");
+          row.className = "ai-critique-dim";
+          const label = document.createElement("i");
+          label.textContent = item.label;
+          const value = document.createElement("b");
+          value.textContent = String(item.score);
+          row.append(label, value);
+          dims.append(row);
+        });
+
+        const comment = document.createElement("p");
+        comment.className = "ai-write-text";
+        comment.textContent = critique.comment || "";
+        resultBox.append(tag, head, dims, comment);
+
+        if (critique.suggestion) {
+          const suggestion = document.createElement("p");
+          suggestion.className = "ai-critique-suggest";
+          suggestion.textContent = `可改之处：${critique.suggestion}`;
+          resultBox.append(suggestion);
+        }
+        if (critique.disclaimer) {
+          const note = document.createElement("p");
+          note.className = "ai-critique-note";
+          note.textContent = critique.disclaimer;
+          resultBox.append(note);
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "ai-write-actions";
+        const revise = document.createElement("button");
+        revise.type = "button";
+        revise.textContent = "再改一改";
+        revise.addEventListener("click", () => {
+          resultBox.hidden = true;
+          field.focus();
+        });
+        const dismiss = document.createElement("button");
+        dismiss.type = "button";
+        dismiss.textContent = "收起";
+        dismiss.addEventListener("click", () => {
+          resultBox.hidden = true;
+        });
+        actions.append(revise, dismiss);
+        resultBox.append(actions);
+      };
+
       // 请求：动作由按钮 data-ai-action 决定
       const run = async (action) => {
         const text = field.value.trim();
@@ -1425,7 +1499,14 @@
           field.focus();
           return;
         }
-        setHint(action === "compose" ? "李煜正在顺着这句续下去……" : "李煜正在读这一句……", false);
+        setHint(
+          action === "compose"
+            ? "李煜正在顺着这句续下去……"
+            : action === "critique"
+              ? "李煜正在为这一句打分……"
+              : "李煜正在读这一句……",
+          false,
+        );
         tools.querySelectorAll("button").forEach((button) => (button.disabled = true));
         try {
           const response = await fetch(ENDPOINT, {
@@ -1435,7 +1516,8 @@
           });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || "请求失败");
-          renderAnswer(action, data.answer || "这一句我没有接上。");
+          if (action === "critique") renderCritique(data.critique);
+          else renderAnswer(action, data.answer || "这一句我没有接上。");
         } catch (error) {
           setHint(`暂时没接上：${explainError(error)}`, true);
         } finally {

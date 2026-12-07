@@ -17,8 +17,11 @@ import {
   buildLesson,
   buildQuiz,
   buildTutorInstruction,
+  capCritiqueByLength,
   checkCitations,
+  fallbackCritique,
   loadPoemMeta,
+  parseCritique,
   tutorFallback,
 } from "./teaching.ts";
 
@@ -2794,6 +2797,45 @@ if (typeof Deno !== "undefined") {
         tools: null,
       });
       return jsonResponse({ action, checks, summary, model: "rule" });
+    }
+
+    // 自主作词：读者写、梦客评。分数只作游戏，不进入任何评价体系。
+    if (action === "critique") {
+      if (!message || message.trim().length < 2) {
+        return jsonResponse({ error: "先写一句，再交给梦客。" }, 400);
+      }
+      let critique = null;
+      let resultModel = "rule";
+      try {
+        const reviewed = await callModel([
+          {
+            role: "system",
+            content:
+              "你是南唐后主李煜，以词人身份评点读者自写的词句。温和、具体，只评文字不评人；不代写，也不因格律苛责初学者。只依据读者给出的文字，不编造史实。",
+          },
+          {
+            role: "user",
+            content: `请评点下面这段文字：\n「${message}」\n\n严格按以下格式输出，不要任何多余文字。把 X 换成 0—100 的整数，必须按这段文字的实际水平判断，不得照抄同一组分数：\n总分：X\n意象：X\n语言：X\n情致：X\n声律：X\n评语：（不超过 80 字，第一人称，温和，指出一处最动人的地方）\n建议：（不超过 40 字，只指一处可改之处，不代写）\n\n评分锚点：90 以上须情景相生且有余味；75—89 为意象清楚、语句完整；60—74 为意思可懂但偏平；60 以下为不成句或明显生硬。只有两三个字的残句，最高 70；不因作者名气加分。`,
+          },
+        ], { maxTokens: 260, temperature: 0.7 });
+        critique = parseCritique(reviewed.text || "");
+        if (critique) resultModel = reviewed.model;
+      } catch (error) {
+        console.warn("梦客戏评改用本地评分", error);
+      }
+      if (!critique) critique = fallbackCritique(message);
+      critique = capCritiqueByLength(message, critique);
+      logGuide({
+        session_id: sessionId,
+        mode: action,
+        page,
+        question: message.slice(0, 200),
+        answer: `critique:${critique.total}`,
+        model: resultModel,
+        tokens: null,
+        tools: null,
+      });
+      return jsonResponse({ action, critique, model: resultModel });
     }
 
     if (action === "tutor") {

@@ -9,9 +9,12 @@ import {
   buildLesson,
   buildQuiz,
   buildRhythmLines,
+  capCritiqueByLength,
   checkCitations,
+  fallbackCritique,
   gradeQuiz,
   loadPoemMeta,
+  parseCritique,
   phaseLabel,
   splitPoemLines,
   tutorFallback,
@@ -171,5 +174,59 @@ describe("诗教三阶提示", () => {
       assert.ok(hint.lookAt.length > 0);
       assert.ok(hint.followUps.length > 0);
     }
+  });
+});
+
+describe("梦客戏评", () => {
+  test("解析模型固定格式", () => {
+    const critique = parseCritique("总分：82\n意象：85\n语言：80\n情致：88\n声律：75\n评语：这一句有风声。\n建议：再收一收。");
+    assert.ok(critique);
+    assert.equal(critique!.total, 82);
+    assert.equal(critique!.dimensions.length, 4);
+    assert.equal(critique!.dimensions[0].score, 85);
+    assert.equal(critique!.comment, "这一句有风声。");
+    assert.equal(critique!.suggestion, "再收一收。");
+    assert.match(critique!.disclaimer, /不作学业评价/);
+  });
+
+  test("缺总分视为无法解析", () => {
+    assert.equal(parseCritique("意象很好，情致也真。"), null);
+    assert.equal(parseCritique(""), null);
+  });
+
+  test("缺维度分时用总分兜底，且分数不越界", () => {
+    const critique = parseCritique("总分：120\n评语：好。");
+    assert.ok(critique);
+    assert.equal(critique!.total, 100);
+    assert.equal(critique!.dimensions.length, 4);
+    assert.ok(critique!.dimensions.every((item) => item.score === 100));
+  });
+
+  test("本地兜底评分稳定且带免责声明", () => {
+    const a = fallbackCritique("一江春水向东流，月落小楼。");
+    const b = fallbackCritique("一江春水向东流，月落小楼。");
+    assert.deepEqual(a, b);
+    assert.ok(a.total >= 55 && a.total <= 92);
+    assert.equal(a.dimensions.length, 4);
+    assert.match(a.comment, /春水/);
+    assert.match(a.disclaimer, /不作学业评价/);
+  });
+
+  test("无意象时也能给出温和评语", () => {
+    const critique = fallbackCritique("今天心里有点空。");
+    assert.ok(critique.comment.length > 0);
+    assert.ok(critique.total >= 55);
+  });
+
+  test("两三字残句分数封顶 70", () => {
+    const base = parseCritique("总分：88\n意象：90\n语言：86\n情致：88\n声律：85")!;
+    const capped = capCritiqueByLength("春水", base);
+    assert.equal(capped.total, 70);
+    assert.ok(capped.dimensions.every((item) => item.score <= 70));
+  });
+
+  test("完整句不受残句封顶影响", () => {
+    const base = parseCritique("总分：88\n意象：90\n语言：86\n情致：88\n声律：85")!;
+    assert.equal(capCritiqueByLength("一江春水向东流", base).total, 88);
   });
 });

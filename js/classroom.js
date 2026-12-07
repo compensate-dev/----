@@ -1,25 +1,15 @@
-// 词间春水 · 课堂育人线（原生 JS，无依赖）
-// 职责：按当前词作生成学案、随堂三问、打印学案。
-// 请求统一 POST 到 /api/guide（后端已实现 lesson / quiz），前端不接触任何密钥。
-// 本脚本只在 pages/ci.html 生效；模式（class / student）由 js/mode.js 负责。
+// 词间春水 · 课堂学案与随堂三问（原生 JS，无依赖）
+// 职责：按当前阅读的词作生成学案与小测；请求统一 POST 到 /api/guide，
+// 前端不接触任何密钥。只在 pages/ci.html 生效；class / student 模式由 js/mode.js 负责。
 (() => {
+  const panel = document.querySelector(".classroom-panel");
+  if (!panel) return;
+
   const ENDPOINT = window.LIYU_AI_ENDPOINT || "/api/guide";
+  const articles = Array.from(document.querySelectorAll(".work-entry[data-slug]"));
   const params = new URLSearchParams(location.search);
-
-  const lessonOutput = document.querySelector(".lesson-output");
-  const quizOutput = document.querySelector(".quiz-output");
-  const gradeSelect = document.querySelector(".lesson-grade");
-  const focusInputs = Array.from(document.querySelectorAll(".classroom-focus input[type=checkbox]"));
-  const generateBtn = document.querySelector(".lesson-generate");
-  const printBtn = document.querySelector(".lesson-print");
-  const quizKind = document.querySelector(".quiz-kind");
-  const quizBtn = document.querySelector(".quiz-start");
-  const currentLabel = document.querySelector(".classroom-current");
-
-  // 缺任一必需节点说明当前页不是词作页，直接退出
-  if (!lessonOutput || !quizOutput || !gradeSelect || !generateBtn || !printBtn || !quizKind || !quizBtn) return;
-
-  // 同一标签页复用 AI 梦客的会话标识，便于日志串联（匿名，不含个人信息）
+  // 班级参数：?seed= 让全班拿到同一组题；缺省则本页随机
+  const seed = params.get("seed") || Math.random().toString(36).slice(2, 10);
   const sessionId = (() => {
     try {
       const saved = sessionStorage.getItem("liyu-ai-session");
@@ -32,9 +22,6 @@
     }
   })();
 
-  // 班级参数：?seed= 可让全班拿到同一组题；缺省则本页随机
-  const seed = params.get("seed") || Math.random().toString(36).slice(2, 10);
-
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -42,74 +29,6 @@
     return node;
   };
 
-  // ---------- 当前词作：取 data-slug / URL 参数 / 锚点 ----------
-  const articles = Array.from(document.querySelectorAll(".work-entry[data-slug]"));
-  const titleOf = (article) => {
-    const h3 = article.querySelector("h3");
-    if (!h3) return "";
-    const first = h3.firstChild;
-    return ((first && first.textContent) || h3.textContent || "").trim();
-  };
-
-  const fromParam = params.get("poem") || "";
-  let current = articles.find((article) => article.dataset.slug === fromParam) || null;
-
-  const setCurrent = (article) => {
-    if (!article || article === current) return;
-    current = article;
-    if (currentLabel) currentLabel.textContent = `当前词作：《${titleOf(article)}》`;
-  };
-
-  if (current) {
-    if (currentLabel) currentLabel.textContent = `当前词作：《${titleOf(current)}》`;
-  } else if (articles.length) {
-    const hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
-    const byHash = hash ? articles.find((article) => article.id === hash) : null;
-    setCurrent(byHash || articles[0]);
-  } else if (currentLabel) {
-    currentLabel.hidden = true;
-  }
-
-  // 滚动时取离阅读位置最近的一阕，作为「当前词作」
-  // ?poem= 已指定词作时不再跟随滚动改判
-  if (!fromParam && articles.length > 1) {
-    let ticking = false;
-    const updateByScroll = () => {
-      ticking = false;
-      const mid = window.innerHeight * 0.45;
-      let best = null;
-      let bestDist = Infinity;
-      articles.forEach((article) => {
-        const rect = article.getBoundingClientRect();
-        const dist = Math.abs(rect.top + rect.height / 2 - mid);
-        if (dist < bestDist) {
-          bestDist = dist;
-          best = article;
-        }
-      });
-      if (best) setCurrent(best);
-    };
-    window.addEventListener("scroll", () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(updateByScroll);
-    }, { passive: true });
-    window.addEventListener("hashchange", () => {
-      const hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
-      const target = articles.find((article) => article.id === hash);
-      if (target) setCurrent(target);
-    });
-  }
-
-  const currentSlug = () => {
-    if (fromParam && articles.some((article) => article.dataset.slug === fromParam)) return fromParam;
-    if (current) return current.dataset.slug || "";
-    const hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
-    const target = articles.find((article) => article.id === hash);
-    return (target && target.dataset.slug) || document.body.dataset.poemSlug || "";
-  };
-
-  // ---------- 请求封装 ----------
   const post = async (payload) => {
     const response = await fetch(ENDPOINT, {
       method: "POST",
@@ -126,13 +45,58 @@
     return data;
   };
 
-  // 统一失败文案：不弹 alert，只在各自容器里说明
-  const showError = (container) => {
+  const titleOf = (article) => {
+    const h3 = article && article.querySelector(".work-main h3");
+    if (!h3) return "";
+    const first = h3.firstChild;
+    return ((first && first.textContent) || h3.textContent || "").trim();
+  };
+
+  const showError = (container, text) => {
     container.innerHTML = "";
-    const note = el("p", "classroom-error", "服务未就绪，请稍后再试");
+    const note = el("p", "classroom-error", text);
     note.setAttribute("role", "alert");
     container.append(note);
   };
+
+  // ---------- 当前词作：滚动时取离视口中线最近的一阕 ----------
+  const currentLabel = panel.querySelector(".classroom-current");
+  let current = articles[0] || null;
+
+  const setCurrent = (article) => {
+    if (!article || article === current) return;
+    current = article;
+    if (currentLabel) currentLabel.textContent = `当前词作：《${titleOf(article)}》`;
+  };
+
+  if (current && currentLabel) {
+    currentLabel.textContent = `当前词作：《${titleOf(current)}》`;
+  }
+
+  if (articles.length) {
+    let ticking = false;
+    const updateCurrent = () => {
+      ticking = false;
+      const middle = window.innerHeight / 2;
+      let best = current;
+      let bestDistance = Infinity;
+      articles.forEach((article) => {
+        const rect = article.getBoundingClientRect();
+        const distance = Math.abs((rect.top + rect.bottom) / 2 - middle);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = article;
+        }
+      });
+      setCurrent(best);
+    };
+    window.addEventListener("scroll", () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(updateCurrent);
+    }, { passive: true });
+    updateCurrent();
+  }
 
   // ---------- 学案渲染 ----------
   const GRADE_LABEL = { junior: "初中", senior: "高中" };
@@ -140,7 +104,6 @@
   const renderRhythmLine = (line) => {
     const item = el("li");
     const text = (line && line.text) || "";
-    // 行末韵字：最后一个汉字（其后可能跟着句读标点）
     const match = text.match(/^(.*?)([\u3400-\u9fff])([。！？；：，、]*)$/);
     if (line && line.rhyme && match) {
       item.append(document.createTextNode(match[1]));
@@ -183,16 +146,14 @@
     return box;
   };
 
-  const renderLesson = (lesson) => {
-    lessonOutput.innerHTML = "";
+  const renderLesson = (lesson, container, printButton) => {
+    container.innerHTML = "";
     const sheet = el("article", "lesson-sheet");
-    sheet.id = "lessonSheet";
     const poem = lesson.poem || {};
-    // 学生模式下不把参考答案写进 DOM，避免"藏起来但已下发"
-    const studentMode = document.body.classList.contains("student-mode");
+    const inStudentMode = document.body.classList.contains("student-mode");
 
     const head = el("header", "lesson-head");
-    head.append(el("p", "lesson-kicker", "LESSON · 课堂学案"));
+    head.append(el("p", "lesson-kicker", "LESSON · 备课笺"));
     head.append(el("h3", "lesson-title", `《${poem.title || "词作"}》· 学案`));
     const metaBits = [
       GRADE_LABEL[lesson.grade] || "",
@@ -240,12 +201,11 @@
         table.append(tbody);
         box.append(table);
       } else {
-        // question / analysis / context / task
         if (section.prompt) {
           box.append(el("p", section.kind === "task" ? "lesson-task" : "lesson-prompt", section.prompt));
         }
-        // 参考答案默认收起，并标「教师可见」；task 只显示 prompt
-        if (section.kind !== "task" && section.answer && !studentMode) {
+        // 参考答案默认收起，并标「教师可见」；student 模式不写入 DOM
+        if (section.kind !== "task" && section.answer && !inStudentMode) {
           const details = el("details", "lesson-answer answer-reveal");
           const summary = el("summary");
           summary.append(el("span", "", "参考答案"), el("em", "", "教师可见"));
@@ -259,127 +219,144 @@
       sheet.append(box);
     });
 
-    if (lesson.teacherNote && !studentMode) {
+    if (lesson.teacherNote && !inStudentMode) {
       const foot = el("footer", "lesson-note");
       foot.append(el("b", "", "教师说明"), el("span", "", lesson.teacherNote));
       sheet.append(foot);
     }
 
-    lessonOutput.append(sheet);
-    printBtn.disabled = false;
+    container.append(sheet);
+    if (printButton) printButton.disabled = false;
   };
-
-  const collectFocus = () => focusInputs.filter((input) => input.checked).map((input) => input.value);
-
-  const generateLesson = async () => {
-    const poemSlug = currentSlug();
-    if (!poemSlug) {
-      showError(lessonOutput);
-      return;
-    }
-    generateBtn.disabled = true;
-    lessonOutput.innerHTML = "";
-    const loading = el("p", "classroom-loading", "正在整理学案……");
-    loading.setAttribute("role", "status");
-    lessonOutput.append(loading);
-    try {
-      const payload = {
-        action: "lesson",
-        poemSlug,
-        grade: gradeSelect.value === "senior" ? "senior" : "junior",
-      };
-      const focus = collectFocus();
-      if (focus.length) payload.focus = focus;
-      const data = await post(payload);
-      if (!data.lesson) throw new Error("学案为空");
-      renderLesson(data.lesson);
-    } catch (error) {
-      printBtn.disabled = true;
-      showError(lessonOutput);
-    } finally {
-      generateBtn.disabled = false;
-    }
-  };
-
-  generateBtn.addEventListener("click", generateLesson);
-
-  printBtn.addEventListener("click", () => {
-    if (printBtn.disabled) return;
-    window.print();
-  });
 
   // ---------- 随堂三问 ----------
   const QUIZ_LABEL = { date: "写作时间", imagery: "意象", craft: "手法" };
 
-  const renderQuiz = (items) => {
-    quizOutput.innerHTML = "";
-    const wrap = el("section", "quiz-block");
-    const head = el("header", "quiz-head");
-    head.append(el("p", "lesson-kicker", "QUIZ · 随堂三问"));
-    head.append(el("h3", "quiz-title", "读到这里，想一想"));
-    head.append(el("p", "quiz-sub", "作答后立即显示判断与解析；不计分，不排名。"));
-    wrap.append(head);
+  const renderQuizItem = (item, index, kind) => {
+    const card = el("article", "quiz-item");
+    card.append(el("p", "quiz-kicker", `第 ${index + 1} 问 · ${QUIZ_LABEL[kind] || "理解"}`));
+    card.append(el("h4", "quiz-stem", item.stem || ""));
 
-    items.forEach((item, index) => {
-      const card = el("article", "quiz-item");
-      card.append(el("p", "quiz-kicker", `第 ${index + 1} 问 · ${QUIZ_LABEL[item.kind] || "理解"}`));
-      const stem = el("h4", "quiz-stem", item.stem || "");
-      stem.id = `quiz-stem-${index}`;
-      card.append(stem);
+    const options = el("div", "quiz-options");
+    const explain = el("p", "quiz-explain");
+    explain.hidden = true;
+    explain.setAttribute("role", "status");
+    let answered = false;
 
-      const options = el("div", "quiz-options");
-      options.setAttribute("role", "group");
-      options.setAttribute("aria-labelledby", stem.id);
-      const explain = el("p", "quiz-explain");
-      explain.setAttribute("role", "status");
-      explain.hidden = true;
-      let answered = false;
-
-      (Array.isArray(item.options) ? item.options : []).forEach((option) => {
-        const id = String(option.id || "");
-        const button = el("button", "quiz-option", `${id ? `${id.toUpperCase()}. ` : ""}${option.text || ""}`);
-        button.type = "button";
-        button.dataset.id = id;
-        button.addEventListener("click", () => {
-          if (answered) return;
-          answered = true;
-          Array.from(options.querySelectorAll(".quiz-option")).forEach((other) => {
-            other.disabled = true;
-            const isAnswer = other.dataset.id === item.answerId;
-            if (isAnswer) other.classList.add("is-correct");
-            if (other === button && !isAnswer) other.classList.add("is-wrong");
-            other.setAttribute("aria-pressed", String(other === button));
-          });
-          explain.textContent = item.explain || "这一问没有附解析。";
-          explain.hidden = false;
+    (Array.isArray(item.options) ? item.options : []).forEach((option) => {
+      const id = String(option.id || "");
+      const button = el("button", "quiz-option", `${id ? `${id.toUpperCase()}. ` : ""}${option.text || ""}`);
+      button.type = "button";
+      button.dataset.id = id;
+      button.addEventListener("click", () => {
+        if (answered) return;
+        answered = true;
+        Array.from(options.querySelectorAll(".quiz-option")).forEach((other) => {
+          other.disabled = true;
+          if (other.dataset.id === item.answerId) other.classList.add("is-correct");
+          if (other === button && other.dataset.id !== item.answerId) other.classList.add("is-wrong");
+          other.setAttribute("aria-pressed", String(other === button));
         });
-        options.append(button);
+        explain.textContent = item.explain || "这一问没有附解析。";
+        explain.hidden = false;
       });
-
-      card.append(options, explain);
-      wrap.append(card);
+      options.append(button);
     });
 
-    quizOutput.append(wrap);
+    card.append(options, explain);
+    const cites = renderCitations(item.citations);
+    if (cites) card.append(cites);
+    return card;
   };
 
-  const startQuiz = async () => {
-    quizBtn.disabled = true;
-    quizOutput.innerHTML = "";
-    const loading = el("p", "classroom-loading", "正在拟题……");
-    loading.setAttribute("role", "status");
-    quizOutput.append(loading);
-    try {
-      const data = await post({ action: "quiz", kind: quizKind.value, count: 3, seed });
-      const items = Array.isArray(data.items) ? data.items : [];
-      if (!items.length) throw new Error("没有题目");
-      renderQuiz(items);
-    } catch (error) {
-      showError(quizOutput);
-    } finally {
-      quizBtn.disabled = false;
-    }
+  const renderQuiz = (items, article, kind, container) => {
+    container.innerHTML = "";
+    const block = el("div", "quiz-block");
+    const head = el("div", "quiz-head");
+    head.append(el("h3", "", `随堂三问 · 《${titleOf(article)}》`));
+    head.append(el("p", "quiz-sub", "只作即时判断，不计分、不排名。"));
+    block.append(head);
+    items.forEach((item, index) => block.append(renderQuizItem(item, index, kind)));
+    container.append(block);
   };
 
-  quizBtn.addEventListener("click", startQuiz);
+  // ---------- 控件绑定 ----------
+  const gradeSelect = panel.querySelector(".lesson-grade");
+  const focusInputs = Array.from(panel.querySelectorAll(".classroom-focus input"));
+  const generateButton = panel.querySelector(".lesson-generate");
+  const printButton = panel.querySelector(".lesson-print");
+  const lessonOutput = panel.querySelector(".lesson-output");
+  const quizKind = panel.querySelector(".quiz-kind");
+  const quizStart = panel.querySelector(".quiz-start");
+  const quizOutput = panel.querySelector(".quiz-output");
+
+  if (generateButton && lessonOutput) {
+    generateButton.addEventListener("click", async () => {
+      const article = current || articles[0];
+      if (!article) {
+        showError(lessonOutput, "请先选择一首词。");
+        return;
+      }
+      generateButton.disabled = true;
+      if (printButton) printButton.disabled = true;
+      lessonOutput.innerHTML = "";
+      const loading = el("p", "classroom-loading", "正在整理学案……");
+      loading.setAttribute("role", "status");
+      lessonOutput.append(loading);
+      try {
+        const focus = focusInputs.filter((input) => input.checked).map((input) => input.value);
+        const data = await post({
+          action: "lesson",
+          poemSlug: article.dataset.slug,
+          grade: gradeSelect && gradeSelect.value === "senior" ? "senior" : "junior",
+          focus,
+        });
+        if (!data.lesson) throw new Error("学案为空");
+        renderLesson(data.lesson, lessonOutput, printButton);
+      } catch (error) {
+        if (printButton) printButton.disabled = true;
+        showError(lessonOutput, "学案暂时没备好，请稍后再试。");
+      } finally {
+        generateButton.disabled = false;
+      }
+    });
+  }
+
+  if (printButton) {
+    printButton.addEventListener("click", () => {
+      if (!printButton.disabled) window.print();
+    });
+  }
+
+  if (quizStart && quizOutput) {
+    quizStart.addEventListener("click", async () => {
+      const article = current || articles[0];
+      if (!article) {
+        showError(quizOutput, "请先选择一首词。");
+        return;
+      }
+      const kind = quizKind && QUIZ_LABEL[quizKind.value] ? quizKind.value : "date";
+      quizStart.disabled = true;
+      quizOutput.innerHTML = "";
+      const loading = el("p", "classroom-loading", "正在备好三问……");
+      loading.setAttribute("role", "status");
+      quizOutput.append(loading);
+      try {
+        const data = await post({
+          action: "quiz",
+          poemSlug: article.dataset.slug,
+          kind,
+          count: 3,
+          seed,
+        });
+        const items = Array.isArray(data.items) ? data.items : [];
+        if (!items.length) throw new Error("没有题目");
+        renderQuiz(items, article, kind, quizOutput);
+      } catch (error) {
+        showError(quizOutput, "三问暂时没备好，请稍后再试。");
+      } finally {
+        quizStart.disabled = false;
+      }
+    });
+  }
 })();

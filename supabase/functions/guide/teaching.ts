@@ -500,3 +500,84 @@ export const tutorFallback = (level: number, poem: Poem, meta?: PoemMeta) => {
     followUps: level < 3 ? ["再读一遍下片，有没有一个字的语气变了？"] : ["如果只留一句，你会留哪一句？为什么？"],
   };
 };
+
+// ---------- 自主作词 · 梦客戏评 ----------
+
+export type CritiqueDimension = { key: string; label: string; score: number };
+export type Critique = {
+  total: number;
+  dimensions: CritiqueDimension[];
+  comment: string;
+  suggestion: string;
+  disclaimer: string;
+};
+
+const CRITIQUE_DISCLAIMER = "梦客戏评，只作游戏，不作学业评价。";
+
+const CRITIQUE_IMAGERY = [
+  "春水", "一江", "月", "西楼", "梧桐", "落花", "东风", "故国", "朱颜",
+  "流水", "小楼", "帘", "雨", "梦", "雁", "梅", "竹", "烟", "秋", "风",
+];
+
+const clampScore = (score: number): number => Math.max(0, Math.min(100, Math.round(score)));
+
+// 模型偶尔会多写几句，这里只认固定标号，解析失败就交给本地兜底
+export const parseCritique = (text: string): Critique | null => {
+  const readNumber = (label: string): number | null => {
+    const match = text.match(new RegExp(`${label}\\s*[：:]\\s*(\\d{1,3})`));
+    return match ? clampScore(Number(match[1])) : null;
+  };
+  const total = readNumber("总分");
+  if (total === null) return null;
+
+  const dimensions: CritiqueDimension[] = [
+    { key: "imagery", label: "意象", score: readNumber("意象") ?? total },
+    { key: "language", label: "语言", score: readNumber("语言") ?? total },
+    { key: "emotion", label: "情致", score: readNumber("情致") ?? total },
+    { key: "rhythm", label: "声律", score: readNumber("声律") ?? total },
+  ];
+  const comment = (text.match(/评语\s*[：:]\s*([\s\S]*?)(?=\n\s*建议\s*[：:]|$)/)?.[1] ?? "").trim();
+  const suggestion = (text.match(/建议\s*[：:]\s*([\s\S]*)$/)?.[1] ?? "").trim();
+
+  return {
+    total,
+    dimensions,
+    comment: comment || "这一句有风，也有你自己的心事。",
+    suggestion: suggestion || "若再收一收，留一处不说尽，余味会更长。",
+    disclaimer: CRITIQUE_DISCLAIMER,
+  };
+};
+
+// 残句（去掉标点后不足四字）按游戏规则封顶 70，避免模型对片语给出过高分数
+export const capCritiqueByLength = (text: string, critique: Critique): Critique => {
+  const effective = text.replace(/[\s\p{P}]/gu, "").length;
+  if (effective > 3 || critique.total <= 70) return critique;
+  return {
+    ...critique,
+    total: 70,
+    dimensions: critique.dimensions.map((item) => ({ ...item, score: Math.min(item.score, 70) })),
+  };
+};
+
+// 无模型时的本地戏评：只看意象密度、句数与篇幅，保证功能可用
+export const fallbackCritique = (text: string): Critique => {
+  const hits = CRITIQUE_IMAGERY.filter((word) => text.includes(word));
+  const lineCount = text.split(/[。！？\n]/).filter((line) => line.trim()).length;
+  const total = clampScore(
+    Math.max(55, Math.min(92, 60 + Math.min(18, hits.length * 5) + Math.min(8, lineCount * 2) + (text.trim().length >= 12 ? 4 : 0))),
+  );
+  return {
+    total,
+    dimensions: [
+      { key: "imagery", label: "意象", score: clampScore(60 + hits.length * 8) },
+      { key: "language", label: "语言", score: clampScore(64 + Math.min(12, text.length / 4)) },
+      { key: "emotion", label: "情致", score: clampScore(66 + lineCount) },
+      { key: "rhythm", label: "声律", score: clampScore(58 + Math.min(10, lineCount * 3)) },
+    ],
+    comment: hits.length
+      ? `「${hits[0]}」落得轻，也落得准，读到这里我停了一下。`
+      : "这一句还有话没说完，倒也好；词本来就不必说尽。",
+    suggestion: "若再收一收，留一处不说尽，余味会更长。",
+    disclaimer: CRITIQUE_DISCLAIMER,
+  };
+};

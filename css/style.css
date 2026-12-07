@@ -2886,6 +2886,16 @@ body.home-page.stage-mode .poem-card:hover .poem-arrow{transform:translate(3px,-
 .ai-write-actions{display:flex;gap:16px;margin-top:10px}
 .ai-write-actions button{border:0;background:none;padding:0 0 2px;border-bottom:1px solid rgba(48,77,63,.26);font:11.5px var(--serif);color:#405746;cursor:pointer;transition:.2s}
 .ai-write-actions button:hover{color:#8a4f39;border-bottom-color:rgba(169,104,76,.6)}
+/* 自主作词 · 梦客戏评：大分数 + 四维 + 评语 */
+.ai-critique-head{display:flex;align-items:baseline;gap:9px;margin:2px 0 8px}
+.ai-critique-score{font:34px/1 var(--serif);color:#8a4f39;letter-spacing:.02em}
+.ai-critique-unit{font:10px var(--sans);letter-spacing:.16em;color:#8a6a56}
+.ai-critique-dims{display:flex;flex-wrap:wrap;gap:6px 15px;margin:0 0 10px}
+.ai-critique-dim{display:inline-flex;align-items:baseline;gap:5px;font:11px var(--sans);color:#5f6d61}
+.ai-critique-dim i{font-style:normal;letter-spacing:.08em}
+.ai-critique-dim b{font:13px var(--serif);font-weight:400;color:#405746}
+.ai-critique-suggest{margin:8px 0 0;padding-top:8px;border-top:1px dashed rgba(48,77,63,.14);font:12px/1.75 var(--serif);color:#6d5a49}
+.ai-critique-note{margin:8px 0 0;font:10px var(--sans);color:#9a958a;letter-spacing:.06em}
 /* 窄屏：印章仍守右下角，只缩小一圈 */
 @media(max-width:640px){
   .ai-guide-root{left:auto;right:14px;bottom:64px}
