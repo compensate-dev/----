@@ -20,7 +20,9 @@
     html{scroll-behavior:auto}
     body.portal-page{margin:0;min-height:100svh;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;background:#e9ece2;color:var(--ink);--px:0;--py:0}
     /* 底层水墨：整幅淡入的江山水影，随指针极慢平移 */
-    .portal-page::before{content:"";position:fixed;inset:-4%;z-index:0;background:linear-gradient(rgba(243,243,237,.82),rgba(235,238,228,.9)),url("assets/image/home-background.jpg") center 46%/cover no-repeat;transform:translate3d(calc(var(--px) * -8px),calc(var(--py) * -5px),0);pointer-events:none}
+    .portal-page::before{content:"";position:fixed;inset:-4%;z-index:0;background:repeating-linear-gradient(0deg,rgba(138,122,88,.022) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(138,122,88,.016) 0 1px,transparent 1px 6px),linear-gradient(rgba(243,243,237,.82),rgba(235,238,228,.9)),url("assets/image/home-background.jpg") center 46%/cover no-repeat;transform:translate3d(calc(var(--px) * -8px),calc(var(--py) * -5px),0);pointer-events:none}
+    /* 远山与江纹：参考卷轴式山水，只作透视底纹，不抢三折 */
+    .portal-landscape{position:fixed;top:48px;left:0;right:0;height:clamp(190px,36vh,340px);z-index:1;opacity:.34;pointer-events:none;mask-image:linear-gradient(180deg,#000 0%,#000 52%,transparent 94%);-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 52%,transparent 94%);transform:translate3d(calc(var(--px) * 5px),calc(var(--py) * 3px),0)}
     .portal-page::after{content:"";position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 28%,rgba(255,255,255,.42),transparent 58%);pointer-events:none}
 
     .portal-top{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:clamp(18px,3vh,30px) 6.4%}
@@ -29,11 +31,24 @@
     .portal-note{margin:0;font-family:var(--sans);font-size:10px;letter-spacing:.24em;color:#7c887a;text-transform:uppercase;white-space:nowrap}
 
     .portal-main{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;gap:clamp(16px,2.6vh,30px);width:100%;max-width:1560px;margin:0 auto;padding:0 6.4% clamp(10px,2vh,22px)}
-    .portal-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:18px 40px;animation:portal-fade .9s cubic-bezier(.2,.7,.25,1) both}
+    .portal-hero{position:relative;display:grid;grid-template-columns:auto minmax(200px,1fr) auto;align-items:end;gap:14px clamp(24px,3.6vw,58px);animation:portal-fade .9s cubic-bezier(.2,.7,.25,1) both}
     .portal-kicker{grid-column:1/-1;margin:0;font-family:var(--sans);font-size:10px;letter-spacing:.26em;color:#98583f;text-transform:uppercase}
+    .portal-title{position:relative;min-width:0}
     .portal-hero h1{margin:0;font-family:"ZhongQi ZhiMang","HongLei Calligraphy",var(--serif);font-weight:400;font-size:clamp(52px,7.4vw,104px);line-height:1.06;letter-spacing:.1em}
+    .portal-hero h1 .ch{display:inline-block;animation:titleIn .9s cubic-bezier(.2,.9,.3,1.15) both}
+    .portal-hero h1 .ch:nth-child(1){animation-delay:.08s}
+    .portal-hero h1 .ch:nth-child(2){animation-delay:.2s}
+    .portal-hero h1 .ch:nth-child(3){animation-delay:.32s}
+    .portal-hero h1 .ch:nth-child(4){animation-delay:.44s}
     .portal-hero h1 b{font-weight:400;color:var(--rust)}
-    .portal-lead{max-width:330px;margin:0 0 8px;font-family:"Xuandong Kaishu",var(--serif);font-size:15px;line-height:2;letter-spacing:.06em;color:#3f5245}
+    /* 题下朱笔飞白，起笔重、收笔散 */
+    .title-brush{display:block;width:min(240px,48%);height:8px;margin-top:10px;border-radius:60% 40% 55% 45%;transform:rotate(-1.2deg);transform-origin:0 50%;opacity:.9;background:linear-gradient(90deg,var(--rust),rgba(199,170,119,.62) 58%,transparent);animation:brushGrow 1s cubic-bezier(.25,.8,.3,1) .78s both}
+    .portal-lead{max-width:330px;margin:0 0 10px;font-family:"Xuandong Kaishu",var(--serif);font-size:15px;line-height:2;letter-spacing:.06em;color:#3f5245}
+    /* 右侧竖排题跋：一句《虞美人》，加一枚藏印 */
+    .hero-couplet{display:flex;align-items:flex-start;gap:clamp(8px,1vw,13px);padding:0 4px 6px 0;animation:portal-fade 1.1s cubic-bezier(.2,.7,.25,1) .45s both}
+    .couplet-lines{margin:0;writing-mode:vertical-rl;font-family:"Liyu Xingkai",var(--serif);font-size:14.5px;line-height:1.66;letter-spacing:.18em;color:rgba(36,54,46,.76)}
+    .couplet-src{margin:0;writing-mode:vertical-rl;font-family:var(--sans);font-size:9.5px;letter-spacing:.18em;color:#7c887a;align-self:flex-end;padding-bottom:2px}
+    .hero-seal{display:grid;place-items:center;width:36px;height:36px;margin-top:4px;border:1px solid rgba(169,104,76,.9);background:rgba(169,104,76,.94);color:#f7f1e2;font-family:"Xuandong Kaishu",var(--serif);font-size:18px;transform:rotate(-5deg);box-shadow:inset 0 0 0 2px rgba(247,241,226,.3)}
 
     /* 三折屏风：默认等宽，悬停/聚焦时该扇展开、其余收拢 */
     .portal-doors{display:flex;gap:clamp(8px,1vw,14px);height:clamp(292px,44vh,452px)}
@@ -47,9 +62,9 @@
     .door:hover .door-bg,.door:focus-visible .door-bg{transform:scale(1.06);filter:saturate(1) brightness(.98)}
     .door-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(22,36,29,.12) 0%,rgba(22,36,29,.34) 48%,rgba(18,30,24,.9) 100%)}
     .door-story .door-bg{background-image:url("assets/image/home-hero-clean-v2.jpg")}
-    .door-wenwu .door-bg{background-image:url("assets/image/wenwu-hero.jpg")}
+    .door-wenwu .door-bg{background-image:url("assets/image/shop-seal.jpg")}
     .door-learn .door-bg{background-image:url("assets/image/listen-writing-background.jpg")}
-    .door-text{position:absolute;inset:auto 0 0;display:flex;flex-direction:column;gap:8px;padding:clamp(18px,2.4vw,30px);transition:transform .5s cubic-bezier(.2,.7,.25,1)}
+    .door-text{position:absolute;inset:auto 0 0;z-index:2;display:flex;flex-direction:column;gap:8px;padding:clamp(18px,2.4vw,30px);transition:transform .5s cubic-bezier(.2,.7,.25,1)}
     .door:hover .door-text,.door:focus-visible .door-text{transform:translateY(-4px)}
     .door-no{font-family:var(--sans);font-size:9.5px;letter-spacing:.24em;color:rgba(247,240,225,.72)}
     .door-title{font-family:"HongLei Calligraphy",var(--serif);font-size:clamp(30px,3.4vw,46px);font-weight:400;line-height:1.1;letter-spacing:.1em}
@@ -59,24 +74,35 @@
     .door:hover .door-cta i,.door:focus-visible .door-cta i{transform:translate(3px,-3px)}
     .door-cta::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(199,170,119,.5)}
     /* 每折右上角竖排一字，像屏风上的题签 */
-    .door-seal{position:absolute;top:clamp(14px,2vw,22px);right:clamp(14px,2vw,22px);writing-mode:vertical-rl;font-family:"Xuandong Kaishu",var(--serif);font-size:13px;letter-spacing:.32em;color:rgba(247,240,225,.62)}
+    .door-seal{position:absolute;top:clamp(14px,2vw,22px);right:clamp(14px,2vw,22px);z-index:2;writing-mode:vertical-rl;font-family:"Xuandong Kaishu",var(--serif);font-size:13px;letter-spacing:.32em;color:rgba(247,240,225,.62)}
+    /* 屏风木框：内收一圈金线，悬停时微亮，增加绢面装裱感 */
+    .door::after{content:"";position:absolute;inset:10px;z-index:1;border:1px solid rgba(199,170,119,.34);box-shadow:inset 0 0 0 1px rgba(18,30,24,.3);pointer-events:none;transition:border-color .45s ease,box-shadow .45s ease}
+    .door:hover::after,.door:focus-visible::after{border-color:rgba(216,192,142,.78);box-shadow:inset 0 0 0 1px rgba(18,30,24,.24),0 0 24px rgba(199,170,119,.12)}
     /* 邻近的一折退后、褪色，突出当前选择 */
     .portal-doors:has(.door:hover) .door:not(:hover),
     .portal-doors:has(.door:focus-visible) .door:not(:focus-visible){flex-grow:.84;filter:saturate(.55) brightness(.82)}
 
     .portal-hint{margin:0;text-align:right;font-family:var(--sans);font-size:10px;letter-spacing:.18em;color:#8a9487}
+    .hint-mobile{display:none}
     .portal-foot{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:clamp(12px,2vh,20px) 6.4%;font-family:var(--sans);font-size:10px;letter-spacing:.16em;color:#8a9487}
     .portal-foot span:last-child{font-family:"Xuandong Kaishu",var(--serif);font-size:12px;letter-spacing:.12em}
 
     @keyframes portal-rise{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
     @keyframes portal-fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes titleIn{from{opacity:0;transform:translateY(34px) scale(.9);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+    @keyframes brushGrow{from{transform:scaleX(0) rotate(-1.2deg);opacity:0}}
 
+    @media(max-width:1000px){
+      .hero-couplet{display:none}
+      .portal-hero{grid-template-columns:auto minmax(0,1fr)}
+    }
     @media(max-width:820px){
       body.portal-page{overflow:auto}
       .portal-note{display:none}
       .portal-main{gap:20px;padding-bottom:8px}
       .portal-hero{grid-template-columns:1fr;gap:10px}
       .portal-hero h1{font-size:clamp(46px,13vw,68px)}
+      .title-brush{width:min(168px,44%)}
       .portal-lead{max-width:none;font-size:14px}
       .portal-doors{flex-direction:column;height:auto;gap:10px}
       .door{flex:0 0 auto;min-height:clamp(132px,20svh,168px);height:clamp(132px,20svh,168px);animation-delay:0s}
@@ -88,18 +114,47 @@
       .door-text{padding:16px 18px}
       .door-seal{font-size:12px}
       .portal-hint{text-align:left}
+      .hint-desktop{display:none}
+      .hint-mobile{display:inline}
       .portal-foot{flex-direction:column;align-items:flex-start;gap:4px}
     }
 
     @media(prefers-reduced-motion:reduce){
       .portal-page::before{transform:none}
-      .door,.portal-hero{animation:none!important}
-      .door,.door-bg,.door-text,.door-cta i{transition:none!important}
+      .portal-landscape{transform:none!important;opacity:.4}
+      .door,.portal-hero,.portal-hero h1 .ch,.title-brush,.hero-couplet{animation:none!important}
+      .door,.door-bg,.door-text,.door-cta i,.door::after{transition:none!important}
     }
   </style>
 </head>
 <body class="portal-page">
   <a class="skip-link" href="#doors">跳至入口</a>
+
+  <!-- 远山、江纹、孤舟与归鸟：一层极淡的水墨，给三折作远背景 -->
+  <div class="portal-landscape" aria-hidden="true">
+    <svg viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
+      <defs>
+        <linearGradient id="pl-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d5145" stop-opacity=".2"/><stop offset="1" stop-color="#3d5145" stop-opacity=".02"/></linearGradient>
+        <linearGradient id="pl-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4036" stop-opacity=".22"/><stop offset="1" stop-color="#2c4036" stop-opacity=".03"/></linearGradient>
+        <filter id="pl-blur-far" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="7"/></filter>
+        <filter id="pl-blur-near" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="3.5"/></filter>
+      </defs>
+      <path d="M0 190 Q90 120 190 160 Q280 100 390 150 Q470 110 560 145 Q650 90 760 140 Q850 105 950 145 Q1040 100 1130 135 Q1230 95 1330 130 Q1390 115 1440 128 L1440 320 L0 320Z" fill="url(#pl-far)" filter="url(#pl-blur-far)"/>
+      <path d="M-40 250 Q70 190 180 220 Q280 172 380 205 Q470 170 570 200 Q660 165 760 195 Q850 168 950 198 Q1040 170 1140 200 Q1240 175 1340 205 Q1400 190 1480 205 L1480 320 L-40 320Z" fill="url(#pl-near)" filter="url(#pl-blur-near)"/>
+      <g fill="none" stroke="#3d5145" stroke-width="1" opacity=".16">
+        <path d="M0 268 Q180 262 360 268 Q540 274 720 268 Q900 262 1080 268 Q1260 274 1440 268"/>
+        <path d="M0 292 Q160 287 320 292 Q480 297 640 292 Q800 287 960 292 Q1120 297 1280 292 Q1360 289 1440 292"/>
+      </g>
+      <g transform="translate(1010,276)" opacity=".26">
+        <path d="M0 0 Q16 8 40 0 Q28 -3 0 0Z" fill="#2c4036"/>
+        <g fill="none" stroke="#2c4036" stroke-width="1.1"><line x1="19" y1="0" x2="19" y2="-18"/><path d="M19 -18 Q27 -12 19 -6"/></g>
+      </g>
+      <g fill="none" stroke="#2c4036" stroke-width="1.1" stroke-linecap="round" opacity=".2">
+        <path d="M420 96 Q428 88 436 94 Q444 86 452 96"/>
+        <path d="M458 84 Q465 77 472 83 Q479 76 486 85"/>
+      </g>
+    </svg>
+  </div>
 
   <!-- 顶栏：品牌 + 一句注脚，不做全站导航，把视觉留给三折 -->
   <header class="portal-top">
@@ -110,8 +165,16 @@
   <main class="portal-main">
     <div class="portal-hero">
       <p class="portal-kicker">A DREAM BY THE RIVER</p>
-      <h1>一梦<b>江愁</b></h1>
+      <div class="portal-title">
+        <h1><span class="ch">一</span><span class="ch">梦</span><b class="ch">江</b><b class="ch">愁</b></h1>
+        <span class="title-brush" aria-hidden="true"></span>
+      </div>
       <p class="portal-lead">三扇屏风，三条去路。江水不分先后，只看你想从哪一扇入梦。</p>
+      <div class="hero-couplet" aria-hidden="true">
+        <p class="couplet-lines">恰似一江春水向东流</p>
+        <p class="couplet-src">《虞美人》</p>
+        <span class="hero-seal">煜</span>
+      </div>
     </div>
 
     <!-- 三条入口：叙事 / 文创周边 / 学习 -->
@@ -151,7 +214,7 @@
       </a>
     </nav>
 
-    <p class="portal-hint">悬停一折，看它展开 · 点按即入</p>
+    <p class="portal-hint"><span class="hint-desktop">悬停一折，看它展开 · 点按即入</span><span class="hint-mobile">点一折，即入</span></p>
   </main>
 
   <footer class="portal-foot">
