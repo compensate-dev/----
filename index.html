@@ -1,455 +1,184 @@
 <!doctype html>
-<!-- 一梦江愁 · 李煜词境 — 首页 / index.html -->
+<!-- 一梦江愁 · 李煜词境 — 首页分流 / index.html
+     第一页面：一屏三折，叙事 / 文创周边 / 学习，各有一扇入口 -->
 <html lang="zh-CN">
 <head>
-<!-- 文档头部：字符集、移动端视口、主题色、SEO 描述、分页标题，以及共用的样式表与交互脚本 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#e8eee4">
-  <meta name="description" content="走进南唐后主李煜的一生与词作，读写作背景、听词句回响，在一江春水间遇见千年前的悲欢。">
-  <title>首页｜一梦江愁·李煜词境</title>
-  <!-- 社交分享标签：部署到线上后请把 og:image 换成完整绝对地址（如 https://你的域名/home-hero-clean-v2.jpg） -->
+  <meta name="description" content="一梦江愁·李煜词境：从叙事、文创周边与学习三条路，走进南唐后主李煜的一生与词作。">
   <meta property="og:site_name" content="一梦江愁·李煜词境">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="首页｜一梦江愁·李煜词境">
-  <meta property="og:description" content="走进南唐后主李煜的一生与词作，读写作背景、听词句回响，在一江春水间遇见千年前的悲欢。">
+  <meta property="og:title" content="一梦江愁｜李煜词境">
+  <meta property="og:description" content="三扇屏风，三条去路：叙事、文创周边、学习。选一扇，随春水入梦。">
   <meta property="og:image" content="assets/image/home-hero-clean-v2.jpg">
   <meta property="og:locale" content="zh_CN">
+  <title>一梦江愁｜李煜词境</title>
   <link rel="stylesheet" href="css/style.css?v=f179">
-  <script src="js/three.min.js" defer></script>
-  <script src="js/script.js?v=f178" defer></script>
-  <script src="js/ai-guide.js?v=f143" defer></script>
-  <script src="js/mode.js?v=f1" defer></script>
+  <style>
+    /* ============ 分流首页：一屏三折 ============ */
+    html{scroll-behavior:auto}
+    body.portal-page{margin:0;min-height:100svh;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;background:#e9ece2;color:var(--ink);--px:0;--py:0}
+    /* 底层水墨：整幅淡入的江山水影，随指针极慢平移 */
+    .portal-page::before{content:"";position:fixed;inset:-4%;z-index:0;background:linear-gradient(rgba(243,243,237,.82),rgba(235,238,228,.9)),url("assets/image/home-background.jpg") center 46%/cover no-repeat;transform:translate3d(calc(var(--px) * -8px),calc(var(--py) * -5px),0);pointer-events:none}
+    .portal-page::after{content:"";position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 28%,rgba(255,255,255,.42),transparent 58%);pointer-events:none}
+
+    .portal-top{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:clamp(18px,3vh,30px) 6.4%}
+    .portal-brand{display:flex;align-items:center;gap:12px;font-family:"Liyu Xingkai UI",var(--serif);font-size:18px;letter-spacing:.1em;line-height:1.2}
+    .portal-brand small{display:block;margin-top:4px;font-family:"Xuandong Kaishu",var(--serif);font-size:12px;letter-spacing:.1em;color:var(--muted)}
+    .portal-note{margin:0;font-family:var(--sans);font-size:10px;letter-spacing:.24em;color:#7c887a;text-transform:uppercase;white-space:nowrap}
+
+    .portal-main{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;gap:clamp(16px,2.6vh,30px);width:100%;max-width:1560px;margin:0 auto;padding:0 6.4% clamp(10px,2vh,22px)}
+    .portal-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:18px 40px;animation:portal-fade .9s cubic-bezier(.2,.7,.25,1) both}
+    .portal-kicker{grid-column:1/-1;margin:0;font-family:var(--sans);font-size:10px;letter-spacing:.26em;color:#98583f;text-transform:uppercase}
+    .portal-hero h1{margin:0;font-family:"ZhongQi ZhiMang","HongLei Calligraphy",var(--serif);font-weight:400;font-size:clamp(52px,7.4vw,104px);line-height:1.06;letter-spacing:.1em}
+    .portal-hero h1 b{font-weight:400;color:var(--rust)}
+    .portal-lead{max-width:330px;margin:0 0 8px;font-family:"Xuandong Kaishu",var(--serif);font-size:15px;line-height:2;letter-spacing:.06em;color:#3f5245}
+
+    /* 三折屏风：默认等宽，悬停/聚焦时该扇展开、其余收拢 */
+    .portal-doors{display:flex;gap:clamp(8px,1vw,14px);height:clamp(292px,44vh,452px)}
+    .door{position:relative;flex:1 1 0;min-width:0;overflow:hidden;isolation:isolate;border:1px solid rgba(199,170,119,.55);border-radius:2px;background:#2b3c33;box-shadow:0 18px 40px rgba(35,54,46,.14);color:#f6f2e6;transition:flex-grow .62s cubic-bezier(.2,.7,.25,1),box-shadow .45s ease,transform .45s ease,filter .45s ease;animation:portal-rise .95s cubic-bezier(.2,.7,.25,1) both}
+    .door:nth-child(1){animation-delay:.12s}
+    .door:nth-child(2){animation-delay:.22s}
+    .door:nth-child(3){animation-delay:.32s}
+    .door:hover,.door:focus-visible{flex-grow:1.34;box-shadow:0 26px 56px rgba(28,46,37,.28);transform:translateY(-4px)}
+    .door:focus-visible{outline:3px solid #a9684c;outline-offset:4px}
+    .door-bg{position:absolute;inset:0;z-index:-2;background-position:center;background-size:cover;transition:transform .9s cubic-bezier(.2,.7,.25,1),filter .6s ease;filter:saturate(.82) brightness(.9)}
+    .door:hover .door-bg,.door:focus-visible .door-bg{transform:scale(1.06);filter:saturate(1) brightness(.98)}
+    .door-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(22,36,29,.12) 0%,rgba(22,36,29,.34) 48%,rgba(18,30,24,.9) 100%)}
+    .door-story .door-bg{background-image:url("assets/image/home-hero-clean-v2.jpg")}
+    .door-wenwu .door-bg{background-image:url("assets/image/wenwu-hero.jpg")}
+    .door-learn .door-bg{background-image:url("assets/image/listen-writing-background.jpg")}
+    .door-text{position:absolute;inset:auto 0 0;display:flex;flex-direction:column;gap:8px;padding:clamp(18px,2.4vw,30px);transition:transform .5s cubic-bezier(.2,.7,.25,1)}
+    .door:hover .door-text,.door:focus-visible .door-text{transform:translateY(-4px)}
+    .door-no{font-family:var(--sans);font-size:9.5px;letter-spacing:.24em;color:rgba(247,240,225,.72)}
+    .door-title{font-family:"HongLei Calligraphy",var(--serif);font-size:clamp(30px,3.4vw,46px);font-weight:400;line-height:1.1;letter-spacing:.1em}
+    .door-desc{margin:2px 0 0;font-family:"Xuandong Kaishu",var(--serif);font-size:13px;line-height:1.85;letter-spacing:.04em;color:rgba(247,242,230,.8);max-width:26em}
+    .door-cta{position:relative;display:inline-flex;align-items:center;gap:10px;margin-top:8px;padding-bottom:5px;font-family:"Liyu Xingkai",var(--serif);font-size:14px;letter-spacing:.12em;color:#f3e7cd}
+    .door-cta i{font-style:normal;font-size:14px;color:var(--gold);transition:transform .35s ease}
+    .door:hover .door-cta i,.door:focus-visible .door-cta i{transform:translate(3px,-3px)}
+    .door-cta::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(199,170,119,.5)}
+    /* 每折右上角竖排一字，像屏风上的题签 */
+    .door-seal{position:absolute;top:clamp(14px,2vw,22px);right:clamp(14px,2vw,22px);writing-mode:vertical-rl;font-family:"Xuandong Kaishu",var(--serif);font-size:13px;letter-spacing:.32em;color:rgba(247,240,225,.62)}
+    /* 邻近的一折退后、褪色，突出当前选择 */
+    .portal-doors:has(.door:hover) .door:not(:hover),
+    .portal-doors:has(.door:focus-visible) .door:not(:focus-visible){flex-grow:.84;filter:saturate(.55) brightness(.82)}
+
+    .portal-hint{margin:0;text-align:right;font-family:var(--sans);font-size:10px;letter-spacing:.18em;color:#8a9487}
+    .portal-foot{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:clamp(12px,2vh,20px) 6.4%;font-family:var(--sans);font-size:10px;letter-spacing:.16em;color:#8a9487}
+    .portal-foot span:last-child{font-family:"Xuandong Kaishu",var(--serif);font-size:12px;letter-spacing:.12em}
+
+    @keyframes portal-rise{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes portal-fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+    @media(max-width:820px){
+      body.portal-page{overflow:auto}
+      .portal-note{display:none}
+      .portal-main{gap:20px;padding-bottom:8px}
+      .portal-hero{grid-template-columns:1fr;gap:10px}
+      .portal-hero h1{font-size:clamp(46px,13vw,68px)}
+      .portal-lead{max-width:none;font-size:14px}
+      .portal-doors{flex-direction:column;height:auto;gap:10px}
+      .door{flex:0 0 auto;min-height:clamp(132px,20svh,168px);height:clamp(132px,20svh,168px);animation-delay:0s}
+      .door:hover,.door:focus-visible{flex-grow:0;transform:none}
+      .portal-doors:has(.door:hover) .door:not(:hover),
+      .portal-doors:has(.door:focus-visible) .door:not(:focus-visible){flex-grow:0;filter:none}
+      .door-title{font-size:28px}
+      .door-desc{display:none}
+      .door-text{padding:16px 18px}
+      .door-seal{font-size:12px}
+      .portal-hint{text-align:left}
+      .portal-foot{flex-direction:column;align-items:flex-start;gap:4px}
+    }
+
+    @media(prefers-reduced-motion:reduce){
+      .portal-page::before{transform:none}
+      .door,.portal-hero{animation:none!important}
+      .door,.door-bg,.door-text,.door-cta i{transition:none!important}
+    }
+  </style>
 </head>
-<!-- body.home-page：首页专用类，供 CSS 区分首页与其他子页（开场未揭开前隐藏页头与正文） -->
-<body class="home-page">
-<!-- 跳过导航：键盘用户按 Tab 时可直接跳入正文(#main-content) -->
-  <a class="skip-link" href="#main-content">跳至主要内容</a>
-<!-- 入场须知：首次进入网站先提醒戴耳机、半沉浸与多用滚轮；关闭后本次会话不再出现（交互见 script.js） -->
-  <section class="enter-notice" id="enterNotice" role="dialog" aria-modal="true" aria-labelledby="enterNoticeTitle" aria-describedby="enterNoticeLead" hidden>
-    <div class="enter-notice-card">
-      <span class="enter-notice-seal" aria-hidden="true">引</span>
-      <span class="enter-notice-kicker">BEFORE WE MEET · 入梦之前</span>
-      <h2 id="enterNoticeTitle">且听我说几句，<br>再随春水入梦。</h2>
-      <p id="enterNoticeLead" class="enter-notice-lead">我是南唐后主李煜。这一程，我想带你从金陵旧梦走进词句深处；风声、雨声与旧事，会随你缓缓展开。</p>
-<!-- 四条提示：耳机 / 滚轮 / 半沉浸 / AI 梦客，各配一枚线描图标 -->
-      <ul class="enter-notice-list">
-        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="12.5" width="4" height="7.5" rx="2"/><rect x="17.5" y="12.5" width="4" height="7.5" rx="2"/></svg></i><div><b>听江声与词</b><span>若方便，请戴上耳机。风雨在耳畔，旧词也由人轻轻念给你听。</span></div></li>
-        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="5"/><path d="M12 6.2v3.4M12 13v2.6m0 0-2.2-2.2m2.2 2.2 2.2-2.2"/></svg></i><div><b>随滚轮慢行</b><span>每一幕都随你向下展开。慢些走，山水、旧事与词句才来得及现身。</span></div></li>
-        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" fill-opacity=".28" stroke="none"/><path d="M12 3.5v17"/></svg></i><div><b>不必匆匆读尽</b><span>不必全屏，也不必一口气走完。倦了便停一停，春水尚长，我不催你。</span></div></li>
-        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><text x="12" y="16.2" text-anchor="middle" font-size="10.5" fill="currentColor" stroke="none" font-family="serif">梦</text></svg></i><div><b>梦客伴我读词</b><span>我在右下角留了一方「梦」印，联网后可召出 AI 梦客伴读。可问词、问史，也可请它带路；史事请以引文与原文为准。</span></div></li>
-      </ul>
-      <button class="enter-notice-btn" type="button">好，随我来 <span aria-hidden="true">↓</span></button>
-      <p class="enter-notice-note">按 Esc 或点空白处也能退开 · 这一程只提示一次</p>
-    </div>
-  </section>
-<!-- 开场封面：全屏「书封」层，role=dialog 语义化，读到封面标题为无障碍名称 -->
-  <section class="book-opening" role="dialog" aria-modal="true" aria-labelledby="book-cover-heading">
-<!-- 封面右侧花枝：立于封面右侧的梅枝小鸟图，正片叠底并轻微摇曳，纯装饰 -->
-    <div class="book-side-plum" aria-hidden="true"><img src="assets/image/book-plum-bird.png" alt=""></div>
-<!-- 封面上左花枝：铺在封面左下侧并镜像的梅枝图，同样正片叠底 + 极缓摆动 -->
-    <div class="book-side-branch" aria-hidden="true"><img src="assets/image/book-plum-branch.png" alt=""></div>
-    <div class="book-cover">
-<!-- 封面正面：题字、印章、四角装饰与「翻开词境」按钮 -->
-      <div class="book-cover-front">
-<!-- 封面折枝梅插画：左上角压印的梅枝图，正片叠底融入纸面（纯装饰） -->
-        <div class="book-cover-plum" aria-hidden="true"><img src="assets/image/plum-blossom.jpg" alt=""></div>
-        <span class="book-cover-kicker">南唐 · 李煜 · 词中帝王</span>
-<!-- 题字图：同时作为 dialog 的无障碍标题(id=book-cover-heading) -->
-        <div class="book-cover-title"><img id="book-cover-heading" src="assets/image/book-title.png" alt="一梦江愁，书法题字"><i></i><small>李煜词境 · 南唐旧梦</small></div>
-        <span class="book-cover-seal" aria-hidden="true">煜</span>
-<!-- 四角 ❧ 装饰，纯视觉 -->
-        <span class="book-cover-corner book-cover-corner-tl" aria-hidden="true">❧</span>
-        <span class="book-cover-corner book-cover-corner-tr" aria-hidden="true">❧</span>
-        <span class="book-cover-corner book-cover-corner-bl" aria-hidden="true">❧</span>
-        <span class="book-cover-corner book-cover-corner-br" aria-hidden="true">❧</span>
-<!-- 翻开按钮：点击后由 script.js 触发翻书 + 书法飞落 + 墨迹插页序列 -->
-        <button class="book-open-button" type="button" autofocus>翻开词境 <span>↗</span></button>
-        <span class="book-cover-foot">A JOURNEY THROUGH LI YU'S VERSES</span>
-      </div>
-<!-- 封面背面：翻书动画的 3D 背面，纯视觉 -->
-      <div class="book-cover-back" aria-hidden="true"></div>
-    </div>
-  </section>
-<!-- 书法飞落层：序列期间承载随机飞落的书法字与「字化飞墨」粒子画布；背景视频不作 loop，播完即进入墨迹插页 -->
-  <div class="calligraphy-sequence" aria-hidden="true">
-    <video class="calligraphy-background" src="assets/video/calligraphy-background.mp4" muted playsinline preload="none" tabindex="-1"></video>
-<!-- 雾霭层：书法飞落期间缓缓漂移的柔雾，柔化视频边缘并烘托纸墨氛围（纯装饰） -->
-    <div class="calligraphy-mist" aria-hidden="true"></div>
-<!-- 雨丝层（近）：CSS 渐变排出的细密斜雨，匀速下落，压在雾霭之上 -->
-    <div class="calligraphy-rain" aria-hidden="true"></div>
-<!-- 雨丝层（远）：同一套雨丝加 rain-far，间距更疏、更淡、落得更慢，叠出远近两重雨幕 -->
-    <div class="calligraphy-rain rain-far" aria-hidden="true"></div>
-<!-- 墨点层：容器留空，内部 <canvas> 由 script.js 动态创建；30 粒墨点改由 canvas 逐帧绘制（带拖尾与旋绕），此处只留装饰性空壳 -->
-    <div class="calligraphy-inkmotes" aria-hidden="true"></div>
-<!-- 粒子画布：飞落收尾阶段的粒子动画（字化飞墨），由 script.js 绘制，进入粒子阶段后渐显 -->
-    <!-- 粒子聚成月下执伞人的动画已按要求删除 -->
-  </div>
-<!-- 墨迹插页：书法飞落结束后的水墨过渡页，canvas 绘制墨色晕染，文案居中 -->
-  <section class="ink-interlude" aria-hidden="true">
-    <canvas class="ink-canvas"></canvas>
-    <div class="ink-interlude-content">
-      <h2>他是南唐后主，亦是千古词帝。</h2>
-      <p>这里记录李煜的一生、他的词，以及那些穿越千年仍动人的悲欢。</p>
-    </div>
-  </section>
-<!-- 抵达幕：三幕叙事 + 视差山水。整段为全屏固定层（position:fixed），内部自带滚动容器负责行程进度；
-       滚到底后继续下滚即触发水墨收场并进入首页，配套 style.css 的 .arrival-interlude(fixed) + .arrival-scroller + 390svh 轨道 -->
-  <section class="arrival-interlude" data-scene="1" aria-hidden="true" inert aria-labelledby="arrival-title">
-<!-- 内层滚动容器：真正承接滚动的层（隐藏滚动条），脚本监听其 scroll 事件推进进度 -->
-    <div class="arrival-scroller">
-<!-- 行程轨道：高度即可滚动行程，脚本用 offsetHeight - scroller.clientHeight 换算进度 -->
-    <div class="arrival-track">
-<!-- 舞台：sticky 固定在视口内承托所有视差图层，各层随 --arrival-* 变量位移 -->
-      <div class="arrival-stage">
-<!-- 远山层：随进度上移，制造纵深 -->
-          <div class="arrival-landscape" aria-hidden="true"></div>
-<!-- 第一幕场景背景层：arrival-scene1-bg.jpg 整幅铺底，进第一幕时渐显接管底图（与第二/三幕 scene2/3-bg 同款写法） -->
-          <div class="arrival-scene1-bg" aria-hidden="true"></div>
-<!-- 第二幕场景背景层：arrival-scene2-bg.jpg 整幅铺底，进第二幕时渐显接管底图（与第三幕 scene3-bg 同款写法） -->
-          <div class="arrival-scene2-bg" aria-hidden="true"></div>
-<!-- 第三幕场景背景层：arrival-scene3-bg-2.jpg 整幅铺底，进第三幕时渐显接管底图（CSS 于 00:28 版已先行引入，此处补齐对应节点） -->
-          <div class="arrival-scene3-bg" aria-hidden="true"></div>
-<!-- 纸底层：由透明渐入米黄纸色的底衬，垫在山峦之后统一整幕色调 -->
-          <div class="arrival-paper" aria-hidden="true"></div>
-<!-- 远景山峦层：PNG 平铺剪影，横向纵向双轴慢速视差（最远景） -->
-          <div class="arrival-hill-far" aria-hidden="true"></div>
-<!-- 中景山峦层：PNG 平铺剪影，横移更快，与远山拉开层次 -->
-          <div class="arrival-hill-mid" aria-hidden="true"></div>
-<!-- 江岸层：PNG 平铺堤岸，横移量最大，承接山体与水面 -->
-          <div class="arrival-shore" aria-hidden="true"></div>
-<!-- 孤舟层：PNG 小舟，随进度横移并带上下漂浮与轻微倾斜 -->
-          <div class="arrival-boat" aria-hidden="true"></div>
-<!-- 雁阵层：SVG 飞雁，随进度斜向掠过，第二/三幕按场景切换透明度 -->
-          <div class="arrival-geese" aria-hidden="true"></div>
-<!-- 落花层：容器本身为空，由 script.js 注入若干花瓣 i 缓缓飘落 -->
-          <div class="arrival-petals" aria-hidden="true"></div>
-<!-- 垂柳层（右）：PNG 柳枝自右上垂下，作前景框景 -->
-          <div class="arrival-willow" aria-hidden="true"></div>
-<!-- 垂柳层（左）：同一张图水平翻转，与右侧柳枝左右呼应 -->
-          <div class="arrival-willow arrival-willow-2" aria-hidden="true"></div>
-<!-- 场景切换层：分幕转场时的过渡遮罩 -->
-          <div class="arrival-world-change" aria-hidden="true"></div>
-<!-- 松枝层：前景剪影 -->
-          <div class="arrival-pine" aria-hidden="true"></div>
-<!-- 墨韵光晕层：随 --arrival-bloom 渐显的柔光 -->
-          <div class="arrival-ink-bloom" aria-hidden="true"></div>
-<!-- 雾气层：随进度横纵漂移的雾面，柔化远山与水面的接缝 -->
-          <div class="arrival-mist" aria-hidden="true"></div>
-<!-- 浮尘层：容器本身为空，由 script.js 注入若干光点 i 缓缓上升 -->
-          <div class="arrival-motes" aria-hidden="true"></div>
-<!-- 水面层：三条波纹线，铺在舞台底部 -->
-          <div class="arrival-water" aria-hidden="true"><i></i><i></i><i></i></div>
-<!-- 余烬层：十粒漂浮火星，点缀夜色 -->
-          <div class="arrival-embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<!-- 暗角：压暗四周，聚焦视线 -->
-          <div class="arrival-vignette" aria-hidden="true"></div>
-<!-- 水墨晕染层：切幕时的墨色洗染，由 script.js 切换 is-active / is-opening 完成「淡入—化开」 -->
-          <div class="arrival-ink-wash" aria-hidden="true"></div>
-<!-- 第一幕：题眼 + 主标题 + 导语 + 耳语 + 墨迹笔触 + 滚动提示；默认 is-current 为当前幕 -->
-          <div class="arrival-copy is-current" data-scene="0">
-            <span class="arrival-kicker">南唐 · 开宝年间 · 金陵</span>
-<!-- 主标题：两行拆成两个块级 span，第二行由 CSS 右缩进，形成阶梯式落行 -->
-            <h1 id="arrival-title"><span class="arrival-tl">风月一场梦，</span><span class="arrival-tl arrival-tl-2"><em>江山</em>万里愁。</span></h1>
-            <p>把这一程，当作他做的一场梦来走。这里记着他的词，也记着那些穿越千年仍动人的悲欢。</p>
-<!-- 耳语：短句旁白，补充叙事语气 -->
-            <span class="arrival-whisper">故事，要从江南的一场春雨说起。</span>
-<!-- 墨迹笔触：SVG 曲线分隔线，pathLength=1 便于按比例做描边动画 -->
-            <svg class="arrival-ink-stroke" viewBox="0 0 220 18" aria-hidden="true"><path pathLength="1" d="M2 12 C42 4 73 16 112 9 S178 4 218 8"/></svg>
-          </div>
-          <!-- 第二幕：词句幕，默认 aria-hidden，滚动到对应进度由脚本切换 -->
-          <div class="arrival-copy arrival-copy-verse" data-scene="1" aria-hidden="true">
-            <span class="arrival-kicker">第二阕 · 春花秋月 · 往事如烟</span>
-            <h2>春花秋月何时了，<br><em>往事知多少。</em></h2>
-            <p>春花又开，月色如旧。只是故国隔在一场旧梦之外，醒来时，已是身在汴京的客。</p>
-            <span class="arrival-whisper">他问春天何时了，也问往事还剩多少。</span>
-            <svg class="arrival-ink-stroke" viewBox="0 0 220 18" aria-hidden="true"><path pathLength="1" d="M2 12 C42 4 73 16 112 9 S178 4 218 8"/></svg>
-          </div>
-<!-- 第三幕：收束幕，arrival-copy-last 用于末幕特殊定位 -->
-          <div class="arrival-copy arrival-copy-verse arrival-copy-last" data-scene="2" aria-hidden="true">
-            <span class="arrival-kicker">第三阕 · 故国已远 · 词心长流</span>
-<!-- 末句排版：整句拆成两排——上排「问君能有几多愁？」，下排「恰似一江春水向东流。」；
-     em 设为块级并 nowrap（见 style.css .arrival-copy-verse h2 em），避免下排被拆成第三行 -->
-            <h2>问君能有几多愁？<em>恰似一江春水<span class="nobreak">向东流。</span></em></h2>
-            <p>后来，那些无法归去的路，都化作笔下的江水。它向东流去，也替他把这场离别，缓缓说给千年以后的人听。</p>
-            <span class="arrival-whisper">读到这里，便与他相逢。</span>
-            <svg class="arrival-ink-stroke" viewBox="0 0 220 18" aria-hidden="true"><path pathLength="1" d="M2 12 C42 4 73 16 112 9 S178 4 218 8"/></svg>
-          </div>
-<!-- 章节导航：三枚按钮对应三幕，aria-pressed 标记当前幕，点击按幕位换算目标滚动位置 -->
-          <nav class="arrival-chapter-rail" aria-label="入场章节">
-            <button type="button" data-arrival-scene="0" aria-label="第一幕：春水初现" aria-pressed="true"><span>01</span></button>
-            <button type="button" data-arrival-scene="1" aria-label="第二幕：春花秋月" aria-pressed="false"><span>02</span></button>
-            <button type="button" data-arrival-scene="2" aria-label="第三幕：故国长流" aria-pressed="false"><span>03</span></button>
-          </nav>
-<!-- 侧边竖排英文注记，纯视觉 -->
-          <span class="arrival-side-note" aria-hidden="true">SPRING RIVER · ENDLESS SORROW</span>
-        </div>
-      </div>
-    </div>
-<!-- 操作区：进度标签 + 进度条 + 「继续」/「跳过」按钮。已移出 stage/track，作为 section 的直接子级固定在右下角（bottom/right 由 CSS 控制），不随行程滚动 -->
-    <div class="arrival-actions">
-<!-- 进度标签：内层 span 为英文说明，b 为「当前幕 / 总幕数」 -->
-      <span class="arrival-progress-label"><span>A JOURNEY THROUGH LI YU'S VERSES</span><b>01 / 03</b></span>
-<!-- 进度条：填充宽度由脚本写入的 --arrival-progress-width 驱动 -->
-      <div class="arrival-progress-track" aria-hidden="true"><span></span></div>
-<!-- 继续按钮：默认 disabled，脚本首次更新进度时解禁，点击平滑滚到首页首屏 -->
-      <button class="arrival-enter-button" type="button" disabled>继续，进入词境 <span aria-hidden="true">↓</span></button>
-<!-- 跳过按钮：任意时刻均可直接进入首页 -->
-      <button class="arrival-skip-button" type="button">跳过入场</button>
-    </div>
-    <!-- 全屏下滑提示：滚动或点击空白处散去；桌面说「滚轮」、触屏说「上滑」，文案随设备切换 -->
-    <div class="arrival-hint is-hidden" id="arrivalHint" aria-hidden="true">
-      <i aria-hidden="true"></i>
-      <b class="hint-desktop">滚轮向下 · 走近词境</b>
-      <b class="hint-touch">向上滑动 · 走近词境</b>
-      <span class="hint-desktop">滚动鼠标滚轮，故事便缓缓展开 —— 点击空白处亦可关闭</span>
-      <span class="hint-touch">用手指向上滑动，故事便缓缓展开 —— 轻点空白处亦可关闭</span>
-    </div>
-  </section>
-<!-- 页头：品牌 + 主导航(当前页高亮「首页」) + 背景音乐开关/音量；开场未揭开时 inert 禁用交互 -->
-  <header class="site-header" inert>
-    <a class="brand" href="index.html"><span class="brand-seal">煜</span><span>一梦江愁<small>李煜词境 · 南唐旧梦</small></span></a>
-    <button class="menu-toggle" aria-label="打开导航" aria-expanded="false">☰</button>
-    <nav class="main-nav" aria-label="主导航">
-      <a class="active" href="index.html" aria-current="page">首页</a><a href="pages/life.html">江山旧梦</a><a href="pages/ci.html">词间春水</a><a href="pages/wanxiang.html">帘外余音</a><a href="pages/listen.html">枕上低语</a>
-    </nav>
-    <div class="sound-controls"><button class="sound-toggle" type="button" aria-label="关闭背景音乐" aria-pressed="true"><span class="sound-icon">♫</span><span class="sound-status">音乐开启</span></button><label class="volume-control"><span class="visually-hidden">背景音乐音量</span><input class="volume-slider" type="range" min="0" max="1" step="0.01" value="0.6"></label></div>
+<body class="portal-page">
+  <a class="skip-link" href="#doors">跳至入口</a>
+
+  <!-- 顶栏：品牌 + 一句注脚，不做全站导航，把视觉留给三折 -->
+  <header class="portal-top">
+    <a class="portal-brand" href="index.html" aria-current="page"><span class="brand-seal">煜</span><span>一梦江愁<small>李煜词境 · 南唐旧梦</small></span></a>
+    <p class="portal-note">NANTANG · LI YU · 937—978</p>
   </header>
-<!-- 主体：id="main-content" 供顶部「跳至主要内容」链接定位；tabindex="-1" 使其可被程序聚焦；开场未揭开时 inert -->
-  <main id="main-content" tabindex="-1" inert>
-<!-- 首页整屏舞台（f76）：home-stage 收纳 6 幕场景同屏叠放，由 script.js 换幕导演切幕；stage-ambience 承托两团氛围云气（纯装饰） -->
-    <div class="home-stage" id="homeStage">
-      <div class="stage-ambience" aria-hidden="true">
-        <div class="hero-cloud hero-cloud-left"><img src="assets/image/hero-mist-cloud.png" alt="" decoding="async"></div>
-        <div class="hero-cloud hero-cloud-right"><img src="assets/image/hero-mist-cloud.png" alt="" decoding="async"></div>
-      </div>
-      <div class="stage-cam">
-      <section class="scene is-live" data-scene="0" data-chapter="壹 · 月下故园" aria-label="第一章 月下故园">
-        <div class="scene-wrap">
-          <div class="scene-content">
-<!-- 首屏 Hero：左侧文案(主标题 + 引言 + 按钮 + 名句) + 右侧月下古画图 + 底部滚动提示 -->
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow"><span></span> 南唐 · 李煜 · 词中帝王</p>
-<!-- 主标题：两行拆成两个块级 span（.hero-tl / .hero-tl-2），第二行由 CSS 右缩进，与抵达幕主标题同款阶梯落行 -->
-        <h1><span class="hero-tl">风月一场梦，</span><span class="hero-tl hero-tl-2"><em>江山</em>万里愁。</span></h1>
-        <p class="hero-intro">月色从金陵来。随它走一趟宫阙与囚窗，看他怎样把半生悲欢写进词里；等春水涨满，再把你还给自己。</p>
-        <div class="hero-verse"><span class="verse-rule"></span><span>问君能有几多愁？恰似一江春水向东流。</span></div>
-      </div>
-<!-- 主视觉图：月下执伞的青衣古人；左上题注、右下竖排诗句、右下角印章 -->
-      <div class="hero-art">
-<!-- 配图场景层：底图（无人版）与人物立绘分两层叠放，随指针各自反向/同向微移，形成景深 -->
-        <span class="hero-scene">
-<!-- 底图层：月下水上的空景，去掉人物后作为最远一层 -->
-          <img class="hero-base" src="assets/image/home-hero-clean-v2.jpg" alt="" fetchpriority="high" decoding="async">
-<!-- 人物层：执伞青衣古人，位置由脚本按底图实际渲染尺寸换算后写入，故 HTML 里不写内联坐标 -->
-          <span class="hero-figure-layer"><img class="hero-figure" src="assets/image/hero-figure.png" alt="月下水上，一位执伞的青衣古人" fetchpriority="high" decoding="async"></span>
+
+  <main class="portal-main">
+    <div class="portal-hero">
+      <p class="portal-kicker">A DREAM BY THE RIVER</p>
+      <h1>一梦<b>江愁</b></h1>
+      <p class="portal-lead">三扇屏风，三条去路。江水不分先后，只看你想从哪一扇入梦。</p>
+    </div>
+
+    <!-- 三条入口：叙事 / 文创周边 / 学习 -->
+    <nav class="portal-doors" id="doors" aria-label="选择入口">
+      <a class="door door-story" href="pages/story.html">
+        <span class="door-bg" aria-hidden="true"></span>
+        <span class="door-shade" aria-hidden="true"></span>
+        <span class="door-seal" aria-hidden="true">入梦</span>
+        <span class="door-text">
+          <span class="door-no">壹 · STORY</span>
+          <span class="door-title">叙事</span>
+          <span class="door-desc">书封轻启，随五幕走完他的一生。<br>词作、故人、旧国，与千年后的回响。</span>
+          <span class="door-cta">随春水入梦 <i>↗</i></span>
         </span>
-        <span class="image-shade" aria-hidden="true"></span>
-        <div class="art-label">月下故园<br><small>南唐 · 937—978</small></div>
-        <div class="art-poem">小楼昨夜又东风<br><span>故国不堪回首月明中</span></div>
-        <span class="art-stamp"><span>南唐</span><span>词境</span></span>
-      </div>
-<!-- 灯笼前景层：三只灯笼独立漂浮并随指针位移最大，是画面最靠前的一层（纯装饰） -->
-      <div class="hero-lantern-field" aria-hidden="true">
-        <img class="hero-lantern hl-a" src="assets/image/hero-lantern-5.png" alt="" loading="lazy" decoding="async">
-        <img class="hero-lantern hl-b" src="assets/image/hero-lantern-6.png" alt="" loading="lazy" decoding="async">
-        <img class="hero-lantern hl-c" src="assets/image/hero-lantern-7.png" alt="" loading="lazy" decoding="async">
-      </div>
-      <span class="hero-moon" aria-hidden="true"></span>
-      <span class="hero-side-poem" aria-hidden="true">无言独上西楼<i>月如钩</i></span>
-      <div class="hero-petals" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    </section>
-          </div>
-        </div>
-      </section>
-
-      <!-- 第一折：独立一幕，只作引子，不承载内容 -->
-      <section class="scene fold-scene" data-scene="1" data-chapter="第一折 · 识其人" aria-label="第一折 识其人">
-        <div class="scene-wrap">
-          <div class="scene-content">
-            <div class="fold-card">
-              <span class="fold-kicker">第一折 · 识其人</span>
-              <div class="fold-line"><h2><span class="fold-l1">他来时，</span><span class="fold-l2">金陵的月色正满<svg class="fold-stroke" viewBox="0 0 220 18" aria-hidden="true"><path pathLength="1" d="M2 12 C42 4 73 16 112 9 S178 4 218 8"/></svg></span></h2></div>
-              <span class="fold-rule" aria-hidden="true"></span>
-
-            </div>
-          </div>
-        </div>
-      </section>
-
-<!-- 词人介绍：左侧李煜画像 + 中间文字 + 右侧《虞美人》名句卡 -->
-      <section class="scene" data-scene="2" data-chapter="贰 · 识其人" aria-label="第二章 识其人">
-        <div class="scene-wrap">
-    <div class="scene-content">
-    <section class="intro section-wrap">
-      <div class="intro-poet"><div class="section-kicker">01 <span>THE POET</span></div><div class="portrait-frame"><img class="poet-portrait" src="assets/image/li-yu-portrait.jpg?v=f175" alt="李煜人物画像" decoding="async"></div></div>
-      <div class="intro-heading"><div class="intro-3d"><h2>他把无常，<br>写成了永恒。</h2><p>李煜，南唐最后一位君主，也是中国词史上最肯把心交出去的抒情者。前期写宫廷与情思，后期写故国与身世；词风由绮丽转向深沉，词的门槛，自此被他推开。</p><a class="under-link" href="pages/life.html">走近李煜 <span>↗</span></a></div></div>
-    </section>
-    </div>
-        </div>
-      </section>
-
-      <!-- 第二折：独立一幕，只作引子，不承载内容 -->
-      <section class="scene fold-scene" data-scene="3" data-chapter="第二折 · 读其词" aria-label="第二折 读其词">
-        <div class="scene-wrap">
-          <div class="scene-content">
-            <div class="fold-card">
-              <span class="fold-kicker">第二折 · 读其词</span>
-              <div class="fold-line"><h2><span class="fold-l1">他把不能说的，</span><span class="fold-l2">都写进了词<svg class="fold-stroke" viewBox="0 0 220 18" aria-hidden="true"><path pathLength="1" d="M2 12 C42 4 73 16 112 9 S178 4 218 8"/></svg></span></h2></div>
-              <span class="fold-rule" aria-hidden="true"></span>
-
-            </div>
-          </div>
-        </div>
-      </section>
-
-<!-- 精选词作：四张词卡(配图 + 编号 + 题材 + 词名 + 句选)，点击进入词间春水页锚点 -->
-      <section class="scene" data-scene="4" data-chapter="叁 · 读其词" aria-label="第三章 读其词">
-        <div class="scene-wrap">
-    <div class="scene-content">
-    <section class="feature-section">
-<!-- 两山开合（左/右）：区块底层的山影装饰，随区块进出视口进度向两侧退开、渐隐消散（--part-p 由脚本写入，纯装饰） -->
-      <span class="works-mountain works-mountain-left" aria-hidden="true"></span><span class="works-mountain works-mountain-right" aria-hidden="true"></span>
-      <!-- 精选词作区头（批11 改版，替换旧折线标题 fold-line）：章节小标 02 + 主标题 + 「全部词作」入口 -->
-      <div class="section-wrap feature-head"><div><div class="section-kicker">02 <span>SELECTED CI</span></div><h2>循着词句，<em>走近</em>他的灯下</h2></div><a class="under-link" href="pages/ci.html">全部词作 <span>↗</span></a></div>
-      <div class="poem-grid">
-        <a class="poem-card card-one" href="pages/ci.html#虞美人"><img class="poem-card-image" src="assets/image/poem-yumeiren.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="poem-number">01 / 04</span><span class="poem-tag">故国之思</span><h3>虞美人</h3><p>春花秋月何时了，<br>往事知多少。</p><span class="poem-arrow">↗</span></a>
-        <a class="poem-card card-two" href="pages/ci.html#相见欢"><img class="poem-card-image" src="assets/image/poem-xiangjianhuan.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="poem-number">02 / 04</span><span class="poem-tag">离愁别绪</span><h3>相见欢</h3><p>剪不断，理还乱，<br>是离愁。</p><span class="poem-arrow">↗</span></a>
-        <a class="poem-card card-three" href="pages/ci.html#浪淘沙令"><img class="poem-card-image" src="assets/image/poem-langtaosha.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="poem-number">03 / 04</span><span class="poem-tag">羁旅幽思</span><h3>浪淘沙令</h3><p>帘外雨潺潺，<br>春意阑珊。</p><span class="poem-arrow">↗</span></a>
-        <a class="poem-card card-four" href="pages/ci.html#清平乐"><img class="poem-card-image" src="assets/image/poem-qingpingle.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="poem-number">04 / 04</span><span class="poem-tag">相思之苦</span><h3>清平乐</h3><p>离恨恰如春草，<br>更行更远还生。</p><span class="poem-arrow">↗</span></a>
-      </div>
-    </section>
-    </div>
-        </div>
-      </section>
-
-      <!-- 第三折：独立一幕，只作引子，不承载内容 -->
-      <section class="scene fold-scene" data-scene="5" data-chapter="第三折 · 拾其句" aria-label="第三折 拾其句">
-        <div class="scene-wrap">
-          <div class="scene-content">
-            <div class="fold-card">
-              <span class="fold-kicker">第三折 · 拾其句</span>
-              <div class="fold-line"><h2><span class="fold-l1">句子落在水上，</span><span class="fold-l2">等你俯身<svg class="fold-stroke" viewBox="0 0 220 18" aria-hidden="true"><path pathLength="1" d="M2 12 C42 4 73 16 112 9 S178 4 218 8"/></svg></span></h2></div>
-              <span class="fold-rule" aria-hidden="true"></span>
-
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="scene" data-scene="6" data-chapter="肆 · 拾其句" aria-label="第四章 拾其句">
-        <div class="scene-wrap">
-    <div class="scene-content">
-    <section class="verse-game section-wrap" aria-labelledby="verse-game-title">
-      <span class="verse-game-seal" aria-hidden="true">戏</span>
-      <div class="verse-game-head">
-        <div class="section-kicker">戏 <span>A PLAYFUL INTERLUDE</span></div>
-        <h2 id="verse-game-title">词间一戏，<em>拾字</em>成句。</h2>
-        <p>他的词句散作水面浮字。按原来的次序拾回字笺，便还他一阕完整的春天。</p>
-      </div>
-      <div class="verse-game-body">
-        <div class="verse-stage">
-          <div class="verse-round-meta"><span class="verse-round-name">虞美人 · 其一</span><span class="verse-round-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i><i></i></span></div>
-          <div class="verse-assemble" aria-live="polite" aria-label="已拾得的字笺"></div>
-          <div class="verse-pool" role="group" aria-label="水面浮字，点击拾取"></div>
-          <div class="verse-game-actions">
-            <button type="button" class="verse-shuffle">重洗字笺</button>
-            <button type="button" class="verse-restart">从首阕重来</button>
-          </div>
-          <p class="verse-feedback" aria-live="polite"></p>
-          <!-- 五阕皆圆：墨色自戏台上沿流下，居中缓缓显出贺词与「再拾一遍」 -->
-          <div class="verse-finale" inert>
-            <span class="verse-finale-ink"></span>
-            <div class="verse-finale-copy">
-              <b>五阕皆圆</b>
-              <em>字字归位，春水归心</em>
-              <small>散落千年的句子，被你就着月光，一句一句拾了回来。</small>
-              <button type="button" class="verse-finale-again">再拾一遍 ↗</button>
-            </div>
-          </div>
-        </div>
-        <aside class="verse-scroll" aria-label="拾得录">
-          <span class="verse-scroll-title">拾得录</span>
-          <ol class="verse-done"></ol>
-          <a class="under-link verse-game-link" href="pages/ci.html" hidden>去读完整的词 <span>↗</span></a>
-        </aside>
-      </div>
-    </section>
-    </div>
-        </div>
-      </section>
-
-      <!-- 第四折：独立一幕，只作引子，不承载内容 -->
-      <section class="scene fold-scene" data-scene="7" data-chapter="第四折 · 听回响" aria-label="第四折 听回响">
-        <div class="scene-wrap">
-          <div class="scene-content">
-            <div class="fold-card">
-              <span class="fold-kicker">第四折 · 听回响</span>
-              <div class="fold-line"><h2><span class="fold-l1">千年之后，</span><span class="fold-l2">仍有人在灯下读他<svg class="fold-stroke" viewBox="0 0 220 18" aria-hidden="true"><path pathLength="1" d="M2 12 C42 4 73 16 112 9 S178 4 218 8"/></svg></span></h2></div>
-              <span class="fold-rule" aria-hidden="true"></span>
-
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="scene" data-scene="8" data-chapter="伍 · 听回响" aria-label="第五章 听回响">
-        <div class="scene-wrap">
-    <div class="scene-content">
-<!-- 词外余韵：引导进入「帘外余音」页 -->
-    <section class="afterlife-section section-wrap"><div class="section-kicker">03 <span>BEYOND HIS TIME</span></div><div class="afterlife-copy"><div><h2>他的朝代早已过去，<br><em>他的词</em>还停在此刻。</h2><p>千年之后，人们仍在纸页、戏台与自己的阅读里重新看见他。走近这些目光，看同一个名字怎样照出万千心境。</p></div><a class="button button-dark" href="pages/wanxiang.html">走进帘外余音 <span>↗</span></a></div></section>
-    </div>
-        </div>
-      </section>
-
-      <!-- 第五折：独立一幕，只作引子，不承载内容 -->
-      <section class="scene fold-scene" data-scene="9" data-chapter="第五折 · 留一笔" aria-label="第五折 留一笔">
-        <div class="scene-wrap">
-          <div class="scene-content">
-            <div class="fold-card">
-              <span class="fold-kicker">第五折 · 留一笔</span>
-              <div class="fold-line"><h2><span class="fold-l1">卷尾留着白，</span><span class="fold-l2">最后一笔归你<svg class="fold-stroke" viewBox="0 0 220 18" aria-hidden="true"><path pathLength="1" d="M2 12 C42 4 73 16 112 9 S178 4 218 8"/></svg></span></h2></div>
-              <span class="fold-rule" aria-hidden="true"></span>
-
-            </div>
-          </div>
-        </div>
-      </section>
-
-<!-- 结语：留心情表单 + 引导进入「枕上低语」页 -->
-      <section class="scene" data-scene="10" data-chapter="陆 · 留一笔" aria-label="第六章 留一笔">
-        <div class="scene-wrap">
-    <div class="scene-content">
-    <section class="closing section-wrap"><div class="closing-pine">松<br>影</div><div><div class="section-kicker">04 <span>MAKE A MOMENT</span></div><h2>此刻，你心里<br>也涨着一江春水吗？</h2><p>写一句此刻的心情。千年前的那阕词，会在水里接住它。</p><a class="button button-dark" href="pages/listen.html">进入枕上低语 <span>↗</span></a></div><form class="mood-form"><label for="mood">把心情写在这里</label><textarea id="mood" maxlength="80" placeholder="例如：今夜月色很好……"></textarea><div class="form-bottom"><span id="mood-count">0 / 80</span><button type="submit">投进春水　↗</button></div><p class="mood-feedback" aria-live="polite"></p></form><div class="closing-river" aria-hidden="true"><i></i><i></i></div></section>
-    </div>
-        </div>
-      </section>
-      </div>
-      <div class="stage-cut" aria-hidden="true"></div>
-      <!-- 洗白层：顺读换幕时新幕从一片过曝白里显影（回读走 stage-cut 快门暗角） -->
-      <div class="stage-wash" aria-hidden="true"></div>
-    </div>
-    <nav class="stage-rail" aria-label="首页章节">
-      <button type="button" data-go="0" aria-label="序幕 月下故园" aria-current="step"><i></i></button>
-      <button type="button" data-go="1" aria-label="第一折 识其人"><i></i></button>
-      <button type="button" data-go="3" aria-label="第二折 读其词"><i></i></button>
-      <button type="button" data-go="5" aria-label="第三折 拾其句"><i></i></button>
-      <button type="button" data-go="7" aria-label="第四折 听回响"><i></i></button>
-      <button type="button" data-go="9" aria-label="第五折 留一笔"><i></i></button>
+      </a>
+      <a class="door door-wenwu" href="pages/wenwu.html">
+        <span class="door-bg" aria-hidden="true"></span>
+        <span class="door-shade" aria-hidden="true"></span>
+        <span class="door-seal" aria-hidden="true">拾物</span>
+        <span class="door-text">
+          <span class="door-no">贰 · OBJECTS</span>
+          <span class="door-title">文创周边</span>
+          <span class="door-desc">把词里的山水，带回此刻的案头。<br>纸、墨、印、签，皆从一江春水裁下。</span>
+          <span class="door-cta">看看这些物件 <i>↗</i></span>
+        </span>
+      </a>
+      <a class="door door-learn" href="pages/learn.html">
+        <span class="door-bg" aria-hidden="true"></span>
+        <span class="door-shade" aria-hidden="true"></span>
+        <span class="door-seal" aria-hidden="true">习字</span>
+        <span class="door-text">
+          <span class="door-no">叁 · LEARNING</span>
+          <span class="door-title">学习</span>
+          <span class="door-desc">读词、作词，也看一笔一画。<br>把喜欢过的句子，慢慢变成自己的。</span>
+          <span class="door-cta">进这间书斋 <i>↗</i></span>
+        </span>
+      </a>
     </nav>
-    <!-- 滚动提示：静置时轻轻招手。i 为细线鼠标轮廓（内嵌朱砂滚轮点），明确提示用滚轮向下翻幕；
-         桌面端显示「滚轮」文案，触屏设备（hover:none）自动切换为「上滑」文案 -->
-    <div class="stage-hint" aria-hidden="true"><i><b></b></i><span class="hint-desktop">滚轮向下 · 进入下一幕</span><span class="hint-touch">向上滑动 · 进入下一幕</span></div>
+
+    <p class="portal-hint">悬停一折，看它展开 · 点按即入</p>
   </main>
-<!-- 页脚：品牌 + 标语 + 跳转链接；开场未揭开时 inert -->
-  <footer class="site-footer" inert><a class="brand" href="index.html"><span class="brand-seal">煜</span><span>一梦江愁<small>愿每个读词的人，都有一刻安宁。</small></span></a><span>词有尽时，春水长流。</span><a href="pages/ci.html">再读一首 ↗</a></footer>
-<!-- 背景音乐：循环；自动起播时机改由 script.js 控制（引子待播时先压住），inert 也随 autoplay 一并移除；preload="none" 不预加载，等用户触发 play() 时再用 Range 流式加载，避免先发元数据请求又被中止产生 ERR_ABORTED -->
-<!-- 开场引子音频：翻开书封时播放的引子（intro-audio.aac），preload="auto" 预加载，播完由 script.js 接力背景音乐 -->
-<!-- 背景音乐：全站通用的 background-music.mp3（选用 mp3 是因为 aac 无法定位，跨页续播会失效；开场书法引子与终幕主题曲各自独立，不使用此曲） -->
-  <audio class="background-audio" src="assets/audio/background-music.mp3" preload="none"></audio>
-  <audio class="intro-audio" src="assets/audio/intro-audio.aac" preload="auto" aria-hidden="true"></audio>
-<!-- 金竹飘落画布：全屏固定层，由 script.js 绘制缓缓飘落的竹叶；mix-blend-mode 与页面底色柔融，pointer-events:none 不拦截点击；减弱动效时由 CSS 隐藏 -->
-  <canvas class="bamboo-leaves" aria-hidden="true"></canvas>
+
+  <footer class="portal-foot">
+    <span>一梦江愁 · 李煜词境</span>
+    <span>词有尽时，春水长流。</span>
+  </footer>
+
+  <script>
+    // 指针视差：只移动底层水墨，幅度很小；减弱动效时完全不动
+    (() => {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced) return;
+      const root = document.body;
+      let frame = 0;
+      let nextX = 0;
+      let nextY = 0;
+      const apply = () => {
+        frame = 0;
+        root.style.setProperty("--px", nextX.toFixed(3));
+        root.style.setProperty("--py", nextY.toFixed(3));
+      };
+      window.addEventListener("pointermove", (event) => {
+        nextX = (event.clientX / window.innerWidth - 0.5) * 2;
+        nextY = (event.clientY / window.innerHeight - 0.5) * 2;
+        if (!frame) frame = window.requestAnimationFrame(apply);
+      }, { passive: true });
+    })();
+  </script>
 </body>
 </html>
