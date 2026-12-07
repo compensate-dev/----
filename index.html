@@ -92,6 +92,24 @@
     @keyframes titleIn{from{opacity:0;transform:translateY(34px) scale(.9);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
     @keyframes brushGrow{from{transform:scaleX(0) rotate(-1.2deg);opacity:0}}
 
+    /* 入梦转场：从点击处晕开一团墨，铺满后离开本页 */
+    .ink-transition{position:fixed;inset:0;z-index:3000;overflow:hidden;visibility:hidden;pointer-events:none}
+    .ink-transition.is-active{visibility:visible}
+    .ink-blot{position:absolute;left:var(--x,50%);top:var(--y,50%);width:var(--size,2600px);height:var(--size,2600px);border-radius:43% 57% 58% 42%/54% 45% 55% 46%;background:radial-gradient(circle at 50% 50%,#16241d 0 52%,#1a2a22 68%,rgba(26,42,34,.88) 80%,rgba(26,42,34,.4) 91%,transparent 100%);filter:blur(12px);opacity:0;transform:translate(-50%,-50%) scale(.02)}
+    .ink-blot::before,.ink-blot::after{content:"";position:absolute;border-radius:52% 48% 56% 44%/47% 55% 45% 53%;background:#15241d;filter:blur(18px)}
+    .ink-blot::before{inset:-13% 6% 16% 8%}
+    .ink-blot::after{inset:14% -7% -15% 10%;opacity:.72}
+    .ink-transition.is-active .ink-blot{animation:inkBloom .72s cubic-bezier(.45,0,.2,1) forwards}
+    @keyframes inkBloom{
+      0%{transform:translate(-50%,-50%) rotate(-9deg) scale(.02);opacity:0}
+      10%{opacity:.98}
+      62%{opacity:1}
+      100%{transform:translate(-50%,-50%) rotate(1.5deg) scale(1);opacity:1}
+    }
+    body.is-leaving .portal-top,
+    body.is-leaving .portal-main,
+    body.is-leaving .portal-foot{opacity:.55;transform:scale(.988);transition:opacity .5s ease,transform .6s ease}
+
     @media(max-width:1000px){
       .hero-couplet{display:none}
       .portal-hero{grid-template-columns:auto minmax(0,1fr)}
@@ -222,6 +240,9 @@
     <span>词有尽时，春水长流。</span>
   </footer>
 
+  <!-- 入梦转场：点门之后，墨从指尖晕开，铺满全屏再离开本页 -->
+  <div class="ink-transition" aria-hidden="true"><span class="ink-blot"></span></div>
+
   <script>
     // 指针视差：只移动底层水墨，幅度很小；减弱动效时完全不动
     (() => {
@@ -241,6 +262,61 @@
         nextY = (event.clientY / window.innerHeight - 0.5) * 2;
         if (!frame) frame = window.requestAnimationFrame(apply);
       }, { passive: true });
+    })();
+
+    // 入梦转场：墨团自点击处晕开，铺满后进入目标页；
+    // 保留 Ctrl / Cmd / Shift / 中键等原生新标签行为，减弱动效时直接跳转
+    (() => {
+      const layer = document.querySelector(".ink-transition");
+      const blot = layer ? layer.querySelector(".ink-blot") : null;
+      if (!layer || !blot) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      let leaving = false;
+      const reset = () => {
+        leaving = false;
+        layer.classList.remove("is-active");
+        document.body.classList.remove("is-leaving");
+      };
+
+      document.querySelectorAll(".door").forEach((door) => {
+        door.addEventListener("click", (event) => {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const href = door.getAttribute("href");
+          if (!href) return;
+          if (leaving) {
+            event.preventDefault();
+            return;
+          }
+          event.preventDefault();
+          leaving = true;
+
+          const rect = door.getBoundingClientRect();
+          const x = event.detail === 0 ? rect.left + rect.width / 2 : event.clientX;
+          const y = event.detail === 0 ? rect.top + rect.height / 2 : event.clientY;
+          // 直径取到最远一角距离的 2.9 倍：墨色在前半程只漫到中途，收尾时才盖住四角
+          const far = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+          layer.style.setProperty("--x", x + "px");
+          layer.style.setProperty("--y", y + "px");
+          layer.style.setProperty("--size", Math.ceil(far * 2.9) + "px");
+          layer.classList.add("is-active");
+          document.body.classList.add("is-leaving");
+
+          let moved = false;
+          const go = () => {
+            if (moved) return;
+            moved = true;
+            window.location.href = href;
+          };
+          blot.addEventListener("animationend", go, { once: true });
+          window.setTimeout(go, 1000);
+        });
+      });
+
+      // 从往返缓存（浏览器后退）恢复时，清掉上一回留下的墨层；初次加载不触发
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) reset();
+      });
     })();
   </script>
 </body>
