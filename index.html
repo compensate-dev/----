@@ -13,6 +13,8 @@
   <meta property="og:locale" content="zh_CN">
   <title>一梦江愁｜李煜词境</title>
   <link rel="icon" href="assets/image/mengke-seal.png">
+  <link rel="preload" as="image" href="assets/image/portal-night.webp">
+  <link rel="preload" as="font" type="font/ttf" href="assets/font/portal-kai.ttf" crossorigin>
   <link rel="stylesheet" href="css/portal.css">
   <script src="js/portal.js" defer></script>
 </head>
@@ -33,19 +35,21 @@
   <main>
     <section class="scene" aria-label="李煜词选">
       <div class="painting" aria-hidden="true">
-        <div class="mountains"></div><div class="moon"></div><div class="weather"></div>
+        <div class="mountains"></div><div class="moon"></div>
+        <div class="haze"></div><div class="city"></div><div class="weather"></div>
         <canvas aria-hidden="true"></canvas>
         <svg class="birds" viewBox="0 0 200 100" fill="currentColor">
           <path id="bird" d="M0 0q10 0 17 7Q23-2 40-4 24 1 18 12L15 10Q11 4 0 0"/>
           <use href="#bird" transform="translate(70 40) rotate(-8) scale(.84)"/><use href="#bird" transform="translate(120 20) scale(.59)"/><use href="#bird" transform="translate(25 68) rotate(13) scale(.64)"/><use href="#bird" transform="translate(123 63) rotate(-6) scale(.43)"/>
         </svg>
         <div class="boat"><img src="assets/image/portal-boat.webp" alt=""></div>
+        <div class="plum"></div>
       </div>
       <div class="inscription">
         <div class="era">南唐后主 <i></i> 李煜 <time>937 — 978</time></div><h1><img src="assets/image/portal-title.webp" alt="一梦江愁" fetchpriority="high"><span class="seal" aria-hidden="true">李煜</span></h1>
         <div class="poems">
 
-          <button id="verse" title="阅读全词" aria-live="polite" aria-haspopup="dialog"><span>问君能有几多愁？恰似一江春水向东流。</span><small>虞美人</small></button>
+          <button id="verse" title="阅读全词" aria-live="polite" aria-haspopup="dialog"><span>问君能有几多愁？恰似一江春水向东流。</span><small><span id="tune">虞美人</span><svg aria-hidden="true"><use href="#book"/></svg>读全词</small></button>
           <div class="pager"><button class="prev" aria-label="上一阕"><svg><use href="#arrow"/></svg></button><b>01</b><span></span>04<button class="next" aria-label="下一阕"><svg><use href="#arrow"/></svg></button></div>
         </div>
       </div>
@@ -72,7 +76,8 @@
 
   <dialog aria-labelledby="heading">
     <form method="dialog"><button aria-label="合卷">×</button></form>
-    <small id="source"></small><h2 id="heading"></h2><div id="text"></div>
+    <small id="source"></small><h2 id="heading"></h2><div id="text" aria-live="polite"></div>
+    <div class="turns"><button class="backward" aria-label="上一阕"><svg><use href="#arrow"/></svg></button><button class="forward" aria-label="下一阕"><svg><use href="#arrow"/></svg></button></div>
     <a id="read" href="pages/ci.html">词作赏析 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
   </dialog>
 </body>

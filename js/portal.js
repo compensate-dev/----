@@ -15,13 +15,34 @@ function turn(step) {
   find('.pager').style.setProperty('--progress', `${(current + 1) / poems.length * 100}%`);
   const [title, content, line] = poems[current];
   find('#verse span').textContent = content.split('\n').at(line);
-  find('#verse small').textContent = title;
+  find('#tune').textContent = title;
+  if (dialog.open) showPoem();
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     find('#verse').animate([{opacity:0,transform:`translateX(${step*10}px)`},{opacity:1,transform:'none'}],{duration:380});
   }
 }
-find('.prev').onclick = () => turn(-1);
-find('.next').onclick = () => turn(1);
+find('.prev').onclick = find('.backward').onclick = () => turn(-1);
+find('.next').onclick = find('.forward').onclick = () => turn(1);
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+  if (dialog.open && find('#read').hidden) return;
+  if (event.key === 'ArrowLeft') turn(-1);
+  if (event.key === 'ArrowRight') turn(1);
+});
+// 只识别横向滑动，保留长文纵向滚动和双指缩放。
+for (const area of [find('.scene'), dialog]) {
+  let start;
+  area.addEventListener('touchstart', e => {
+    start = e.touches.length === 1 ? e.touches[0] : null;
+  }, {passive:true});
+  area.addEventListener('touchend', e => {
+    if (!start || (dialog.open && find('#read').hidden)) return;
+    const end = e.changedTouches[0];
+    const dx = end.clientX - start.clientX;
+    if (Math.abs(dx) > Math.max(48, Math.abs(end.clientY - start.clientY)*2)) turn(dx < 0 ? 1 : -1);
+    start = null;
+  });
+}
 function openLeaf(title, content, isIntro = false) {
   find('#source').textContent = isIntro ? '李煜词境' : '南唐 · 李煜';
   find('#heading').textContent = title;
@@ -29,13 +50,14 @@ function openLeaf(title, content, isIntro = false) {
   find('#text').classList.toggle('prose', isIntro);
   find('#read').hidden = isIntro;
   find('#read').href = `pages/ci.html#${title}`;
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
-find('#verse').onclick = () => {
+function showPoem() {
   const [title, content] = poems[current];
   openLeaf(title, content.replace('？恰似','？\n恰似'));
-};
+}
+find('#verse').onclick = showPoem;
 find('#about').onclick = () => openLeaf('一梦江愁 · 小序', '李煜写水，有两种声音。\n\n“车如流水马如龙”，是《望江南》里梦回上苑的喧闹。到了《虞美人》，同一个“流”字落在全词最后，眼前只剩一江春水。\n\n从金陵到汴京，隔着一场故国之梦。读他的生平，看词里的物象，或在书斋里亲手写下一句，都可以从这里开始。', true);
 dialog.onclick = event => {
   if (event.target !== dialog) return;
@@ -100,6 +122,21 @@ function draw(now) {
   const mobile = width <= 740;
   const t = now / 1000;
   context.clearRect(0, 0, width, height);
+  // 月下水纹向两侧散开，雨天缩成密集的细圈。
+  const rain = current === 2;
+  context.strokeStyle = rain ? '#bedddd' : '#fff0bf';
+  context.lineWidth = .8;
+  for (let i = 0; i < (rain ? 48 : 12); i++) {
+    const p = motes[i];
+    const phase = (p.speed + t * (rain ? .78 : .17)) % 1;
+    const radius = (rain ? 13 : width * .055) * phase;
+    const x = width * ((mobile ? .76 : .73) + (p.x - .5) * (rain ? .85 : .32));
+    const y = height * ((mobile ? .74 : .595) + p.y * .12);
+    context.globalAlpha = Math.sin(phase * Math.PI) * (rain ? .28 : .32);
+    context.beginPath();
+    context.ellipse(x, y, radius, radius * .13, 0, 0, Math.PI * 2);
+    context.stroke();
+  }
   context.fillStyle = '#ffe5a2';
   for (const [i, p] of motes.entries()) {
     if (current === 2) {
@@ -133,8 +170,9 @@ function draw(now) {
 function updateMotion() {
   cancelAnimationFrame(frame);
   context.clearRect(0,0,canvas.width,canvas.height);
-  if (!document.hidden && !reduced.matches) frame = requestAnimationFrame(draw);
+  if (!document.hidden && !dialog.open && !reduced.matches) frame = requestAnimationFrame(draw);
 }
+dialog.addEventListener('toggle', updateMotion);
 new ResizeObserver(resize).observe(canvas);
 reduced.addEventListener('change', updateMotion);
 document.addEventListener('visibilitychange', updateMotion);

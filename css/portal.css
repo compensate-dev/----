@@ -8,7 +8,7 @@ dialog:after{content:'';position:absolute;inset:0;background:url('../assets/imag
 button,a{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;background:none;padding:0;border:0;text-decoration:none}
 button:hover,a:hover{color:var(--red)}
 :focus-visible{outline:2px solid var(--red);outline-offset:4px}
-.skip{position:fixed;top:-100px;left:10px;z-index:10;padding:12px;background:white}.skip:focus{top:10px}
+.skip{position:fixed;top:-100px;left:10px;z-index:10;padding:12px;background:var(--paper)}.skip:focus{top:10px}
 .symbols{position:absolute;width:0;height:0}
 svg{width:1.24em;height:1.24em;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round}
 header,.brand,.tools,.tools button,.poems,.enter,footer,#read{display:flex;align-items:center}
@@ -96,3 +96,33 @@ h2{font-weight:400;font-size:32px;letter-spacing:.1em;margin:14px 0 24px}
 }
 @media(max-width:365px){#verse{font-size:14px;letter-spacing:0}.tools{gap:7px}.tools button{gap:5px}.scene{min-height:405px}.pager{gap:7px}.pager span{width:25px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+/* 月下江城。江岸、薄云和花枝分开定位，避免窄屏裁掉城楼。 */
+.moon{background:#fff1c6 url('../assets/image/portal-moon.webp') center/cover;width:min(12vw,20vh);box-shadow:0 0 28px #ffefbf80,0 0 95px #ffd78e69,0 0 165px #ffeaae44}
+.haze,.city,.plum{position:absolute;background:center/100% 100% no-repeat}
+.haze{background-image:url('../assets/image/portal-haze.webp');width:61%;height:16%;top:24%;left:39%;opacity:.55;animation:mist 27s ease-in-out infinite alternate}
+@keyframes mist{from{transform:translateX(-8%)}to{transform:translateX(9%)}}
+.city{background-image:url('../assets/image/portal-city.webp');width:24%;height:21%;right:-3%;bottom:40.5%;mask-image:linear-gradient(transparent 40%,black 51%,black 71%,transparent 100%);opacity:.88}
+.plum{background-image:url('../assets/image/portal-blossoms.webp');width:min(27vw,44vh);aspect-ratio:1;right:-9%;top:4%;transform:rotate(-20deg);transform-origin:top right;transition:opacity 1.2s;opacity:.93}
+[data-leaf='2'] .plum{opacity:.45}
+.tools{text-shadow:0 1px 6px #021012}.tools button{text-shadow:inherit}
+#verse small{gap:9px}#verse small svg{margin-left:9px;width:1em;height:1em}#tune{padding-right:16px;border-right:1px solid #ccab7169;line-height:1}
+.pager span{background:#c1aa7e55}.pager span:after{content:'';display:block;width:var(--progress,25%);height:1px;background:#f9d495;transition:width .55s}
+/* 以暗纹衬托卷目，焦点移入时才显出完整笔触。 */
+.story{--art:url('../assets/image/portal-hall.webp')}.objects{--art:url('../assets/image/portal-bloom.webp')}.study{--art:url('../assets/image/portal-ink.webp')}
+.door{isolation:isolate;overflow:hidden;background:#10333933}
+.door:after{content:'';position:absolute;inset:0;z-index:-1;background:var(--art) center/cover;filter:invert(1) sepia(.7);opacity:.24;mask-image:linear-gradient(90deg,#0004,#0003 45%,black);transition:transform 1.2s,opacity .6s}
+.study:after{filter:sepia(.7);opacity:.18}
+.door:is(:hover,:focus-visible):after{transform:scale(1.06);opacity:.43}
+dialog{background:#faf6eb;padding-bottom:88px;box-shadow:0 30px 100px #00121980}
+dialog:before{content:'';position:absolute;inset:auto 0 0;aspect-ratio:3.2;background:url('../assets/image/portal-leaf.webp') center bottom/cover;mask-image:linear-gradient(transparent,#000 64%);mix-blend-mode:multiply;pointer-events:none}
+dialog[open]{animation:unroll .4s ease-out}
+@keyframes unroll{from{opacity:0;transform:translateY(12px)}}
+.turns{display:flex;justify-content:space-between;position:absolute;top:76px;left:9%;right:9%;pointer-events:none}
+.turns button{width:44px;height:44px;pointer-events:auto;color:#966c41}.turns svg{width:32px}.backward svg{transform:rotate(180deg)}
+dialog:has(.prose) .turns{display:none}
+#read{position:relative;width:fit-content;margin-inline:auto;background:#f8f1dfdb;padding:6px 15px;border:1px solid #aa784650}
+@media(max-width:740px){
+ .plum{width:30%;right:-12%;top:6%}.moon{width:min(16vw,85px)}.haze{top:29%;width:85%;left:39%}.city{width:32%;height:14%;bottom:26%;right:-9%}
+ .door:after{background-size:60% auto;background-position:right 45%;background-repeat:no-repeat;mask-image:linear-gradient(90deg,transparent 40%,black 95%)}
+ .pager button{width:40px;height:40px}dialog{padding-inline:19px;padding-bottom:65px}.turns{left:6%;right:6%}#text{font-size:clamp(14px,4vw,18px)}
+}
