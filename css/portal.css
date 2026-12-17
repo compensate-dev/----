@@ -126,3 +126,12 @@ dialog:has(.prose) .turns{display:none}
  .door:after{background-size:60% auto;background-position:right 45%;background-repeat:no-repeat;mask-image:linear-gradient(90deg,transparent 40%,black 95%)}
  .pager button{width:40px;height:40px}dialog{padding-inline:19px;padding-bottom:65px}.turns{left:6%;right:6%}#text{font-size:clamp(14px,4vw,18px)}
 }
+/* 月下题辞与濡墨转场共用首页的青黛底色。 */
+#dedication:not([hidden]){position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:radial-gradient(ellipse at center,#112b31ec,#031318 80%),url(../assets/image/portal-night.webp) center/cover;animation:liftveil .65s 1.9s both}
+#dedication div{writing-mode:vertical-rl;font-size:clamp(25px,3.2vw,45px);letter-spacing:.16em;line-height:1.7}#dedication p{margin:0;animation:inscribe 1s both}#dedication p+p{margin-top:1.2em;animation-delay:.42s}#dedication small{font-size:.44em;color:#e3c28a;margin-top:7em;animation:inscribe .7s .97s both}#dedication button{position:absolute;right:6%;bottom:7%;padding:10px;color:#f1d6a8}
+@keyframes inscribe{from{opacity:0;filter:blur(8px);clip-path:inset(0 0 100%)}to{clip-path:inset(-8%)}}
+@keyframes liftveil{to{opacity:0;visibility:hidden}}
+.inkletter{position:absolute;inset:0;pointer-events:none}
+#inkgate{display:none;position:fixed;z-index:30;pointer-events:none;width:1px;height:1px}#inkgate.flow{display:block}#inkgate:before,#inkgate:after{content:'';position:absolute;width:200vmax;height:200vmax;left:-100vmax;top:-100vmax;background:radial-gradient(closest-side,#041316 74%,#0e262aee 82%,transparent 100%);border-radius:48% 52% 57% 43%;animation:inkbloom .6s cubic-bezier(.5,.05,.34,1) both}#inkgate:before{opacity:.68;animation-duration:.48s;rotate:62deg}
+@keyframes inkbloom{from{transform:scale(.004) rotate(-16deg)}to{transform:scale(2)}}
+@media(hover:hover) and (pointer:fine){body,body :is(a,button){cursor:url('../assets/image/brush-cursor.svg') 3 32,auto}body :is(a,button){cursor:url('../assets/image/brush-cursor.svg') 3 32,pointer}}

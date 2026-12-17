@@ -1,75 +1,27 @@
-<!doctype html>
-<!-- 一梦江愁 · 李煜词境 — 从词到物 / wenwu.html（文创概念独立页） -->
-<!-- 设计参考终幕(finale)与笺语墙(jianyu)：暗色基调 + 返回链接 + 居中标题导语 + 内容区 -->
-<html lang="zh-CN">
-<head>
-<!-- 基础 meta：文创页沿用终幕系暗色基调 -->
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101917">
-<!-- 页面描述与 OG 分享信息 -->
-  <meta name="description" content="从一句词，到一件可以带走的物。把春水、钩月、梧桐、落梅转译成今日可用的信笺、书签与卷轴——仅作概念展示，非卖品。">
-  <meta property="og:site_name" content="一梦江愁·李煜词境">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="从词到物｜一梦江愁·李煜词境">
-  <meta property="og:description" content="从一句词，到一件可以带走的物。仅作概念展示，不标价、不导购。">
-  <meta property="og:image" content="../assets/image/screen-world-background.jpg">
-  <meta property="og:locale" content="zh_CN">
-  <title>从词到物｜一梦江愁·李煜词境</title>
-<!-- 全站样式与脚本：含 ai-guide.js（文创卡片「问梦客」需要 AI 交互） -->
-  <link rel="stylesheet" href="../css/style.css?v=f179">
-  <script src="../js/script.js?v=f178" defer></script>
-  <script src="../js/ai-guide.js?v=f143" defer></script>
-  <script src="../js/mode.js?v=f1" defer></script>
-</head>
-<!-- body 挂 finale-page 暗色基调 + wenwu-page 本页专属覆写 -->
-<body class="finale-page wenwu-page">
-  <a class="skip-link" href="#main-content">跳至主要内容</a>
-<!-- 顶栏：品牌 / 移动端菜单 / 导航 / 声音开关 -->
-  <header class="site-header">
-    <a class="brand" href="../index.html"><span class="brand-seal">煜</span><span>一梦江愁<small>李煜词境 · 南唐旧梦</small></span></a>
-    <button class="menu-toggle" aria-label="打开导航" aria-expanded="false">☰</button>
-    <nav class="main-nav" aria-label="主导航">
-      <a href="../index.html">首页</a><a href="life.html">江山旧梦</a><a href="ci.html">词间春水</a><a href="wanxiang.html">帘外余音</a><a href="listen.html">枕上低语</a>
-    </nav>
-    <div class="sound-controls"><button class="sound-toggle" type="button" aria-label="关闭背景音乐" aria-pressed="true"><span class="sound-icon">♫</span><span class="sound-status">音乐开启</span></button><label class="volume-control"><span class="visually-hidden">背景音乐音量</span><input class="volume-slider" type="range" min="0" max="1" step="0.01" value="0.6"></label></div>
-  </header>
-<!-- 主内容：展厅式文创陈列（暗墨开场 + 纸面陈列） -->
-  <main id="main-content" tabindex="-1">
-<!-- 钉合舞台：首屏 sticky 吸顶，陈列纸面整块上浮覆盖（与 life/listen/wanxiang 一致） -->
-    <div class="subhero-stage">
-<!-- 开场：全屏原图，文案锚定左下角，小字收进纸签 -->
-    <section class="subhero wenwu-hero">
-      <div class="wenwu-hero-inner">
-        <div class="wenwu-hero-copy">
-          <span class="wenwu-hero-kicker">FROM VERSE TO OBJECT · 概念器物铺</span>
-        </div>
-      </div>
-<!-- 开屏滚动提醒：与其他子页同款「线描鼠标 + 朱砂滚轮 + 墨色氤氲」 -->
-      <div class="scroll-hint" aria-hidden="true"><i><b></b></i><span class="hint-desktop">滚轮向下 · 看看器物如何从词里长出来</span><span class="hint-touch">向上滑动 · 看看器物如何从词里长出来</span></div>
-    </section>
-<!-- 陈列纸面：钉合舞台的覆盖面板，从视口底上浮盖住首屏 -->
-    <section class="wenwu-shelf" id="cong-ci-dao-wu">
-      <div class="wenwu-shelf-inner">
-        <div class="shelf-head">
-          <div class="shelf-head-copy">
-            <h1>从一句词，<br>到一件<em>可以带走的物</em>。</h1>
-            <p class="shelf-lead">六件器物，从词句里取出，又送回日常中去——春水为笺，钩月做签，梧桐落梅皆可入怀。</p>
-          </div>
-          <div class="shelf-head-title">
-            <span class="shelf-kicker">CONCEPT SHELF · 概念陈列</span>
-            <h2>器物六件</h2>
-          </div>
-        </div>
-<!-- 器物铺外壳：筛选条、六件器物、详情展签与「案头」清单都由 script.js 的 initializeConceptGallery 注入 -->
-        <div class="shop-shell" data-concept-gallery></div>
-        <p class="concept-foot">概念设计 · 非卖品 · 不标价 · 不设购买通道</p>
-        <p class="wenwu-back-foot"><a href="#" onclick="history.back();return false;">← 返回上一页</a></p>
-      </div>
-    </section>
-    </div><!-- /.subhero-stage -->
-  </main>
-<!-- 背景音乐：与其他子页共用 background-music.mp3（aac 无法定位，会破坏跨页续播）；preload=none 等用户交互后再加载 -->
-  <audio class="background-audio" src="../assets/audio/background-music.mp3" preload="none"></audio>
-</body>
-</html>
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>文创雅集｜一梦江愁</title>
+<link rel="stylesheet" href="../css/style.css?v=f179"><link rel="stylesheet" href="../css/halls.css">
+<script defer src="../js/script.js?v=f178"></script><script defer src="../js/ai-guide.js?v=f143"></script><script defer src="../js/mode.js"></script></head>
+<body class="collection">
+<header class="hallbar"><a href="../index.html"><b>煜</b> 一梦江愁</a><nav aria-label="主导航"><a href="story.html">生平叙事</a><a aria-current="page" href="wenwu.html">文创雅集</a><a href="learn.html">词学书斋</a></nav></header>
+<main id="main-content"><section class="feature"><img id="exhibit" alt="月钩梧桐签" src="../assets/image/shop-bookmark.jpg"><div><small>南唐词意　／　器物六品</small><h1>文创雅集</h1><p>无言独上西楼，月如钩。</p><button id="inspect">细看 · 月钩梧桐签　⟶</button><div class="folio"><button aria-label="上一件">←</button><output>02</output><i></i> 06 <button aria-label="下一件">→</button></div></div></section>
+<section class="catalog" id="cong-ci-dao-wu"><h2>案上清供 <small>概念陈列 · 非卖品</small></h2>
+<!-- 复用原有器物资料、梦客问答和本机案头收藏。 -->
+<div class="shop-shell" data-concept-gallery></div></section></main>
+<script>
+// 展签沿用下方陈列顺序，切换展品不影响读者的筛选结果。
+window.addEventListener('DOMContentLoaded',()=>{
+  const items=[...document.querySelectorAll('.concept-art')],hero=document.querySelector('.feature'),image=hero.querySelector('img');
+  let at=1;
+  hero.querySelector('#inspect').onclick=()=>items[at].click();
+  hero.querySelectorAll('.folio button').forEach((button,i)=>button.onclick=()=>{
+    at=(at+(i?1:-1)+items.length)%items.length;
+    const item=items[at],name=item.closest('article').querySelector('.concept-name').textContent;
+    image.src=item.querySelector('img').src;image.alt=name;
+    hero.querySelector('p').textContent=item.closest('article').querySelector('.concept-meta').textContent;
+    hero.querySelector('output').textContent=String(at+1).padStart(2,'0');
+    hero.querySelector('#inspect').textContent='细看 · '+name+'　⟶';
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)image.animate([{opacity:.35,transform:'scale(1.03)'},{opacity:1,transform:'none'}],{duration:620});
+  });
+});
+</script></body></html>
