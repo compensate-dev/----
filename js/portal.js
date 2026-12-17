@@ -1,0 +1,80 @@
+﻿// 摘句直接取自全文，静态打开首页时也能翻读。换行标出词句，空行分上下片。
+const poems = [
+  ['虞美人', '春花秋月何时了？往事知多少。\n小楼昨夜又东风，\n故国不堪回首月明中。\n\n雕栏玉砌应犹在，只是朱颜改。\n问君能有几多愁？恰似一江春水向东流。', -1],
+  ['相见欢', '无言独上西楼，月如钩。\n寂寞梧桐深院锁清秋。\n\n剪不断，理还乱，是离愁。\n别是一般滋味在心头。', 0],
+  ['浪淘沙令', '帘外雨潺潺，春意阑珊。\n罗衾不耐五更寒。\n梦里不知身是客，一晌贪欢。\n\n独自莫凭栏，无限江山。\n别时容易见时难。\n流水落花春去也，天上人间。', 2],
+  ['清平乐', '别来春半，触目柔肠断。\n砌下落梅如雪乱，拂了一身还满。\n\n雁来音信无凭，路遥归梦难成。\n离恨恰如春草，更行更远还生。', -1],
+];
+const find = selector => document.querySelector(selector);
+const dialog = find('dialog');
+let current = 0;
+function turn(step) {
+  current = (current + step + poems.length) % poems.length;
+  const [title, content, line] = poems[current];
+  find('#verse span').textContent = content.split('\n').at(line);
+  find('#verse small').textContent = title;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    find('#verse').animate([{opacity:0,transform:`translateX(${step*10}px)`},{opacity:1,transform:'none'}],{duration:380});
+  }
+}
+find('.prev').onclick = () => turn(-1);
+find('.next').onclick = () => turn(1);
+function openLeaf(title, content, isIntro = false) {
+  find('#source').textContent = isIntro ? '李煜词境' : '南唐 · 李煜';
+  find('#heading').textContent = title;
+  find('#text').textContent = content;
+  find('#text').classList.toggle('prose', isIntro);
+  find('#read').hidden = isIntro;
+  find('#read').href = `pages/ci.html#${title}`;
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+find('#verse').onclick = () => {
+  const [title, content] = poems[current];
+  openLeaf(title, content.replace('？恰似','？\n恰似'));
+};
+find('#about').onclick = () => openLeaf('一梦江愁 · 小序', '李煜写水，有两种声音。\n\n“车如流水马如龙”，是《望江南》里梦回上苑的喧闹。到了《虞美人》，同一个“流”字落在全词最后，眼前只剩一江春水。\n\n从金陵到汴京，隔着一场故国之梦。读他的生平，看词里的物象，或在书斋里亲手写下一句，都可以从这里开始。', true);
+dialog.onclick = event => {
+  if (event.target !== dialog) return;
+  const rect = dialog.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+};
+
+// 与内页共用会话进度。首次来访先静音，等访客主动点曲后再加载音频。
+const audio = find('audio');
+const music = find('#music');
+function savePosition() {
+  if (!audio.currentTime) return;
+  sessionStorage.setItem('liyu-audio-time', String(audio.currentTime));
+  sessionStorage.setItem('liyu-audio-time-at', String(Date.now()));
+}
+function play() {
+  const position = Number(sessionStorage.getItem('liyu-audio-time'));
+  audio.volume = Number(sessionStorage.getItem('liyu-audio-volume') ?? .45);
+  if (position > 0) audio.currentTime = position;
+  audio.play().catch(error => {
+    if (error.name !== 'AbortError') find('#sound').textContent = '重试';
+  });
+}
+function showPlayback() {
+  music.setAttribute('aria-pressed', String(!audio.paused));
+  find('#sound').textContent = audio.paused ? '听曲' : '暂停';
+}
+audio.onplaying = showPlayback;
+audio.onpause = showPlayback;
+music.onclick = () => {
+  sessionStorage.setItem('liyu-audio-enabled', String(audio.paused));
+  if (audio.paused) play();
+  else {
+    savePosition();
+    audio.pause();
+  }
+};
+window.addEventListener('pagehide', () => {
+  if (!audio.paused) savePosition();
+  audio.pause();
+  dialog.close();
+});
+window.addEventListener('pageshow', () => {
+  if (sessionStorage.getItem('liyu-audio-enabled') === 'true') play();
+});

@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 440 440" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <!-- 纸边的亮度从书口向包角递减，侧面与封皮共用同一组透视。 -->
+    <linearGradient id="leaves" x2="0" y2="1">
+      <stop stop-color="#b8a783"/><stop offset=".19" stop-color="#efe2bc"/>
+      <stop offset=".46" stop-color="#d5c8a9"/><stop offset=".61" stop-color="#f4e8c9"/>
+      <stop offset=".88" stop-color="#dac9a8"/><stop offset="1" stop-color="#a69372"/>
+    </linearGradient>
+    <linearGradient id="indigo" x2=".95" y2=".6">
+      <stop stop-color="#425f68"/><stop offset=".31" stop-color="#57757a"/>
+      <stop offset=".68" stop-color="#345563"/><stop offset="1" stop-color="#233f50"/>
+    </linearGradient>
+    <linearGradient id="stone" x2=".86" y2=".56">
+      <stop stop-color="#373931"/><stop offset=".37" stop-color="#65665a"/>
+      <stop offset=".62" stop-color="#474c44"/><stop offset="1" stop-color="#292e2a"/>
+    </linearGradient>
+    <linearGradient id="lip" x2="1" y2=".1">
+      <stop stop-color="#1b211f"/><stop offset=".15" stop-color="#3c4039"/>
+      <stop offset=".55" stop-color="#262824"/><stop offset=".6" stop-color="#171d1b"/><stop offset="1" stop-color="#353b36"/>
+    </linearGradient>
+    <radialGradient id="pool" cx=".32" cy=".6" r=".67">
+      <stop stop-color="#343934"/><stop offset=".63" stop-color="#262a28"/><stop offset="1" stop-color="#101513"/>
+    </radialGradient>
+    <linearGradient id="bamboo" x2="0" y2="1">
+      <stop stop-color="#482714"/><stop offset=".15" stop-color="#975b2f"/>
+      <stop offset=".32" stop-color="#cf9b53"/><stop offset=".43" stop-color="#edc284"/>
+      <stop offset=".64" stop-color="#b67937"/><stop offset=".91" stop-color="#6c381d"/><stop offset="1" stop-color="#352419"/>
+    </linearGradient>
+    <linearGradient id="hair" x1=".2" y1=".7" x2=".95" y2=".3">
+      <stop stop-color="#141813"/><stop offset=".45" stop-color="#333831"/>
+      <stop offset=".79" stop-color="#a39a7c"/><stop offset="1" stop-color="#d7c7a3"/>
+    </linearGradient>
+    <pattern id="linen" width="4" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 1H4M1 0V5" stroke="#dbe0c6" stroke-width=".6" opacity=".34"/>
+      <path d="M3 0V5M0 4H4" stroke="#142e36" stroke-width=".6" opacity=".4"/>
+    </pattern>
+    <filter id="wash" x="-40%" y="-60%" width="180%" height="220%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <filter id="soft" x="-20%" y="-30%" width="140%" height="160%">
+      <feGaussianBlur stdDeviation="2.3"/>
+    </filter>
+    <filter id="grain" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".38" numOctaves="3" seed="5" result="fiber"/>
+      <feColorMatrix in="fiber" type="saturate" values="0" result="dust"/>
+      <feComposite in="dust" in2="SourceGraphic" operator="in" result="texture"/>
+      <feBlend in="texture" in2="SourceGraphic" mode="soft-light"/>
+    </filter>
+    <g id="pages">
+      <path d="M0 0Q59 2 98 0T192 0L191 27Q137 26 91 28Q31 26 1 28Z" fill="url(#leaves)" stroke="#665c46" stroke-width="1.3"/>
+      <g stroke="#7b6d53" stroke-width=".8">
+        <path d="M3 4q57-1 99 .1t86-.8M2 11q47 1 69-.1t82 .2l36-1M4 21q53-2 108-.4t76-.8"/>
+        <path d="M3 7l24 .6 28-.7m15 1q45-2 72-.9m8 .8 39-1M4 15q69-1 83 .4m16-.1q50-1 84-.7M4 24h63m10-.1h110" opacity=".62"/>
+      </g>
+      <path d="M10 12h52m14-.1 93 .2M6 18q39-1 79 0t104-.8" stroke="#fff9e7" opacity=".9"/>
+      <path d="M0 29Q63 28 96 29T193 28" stroke="#1f3439" stroke-width="3"/>
+    </g>
+    <g id="volume">
+      <use xlink:href="#pages" transform="matrix(.96 .351 0 1 127 215)"/>
+      <use xlink:href="#pages" transform="matrix(.905 -.638 0 1 311 282)"/>
+      <path d="M311 282 485 159V187L312 310Z" fill="#302c1e" opacity=".25"/>
+      <path d="M313 281Q320 285 326 278V305L314 312ZM465 176 485 160V188L465 202Z" fill="#243c47" stroke="#263335"/>
+      <g transform="matrix(.96 .351 -.61 .43 299 92)">
+        <path d="M0 0Q100 3 196 0L197 287Q139 285 82 287T-1 287Q3 99 0 0Z" fill="currentColor" stroke="#1d3138" stroke-width="4"/>
+        <path d="M0 0H196V286H0Z" fill="url(#linen)" opacity=".56"/>
+        <path d="M193 2Q189 112 194 284M169 2Q167 204 170 283" stroke="#182f37" stroke-width="2.6" opacity=".76"/>
+        <path d="M2 286Q9 281 25 283L194 284M5 280Q4 137 4 3H157M171 8V278" stroke="#cccfb3" stroke-width="1.3" opacity=".47"/>
+        <path d="M9 31Q21 159 13 190M28 278Q119 273 139 277M45 11Q69 9 99 10" stroke="#c3c2a7" stroke-width="2" opacity=".14"/>
+        <path d="M183 276Q174 256 180 230L182 29" stroke="#182b32" stroke-width="7" opacity=".42"/>
+        <!-- 四针眼的穿线从侧边绕至封底，针脚投影与棉线错开。 -->
+        <g fill="#15272c" stroke="#263839" stroke-width="2">
+          <circle cx="178" cy="20" r="5"/><circle cx="178" cy="102" r="5"/>
+          <circle cx="178" cy="184" r="5"/><circle cx="178" cy="265" r="5"/>
+        </g>
+        <path d="M178 1 178 20Q181 62 178 102L178 184Q180 220 178 265V286M178 20H198M178 102H198M178 184H198M178 265H198" stroke="#e1d4b1" stroke-width="3.4"/>
+        <path d="M176 4V18M176 29V90M176 112V173M176 198V255M176 272V283" stroke="#fff9df" stroke-width=".9"/>
+      </g>
+      <path d="M475 170q-2 13 0 27M425 205q-1 12 0 27M375 240q-2 11 0 27M326 275q-1 13 0 26" stroke="#eee3c5" stroke-width="2"/>
+    </g>
+  </defs>
+  <path d="M88 255Q142 219 271 179T485 221L448 306Q343 376 247 377T86 326Q167 309 88 255Z" fill="#635e4a" filter="url(#wash)" opacity=".23"/>
+  <g filter="url(#grain)">
+    <g transform="rotate(-8 305 244) translate(-11 40)" color="#3a524f">
+      <use xlink:href="#volume"/>
+    </g>
+    <path d="M136 234 308 284 487 172 479 224 316 324Z" fill="#142422" opacity=".56" filter="url(#soft)"/>
+    <use xlink:href="#volume" color="#34535f"/>
+    <g transform="matrix(.96 .351 -.61 .43 299 92)">
+      <path d="M3 3H167V280Q54 283 3 281Z" fill="url(#indigo)"/>
+      <path d="M3 3H167V280H3Z" fill="url(#linen)" opacity=".6"/>
+      <path d="M4 9Q32 6 160 8M12 276Q38 273 160 276M9 12V253" stroke="#e3d9b4" opacity=".21" stroke-width="1.5"/>
+      <path d="M26 25Q45 25 61 23L61 155 24 158Z" fill="#23373d" opacity=".7"/>
+      <path d="M21 20Q41 21 58 20L57 153Q43 155 21 152Z" fill="#e9dcbb" stroke="#b5a98b" stroke-width="1.5"/>
+      <path d="M25 26 54 25 53 147 25 147Z" stroke="#9d8666" stroke-width="1.1"/>
+    </g>
+  </g>
+  <!-- 浅水痕只留在砚堂边缘，让笔尖落在墨色最深的位置。 -->
+  <path d="M47 341Q109 306 198 295L269 326 174 399Q112 404 47 341Z" fill="#594f3c" opacity=".35" filter="url(#wash)"/>
+  <g filter="url(#grain)">
+    <path d="M53 328Q56 310 171 277Q185 272 198 279L260 308 258 332Q257 340 249 343L145 391Q131 395 119 391L60 361Q51 357 53 328Z" fill="url(#lip)" stroke="#202520" stroke-width="2"/>
+    <path d="M55 345Q54 353 66 358L120 384Q132 390 145 385L245 339Q255 335 256 326" stroke="#898675" opacity=".47"/>
+    <path d="M61 318 166 273Q180 267 192 272L252 298Q270 307 252 318L145 366Q130 374 117 367L58 338Q45 328 61 318Z" fill="url(#stone)" stroke="#272e29" stroke-width="2"/>
+    <path d="M60 321 169 275Q181 270 193 276L251 301M61 337 119 364Q132 370 142 365L249 317" stroke="#b6ae93" stroke-width="1.5" opacity=".74"/>
+    <path d="M78 320 167 283Q178 278 190 283L231 301Q244 308 230 315L144 352Q130 358 119 351L77 333Q64 326 78 320Z" fill="url(#pool)" stroke="#1d2420" stroke-width="2"/>
+    <path d="M75 329 117 349Q129 355 141 350L226 315Q236 311 236 308" stroke="#8b8e7c" stroke-width="1.7" opacity=".72"/>
+    <path d="M88 323Q102 314 119 311M91 326Q111 317 126 317M171 296Q185 289 204 299" stroke="#7a8376" opacity=".48"/>
+    <path d="M77 340Q83 336 89 341L108 349Q105 353 99 351M205 280Q193 284 200 287L226 298" stroke="#aaab92" opacity=".6"/>
+  </g>
+  <path d="M120 346Q161 315 197 309L472 128 468 169 212 317Q142 341 120 346Z" fill="#110f0c" opacity=".41" filter="url(#soft)"/>
+  <g transform="translate(119 341) rotate(-35)" filter="url(#grain)">
+    <path d="M66-8Q166-10 416-6L416 6Q211 9 66 8Z" fill="url(#bamboo)" stroke="#51361d" stroke-width="1.3"/>
+    <path d="M109-3Q183-5 277-3M161 1Q217 3 306 .5M259-1 379-2" stroke="#ffe6aa" stroke-width="1.25" opacity=".61"/>
+    <path d="M117-5Q218-7 274-5M122 4 210 5M314 3 380 2" stroke="#5a361b" opacity=".68"/>
+    <path d="M68-9Q58-17 37-9Q18-1 0 0Q22-2 39 6Q58 15 68 9Z" fill="url(#hair)" stroke="#242821" stroke-width="1.4"/>
+    <path d="M10-.2Q29-1 45-6T68-7M20-1Q56 1 66 6M26 1Q61 13 68 6M45-4Q61-8 67-5" stroke="#22251e" stroke-width="1.1"/>
+    <path d="M29-4Q47-11 63-10M44-3Q53-6 67-4M47 3Q56 5 63 4" stroke="#fff5ca" stroke-width="1" opacity=".6"/>
+    <path d="M66-10Q71-11 74-9L105-9Q109-1 105 9L72 9Q69 11 66 10Q70 0 66-10Z" fill="url(#lip)" stroke="#161b17" stroke-width="1.6"/>
+    <path d="M72-10Q76 0 72 9M98-9Q101 0 98 9M102-9Q105 0 102 9M110-8Q112 0 110 8" stroke="#c5a36a" stroke-width="1.7"/>
+    <path d="M76-5H96M77-3H88" stroke="#d7d5b9" opacity=".56" stroke-width="1.5"/>
+  </g>
+</svg>

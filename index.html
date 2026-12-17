@@ -1,323 +1,79 @@
-<!doctype html>
-<!-- 一梦江愁 · 李煜词境 — 首页分流 / index.html
-     第一页面：一屏三折，叙事 / 文创周边 / 学习，各有一扇入口 -->
+﻿<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#e8eee4">
-  <meta name="description" content="一梦江愁·李煜词境：从叙事、文创周边与学习三条路，走进南唐后主李煜的一生与词作。">
+  <meta name="theme-color" content="#f6f2e7">
+  <meta name="description" content="一梦江愁 · 李煜词境。从生平叙事、文创雅集与词学书斋，走近南唐后主李煜。">
   <meta property="og:site_name" content="一梦江愁·李煜词境">
   <meta property="og:type" content="website">
   <meta property="og:title" content="一梦江愁｜李煜词境">
-  <meta property="og:description" content="三扇屏风，三条去路：叙事、文创周边、学习。选一扇，随春水入梦。">
-  <meta property="og:image" content="assets/image/home-hero-clean-v2.jpg">
+  <meta property="og:description" content="从金陵到汴京，读李煜的一生与词。">
+  <meta property="og:image" content="assets/image/recite-wuyeti.jpg">
   <meta property="og:locale" content="zh_CN">
   <title>一梦江愁｜李煜词境</title>
-  <link rel="stylesheet" href="css/style.css?v=f179">
-  <style>
-    /* ============ 分流首页：一屏三折 ============ */
-    html{scroll-behavior:auto}
-    body.portal-page{margin:0;min-height:100svh;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;background:#e9ece2;color:var(--ink);--px:0;--py:0}
-    /* 底层水墨：整幅淡入的江山水影，随指针极慢平移 */
-    .portal-page::before{content:"";position:fixed;inset:-4%;z-index:0;background:repeating-linear-gradient(0deg,rgba(138,122,88,.022) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(138,122,88,.016) 0 1px,transparent 1px 6px),linear-gradient(rgba(243,243,237,.82),rgba(235,238,228,.9)),url("assets/image/home-background.jpg") center 46%/cover no-repeat;transform:translate3d(calc(var(--px) * -8px),calc(var(--py) * -5px),0);pointer-events:none}
-    /* 远山与江纹：参考卷轴式山水，只作透视底纹，不抢三折 */
-    .portal-landscape{position:fixed;top:48px;left:0;right:0;height:clamp(190px,36vh,340px);z-index:1;opacity:.34;pointer-events:none;mask-image:linear-gradient(180deg,#000 0%,#000 52%,transparent 94%);-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 52%,transparent 94%);transform:translate3d(calc(var(--px) * 5px),calc(var(--py) * 3px),0)}
-    .portal-page::after{content:"";position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 28%,rgba(255,255,255,.42),transparent 58%);pointer-events:none}
-
-    .portal-top{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:clamp(18px,3vh,30px) 6.4%}
-    .portal-brand{display:flex;align-items:center;gap:12px;font-family:"Liyu Xingkai UI",var(--serif);font-size:18px;letter-spacing:.1em;line-height:1.2}
-    .portal-brand small{display:block;margin-top:4px;font-family:"Xuandong Kaishu",var(--serif);font-size:12px;letter-spacing:.1em;color:var(--muted)}
-    .portal-note{margin:0;font-family:var(--sans);font-size:10px;letter-spacing:.24em;color:#7c887a;text-transform:uppercase;white-space:nowrap}
-
-    .portal-main{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;gap:clamp(16px,2.6vh,30px);width:100%;max-width:1560px;margin:0 auto;padding:0 6.4% clamp(10px,2vh,22px)}
-    .portal-hero{position:relative;display:grid;grid-template-columns:auto minmax(200px,1fr) auto;align-items:end;gap:14px clamp(24px,3.6vw,58px);animation:portal-fade .9s cubic-bezier(.2,.7,.25,1) both}
-    .portal-kicker{grid-column:1/-1;margin:0;font-family:var(--sans);font-size:10px;letter-spacing:.26em;color:#98583f;text-transform:uppercase}
-    .portal-title{position:relative;min-width:0}
-    .portal-hero h1{margin:0;font-family:"ZhongQi ZhiMang","HongLei Calligraphy",var(--serif);font-weight:400;font-size:clamp(52px,7.4vw,104px);line-height:1.06;letter-spacing:.1em}
-    .portal-hero h1 .ch{display:inline-block;animation:titleIn .9s cubic-bezier(.2,.9,.3,1.15) both}
-    .portal-hero h1 .ch:nth-child(1){animation-delay:.08s}
-    .portal-hero h1 .ch:nth-child(2){animation-delay:.2s}
-    .portal-hero h1 .ch:nth-child(3){animation-delay:.32s}
-    .portal-hero h1 .ch:nth-child(4){animation-delay:.44s}
-    .portal-hero h1 b{font-weight:400;color:var(--rust)}
-    /* 题下朱笔飞白，起笔重、收笔散 */
-    .title-brush{display:block;width:min(240px,48%);height:8px;margin-top:10px;border-radius:60% 40% 55% 45%;transform:rotate(-1.2deg);transform-origin:0 50%;opacity:.9;background:linear-gradient(90deg,var(--rust),rgba(199,170,119,.62) 58%,transparent);animation:brushGrow 1s cubic-bezier(.25,.8,.3,1) .78s both}
-    .portal-lead{max-width:330px;margin:0 0 10px;font-family:"Xuandong Kaishu",var(--serif);font-size:15px;line-height:2;letter-spacing:.06em;color:#3f5245}
-    /* 右侧竖排题跋：一句《虞美人》，加一枚藏印 */
-    .hero-couplet{display:flex;align-items:flex-start;gap:clamp(8px,1vw,13px);padding:0 4px 6px 0;animation:portal-fade 1.1s cubic-bezier(.2,.7,.25,1) .45s both}
-    .couplet-lines{margin:0;writing-mode:vertical-rl;font-family:"Liyu Xingkai",var(--serif);font-size:14.5px;line-height:1.66;letter-spacing:.18em;color:rgba(36,54,46,.76)}
-    .couplet-src{margin:0;writing-mode:vertical-rl;font-family:var(--sans);font-size:9.5px;letter-spacing:.18em;color:#7c887a;align-self:flex-end;padding-bottom:2px}
-    .hero-seal{display:grid;place-items:center;width:36px;height:36px;margin-top:4px;border:1px solid rgba(169,104,76,.9);background:rgba(169,104,76,.94);color:#f7f1e2;font-family:"Xuandong Kaishu",var(--serif);font-size:18px;transform:rotate(-5deg);box-shadow:inset 0 0 0 2px rgba(247,241,226,.3)}
-
-    /* 三折屏风：默认等宽，悬停/聚焦时该扇展开、其余收拢 */
-    .portal-doors{display:flex;gap:clamp(8px,1vw,14px);height:clamp(292px,44vh,452px)}
-    .door{position:relative;flex:1 1 0;min-width:0;overflow:hidden;isolation:isolate;border:1px solid rgba(199,170,119,.55);border-radius:2px;background:#2b3c33;box-shadow:0 18px 40px rgba(35,54,46,.14);color:#f6f2e6;transition:flex-grow .62s cubic-bezier(.2,.7,.25,1),box-shadow .45s ease,transform .45s ease,filter .45s ease;animation:portal-rise .95s cubic-bezier(.2,.7,.25,1) both}
-    .door:nth-child(1){animation-delay:.12s}
-    .door:nth-child(2){animation-delay:.22s}
-    .door:nth-child(3){animation-delay:.32s}
-    .door:hover,.door:focus-visible{flex-grow:1.34;box-shadow:0 26px 56px rgba(28,46,37,.28);transform:translateY(-4px)}
-    .door:focus-visible{outline:3px solid #a9684c;outline-offset:4px}
-    .door-bg{position:absolute;inset:0;z-index:-2;background-position:center;background-size:cover;transition:transform .9s cubic-bezier(.2,.7,.25,1),filter .6s ease;filter:saturate(.82) brightness(.9)}
-    .door:hover .door-bg,.door:focus-visible .door-bg{transform:scale(1.06);filter:saturate(1) brightness(.98)}
-    .door-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(22,36,29,.12) 0%,rgba(22,36,29,.34) 48%,rgba(18,30,24,.9) 100%)}
-    .door-story .door-bg{background-image:url("assets/image/home-hero-clean-v2.jpg")}
-    .door-wenwu .door-bg{background-image:url("assets/image/shop-seal.jpg")}
-    .door-learn .door-bg{background-image:url("assets/image/listen-writing-background.jpg")}
-    .door-text{position:absolute;inset:auto 0 0;z-index:2;display:flex;flex-direction:column;gap:8px;padding:clamp(18px,2.4vw,30px);transition:transform .5s cubic-bezier(.2,.7,.25,1)}
-    .door:hover .door-text,.door:focus-visible .door-text{transform:translateY(-4px)}
-    .door-no{font-family:var(--sans);font-size:9.5px;letter-spacing:.24em;color:rgba(247,240,225,.72)}
-    .door-title{font-family:"HongLei Calligraphy",var(--serif);font-size:clamp(30px,3.4vw,46px);font-weight:400;line-height:1.1;letter-spacing:.1em}
-    .door-desc{margin:2px 0 0;font-family:"Xuandong Kaishu",var(--serif);font-size:13px;line-height:1.85;letter-spacing:.04em;color:rgba(247,242,230,.8);max-width:26em}
-    .door-cta{position:relative;display:inline-flex;align-items:center;gap:10px;margin-top:8px;padding-bottom:5px;font-family:"Liyu Xingkai",var(--serif);font-size:14px;letter-spacing:.12em;color:#f3e7cd}
-    .door-cta i{font-style:normal;font-size:14px;color:var(--gold);transition:transform .35s ease}
-    .door:hover .door-cta i,.door:focus-visible .door-cta i{transform:translate(3px,-3px)}
-    .door-cta::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(199,170,119,.5)}
-    /* 每折右上角竖排一字，像屏风上的题签 */
-    .door-seal{position:absolute;top:clamp(14px,2vw,22px);right:clamp(14px,2vw,22px);z-index:2;writing-mode:vertical-rl;font-family:"Xuandong Kaishu",var(--serif);font-size:13px;letter-spacing:.32em;color:rgba(247,240,225,.62)}
-    /* 屏风木框：内收一圈金线，悬停时微亮，增加绢面装裱感 */
-    .door::after{content:"";position:absolute;inset:10px;z-index:1;border:1px solid rgba(199,170,119,.34);box-shadow:inset 0 0 0 1px rgba(18,30,24,.3);pointer-events:none;transition:border-color .45s ease,box-shadow .45s ease}
-    .door:hover::after,.door:focus-visible::after{border-color:rgba(216,192,142,.78);box-shadow:inset 0 0 0 1px rgba(18,30,24,.24),0 0 24px rgba(199,170,119,.12)}
-    /* 邻近的一折退后、褪色，突出当前选择 */
-    .portal-doors:has(.door:hover) .door:not(:hover),
-    .portal-doors:has(.door:focus-visible) .door:not(:focus-visible){flex-grow:.84;filter:saturate(.55) brightness(.82)}
-
-    .portal-hint{margin:0;text-align:right;font-family:var(--sans);font-size:10px;letter-spacing:.18em;color:#8a9487}
-    .hint-mobile{display:none}
-    .portal-foot{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:clamp(12px,2vh,20px) 6.4%;font-family:var(--sans);font-size:10px;letter-spacing:.16em;color:#8a9487}
-    .portal-foot span:last-child{font-family:"Xuandong Kaishu",var(--serif);font-size:12px;letter-spacing:.12em}
-
-    @keyframes portal-rise{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
-    @keyframes portal-fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-    @keyframes titleIn{from{opacity:0;transform:translateY(34px) scale(.9);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
-    @keyframes brushGrow{from{transform:scaleX(0) rotate(-1.2deg);opacity:0}}
-
-    /* 入梦转场：从点击处晕开一团墨，铺满后离开本页 */
-    .ink-transition{position:fixed;inset:0;z-index:3000;overflow:hidden;visibility:hidden;pointer-events:none}
-    .ink-transition.is-active{visibility:visible}
-    .ink-blot{position:absolute;left:var(--x,50%);top:var(--y,50%);width:var(--size,2600px);height:var(--size,2600px);border-radius:43% 57% 58% 42%/54% 45% 55% 46%;background:radial-gradient(circle at 50% 50%,#16241d 0 52%,#1a2a22 68%,rgba(26,42,34,.88) 80%,rgba(26,42,34,.4) 91%,transparent 100%);filter:blur(12px);opacity:0;transform:translate(-50%,-50%) scale(.02)}
-    .ink-blot::before,.ink-blot::after{content:"";position:absolute;border-radius:52% 48% 56% 44%/47% 55% 45% 53%;background:#15241d;filter:blur(18px)}
-    .ink-blot::before{inset:-13% 6% 16% 8%}
-    .ink-blot::after{inset:14% -7% -15% 10%;opacity:.72}
-    .ink-transition.is-active .ink-blot{animation:inkBloom .72s cubic-bezier(.45,0,.2,1) forwards}
-    @keyframes inkBloom{
-      0%{transform:translate(-50%,-50%) rotate(-9deg) scale(.02);opacity:0}
-      10%{opacity:.98}
-      62%{opacity:1}
-      100%{transform:translate(-50%,-50%) rotate(1.5deg) scale(1);opacity:1}
-    }
-    body.is-leaving .portal-top,
-    body.is-leaving .portal-main,
-    body.is-leaving .portal-foot{opacity:.55;transform:scale(.988);transition:opacity .5s ease,transform .6s ease}
-
-    @media(max-width:1000px){
-      .hero-couplet{display:none}
-      .portal-hero{grid-template-columns:auto minmax(0,1fr)}
-    }
-    @media(max-width:820px){
-      body.portal-page{overflow:auto}
-      .portal-note{display:none}
-      .portal-main{gap:20px;padding-bottom:8px}
-      .portal-hero{grid-template-columns:1fr;gap:10px}
-      .portal-hero h1{font-size:clamp(46px,13vw,68px)}
-      .title-brush{width:min(168px,44%)}
-      .portal-lead{max-width:none;font-size:14px}
-      .portal-doors{flex-direction:column;height:auto;gap:10px}
-      .door{flex:0 0 auto;min-height:clamp(132px,20svh,168px);height:clamp(132px,20svh,168px);animation-delay:0s}
-      .door:hover,.door:focus-visible{flex-grow:0;transform:none}
-      .portal-doors:has(.door:hover) .door:not(:hover),
-      .portal-doors:has(.door:focus-visible) .door:not(:focus-visible){flex-grow:0;filter:none}
-      .door-title{font-size:28px}
-      .door-desc{display:none}
-      .door-text{padding:16px 18px}
-      .door-seal{font-size:12px}
-      .portal-hint{text-align:left}
-      .hint-desktop{display:none}
-      .hint-mobile{display:inline}
-      .portal-foot{flex-direction:column;align-items:flex-start;gap:4px}
-    }
-
-    @media(prefers-reduced-motion:reduce){
-      .portal-page::before{transform:none}
-      .portal-landscape{transform:none!important;opacity:.4}
-      .door,.portal-hero,.portal-hero h1 .ch,.title-brush,.hero-couplet{animation:none!important}
-      .door,.door-bg,.door-text,.door-cta i,.door::after{transition:none!important}
-    }
-  </style>
+  <link rel="icon" href="assets/image/mengke-seal.png">
+  <link rel="stylesheet" href="css/portal.css">
+  <script src="js/portal.js" defer></script>
 </head>
-<body class="portal-page">
-  <a class="skip-link" href="#doors">跳至入口</a>
-
-  <!-- 远山、江纹、孤舟与归鸟：一层极淡的水墨，给三折作远背景 -->
-  <div class="portal-landscape" aria-hidden="true">
-    <svg viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
-      <defs>
-        <linearGradient id="pl-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d5145" stop-opacity=".2"/><stop offset="1" stop-color="#3d5145" stop-opacity=".02"/></linearGradient>
-        <linearGradient id="pl-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4036" stop-opacity=".22"/><stop offset="1" stop-color="#2c4036" stop-opacity=".03"/></linearGradient>
-        <filter id="pl-blur-far" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="7"/></filter>
-        <filter id="pl-blur-near" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="3.5"/></filter>
-      </defs>
-      <path d="M0 190 Q90 120 190 160 Q280 100 390 150 Q470 110 560 145 Q650 90 760 140 Q850 105 950 145 Q1040 100 1130 135 Q1230 95 1330 130 Q1390 115 1440 128 L1440 320 L0 320Z" fill="url(#pl-far)" filter="url(#pl-blur-far)"/>
-      <path d="M-40 250 Q70 190 180 220 Q280 172 380 205 Q470 170 570 200 Q660 165 760 195 Q850 168 950 198 Q1040 170 1140 200 Q1240 175 1340 205 Q1400 190 1480 205 L1480 320 L-40 320Z" fill="url(#pl-near)" filter="url(#pl-blur-near)"/>
-      <g fill="none" stroke="#3d5145" stroke-width="1" opacity=".16">
-        <path d="M0 268 Q180 262 360 268 Q540 274 720 268 Q900 262 1080 268 Q1260 274 1440 268"/>
-        <path d="M0 292 Q160 287 320 292 Q480 297 640 292 Q800 287 960 292 Q1120 297 1280 292 Q1360 289 1440 292"/>
-      </g>
-      <g transform="translate(1010,276)" opacity=".26">
-        <path d="M0 0 Q16 8 40 0 Q28 -3 0 0Z" fill="#2c4036"/>
-        <g fill="none" stroke="#2c4036" stroke-width="1.1"><line x1="19" y1="0" x2="19" y2="-18"/><path d="M19 -18 Q27 -12 19 -6"/></g>
-      </g>
-      <g fill="none" stroke="#2c4036" stroke-width="1.1" stroke-linecap="round" opacity=".2">
-        <path d="M420 96 Q428 88 436 94 Q444 86 452 96"/>
-        <path d="M458 84 Q465 77 472 83 Q479 76 486 85"/>
-      </g>
-    </svg>
-  </div>
-
-  <!-- 顶栏：品牌 + 一句注脚，不做全站导航，把视觉留给三折 -->
-  <header class="portal-top">
-    <a class="portal-brand" href="index.html" aria-current="page"><span class="brand-seal">煜</span><span>一梦江愁<small>李煜词境 · 南唐旧梦</small></span></a>
-    <p class="portal-note">NANTANG · LI YU · 937—978</p>
-  </header>
-
-  <main class="portal-main">
-    <div class="portal-hero">
-      <p class="portal-kicker">A DREAM BY THE RIVER</p>
-      <div class="portal-title">
-        <h1><span class="ch">一</span><span class="ch">梦</span><b class="ch">江</b><b class="ch">愁</b></h1>
-        <span class="title-brush" aria-hidden="true"></span>
-      </div>
-      <p class="portal-lead">三扇屏风，三条去路。江水不分先后，只看你想从哪一扇入梦。</p>
-      <div class="hero-couplet" aria-hidden="true">
-        <p class="couplet-lines">恰似一江春水向东流</p>
-        <p class="couplet-src">《虞美人》</p>
-        <span class="hero-seal">煜</span>
-      </div>
+<body>
+  <a class="skip" href="#doors">跳至入口</a>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 54 16"><path d="M1 8h50L40 2m11 6-7 5"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 4v14q5-1 10 2 5-3 10-2V4q-5-1-10 2v14M5 8l4 .8m-4 3 4 .8M15 9l4-1m-4 5 4-1"/></symbol>
+  </svg>
+  <header>
+    <a class="brand" href="index.html" aria-current="page"><span class="seal">南唐</span>李煜词境</a>
+    <div class="tools">
+      <button id="music" aria-pressed="false" aria-label="背景音乐"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="sound">听曲</span></button>
+      <button id="about" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#book"/></svg>小序</button>
     </div>
-
-    <!-- 三条入口：叙事 / 文创周边 / 学习 -->
-    <nav class="portal-doors" id="doors" aria-label="选择入口">
-      <a class="door door-story" href="pages/story.html">
-        <span class="door-bg" aria-hidden="true"></span>
-        <span class="door-shade" aria-hidden="true"></span>
-        <span class="door-seal" aria-hidden="true">入梦</span>
-        <span class="door-text">
-          <span class="door-no">壹 · STORY</span>
-          <span class="door-title">叙事</span>
-          <span class="door-desc">书封轻启，随五幕走完他的一生。<br>词作、故人、旧国，与千年后的回响。</span>
-          <span class="door-cta">随春水入梦 <i>↗</i></span>
-        </span>
+    <audio preload="none" src="assets/audio/background-music.mp3" loop></audio>
+  </header>
+  <main>
+    <section class="scene" aria-label="李煜词选">
+      <div class="painting" aria-hidden="true">
+        <div class="sun"></div><div class="mountains"></div>
+        <img class="plum" src="assets/image/portal-plum.webp" alt="">
+        <svg class="birds" viewBox="0 0 200 100" fill="currentColor">
+          <path id="bird" d="M0 0q10 0 17 7Q23-2 40-4 24 1 18 12L15 10Q11 4 0 0"/>
+          <use href="#bird" transform="translate(70 40) rotate(-8) scale(.84)"/><use href="#bird" transform="translate(120 20) scale(.59)"/><use href="#bird" transform="translate(25 68) rotate(13) scale(.64)"/><use href="#bird" transform="translate(123 63) rotate(-6) scale(.43)"/>
+        </svg>
+        <div class="boat"><img src="assets/image/portal-boat.webp" alt=""></div>
+      </div>
+      <div class="inscription">
+        <h1><img src="assets/image/portal-title.webp" alt="一梦江愁" fetchpriority="high"><span class="seal" aria-hidden="true">李煜</span></h1>
+        <div class="poems">
+          <button class="prev" aria-label="上一阕">〈</button>
+          <button id="verse" aria-live="polite" aria-haspopup="dialog"><span>问君能有几多愁？恰似一江春水向东流。</span><small>虞美人</small></button>
+          <button class="next" aria-label="下一阕">〉</button>
+        </div>
+      </div>
+    </section>
+    <!-- 三幅图都保留原生链接，脚本尚未加载时也可以直接进站。 -->
+    <nav id="doors" aria-label="选择入口">
+      <a class="door story" href="pages/story.html">
+        <img src="assets/image/portal-palace.webp" alt="">
+        <span class="chapter">壹</span><strong>生平叙事</strong><span class="desc">从金陵到汴京</span>
+        <span class="enter">入梦<svg aria-hidden="true"><use href="#arrow"/></svg></span>
       </a>
-      <a class="door door-wenwu" href="pages/wenwu.html">
-        <span class="door-bg" aria-hidden="true"></span>
-        <span class="door-shade" aria-hidden="true"></span>
-        <span class="door-seal" aria-hidden="true">拾物</span>
-        <span class="door-text">
-          <span class="door-no">贰 · OBJECTS</span>
-          <span class="door-title">文创周边</span>
-          <span class="door-desc">把词里的山水，带回此刻的案头。<br>纸、墨、印、签，皆从一江春水裁下。</span>
-          <span class="door-cta">看看这些物件 <i>↗</i></span>
-        </span>
+      <a class="door objects" href="pages/wenwu.html">
+        <img src="assets/image/portal-lotus.webp" alt="">
+        <span class="chapter">贰</span><strong>文创雅集</strong><span class="desc">从一阕词到一件物</span>
+        <span class="enter">赏物<svg aria-hidden="true"><use href="#arrow"/></svg></span>
       </a>
-      <a class="door door-learn" href="pages/learn.html">
-        <span class="door-bg" aria-hidden="true"></span>
-        <span class="door-shade" aria-hidden="true"></span>
-        <span class="door-seal" aria-hidden="true">习字</span>
-        <span class="door-text">
-          <span class="door-no">叁 · LEARNING</span>
-          <span class="door-title">学习</span>
-          <span class="door-desc">读词、作词，也看一笔一画。<br>把喜欢过的句子，慢慢变成自己的。</span>
-          <span class="door-cta">进这间书斋 <i>↗</i></span>
-        </span>
+      <a class="door study" href="pages/learn.html">
+        <img class="bamboo" src="assets/image/portal-bamboo.webp" alt=""><img src="assets/image/portal-study.svg" alt="">
+        <span class="chapter">叁</span><strong>词学书斋</strong><span class="desc">读词、填词、习字</span>
+        <span class="enter">研习<svg aria-hidden="true"><use href="#arrow"/></svg></span>
       </a>
     </nav>
-
-    <p class="portal-hint"><span class="hint-desktop">悬停一折，看它展开 · 点按即入</span><span class="hint-mobile">点一折，即入</span></p>
   </main>
-
-  <footer class="portal-foot">
-    <span>一梦江愁 · 李煜词境</span>
-    <span>词有尽时，春水长流。</span>
-  </footer>
-
-  <!-- 入梦转场：点门之后，墨从指尖晕开，铺满全屏再离开本页 -->
-  <div class="ink-transition" aria-hidden="true"><span class="ink-blot"></span></div>
-
-  <script>
-    // 指针视差：只移动底层水墨，幅度很小；减弱动效时完全不动
-    (() => {
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduced) return;
-      const root = document.body;
-      let frame = 0;
-      let nextX = 0;
-      let nextY = 0;
-      const apply = () => {
-        frame = 0;
-        root.style.setProperty("--px", nextX.toFixed(3));
-        root.style.setProperty("--py", nextY.toFixed(3));
-      };
-      window.addEventListener("pointermove", (event) => {
-        nextX = (event.clientX / window.innerWidth - 0.5) * 2;
-        nextY = (event.clientY / window.innerHeight - 0.5) * 2;
-        if (!frame) frame = window.requestAnimationFrame(apply);
-      }, { passive: true });
-    })();
-
-    // 入梦转场：墨团自点击处晕开，铺满后进入目标页；
-    // 保留 Ctrl / Cmd / Shift / 中键等原生新标签行为，减弱动效时直接跳转
-    (() => {
-      const layer = document.querySelector(".ink-transition");
-      const blot = layer ? layer.querySelector(".ink-blot") : null;
-      if (!layer || !blot) return;
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-      let leaving = false;
-      const reset = () => {
-        leaving = false;
-        layer.classList.remove("is-active");
-        document.body.classList.remove("is-leaving");
-      };
-
-      document.querySelectorAll(".door").forEach((door) => {
-        door.addEventListener("click", (event) => {
-          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-          const href = door.getAttribute("href");
-          if (!href) return;
-          if (leaving) {
-            event.preventDefault();
-            return;
-          }
-          event.preventDefault();
-          leaving = true;
-
-          const rect = door.getBoundingClientRect();
-          const x = event.detail === 0 ? rect.left + rect.width / 2 : event.clientX;
-          const y = event.detail === 0 ? rect.top + rect.height / 2 : event.clientY;
-          // 直径取到最远一角距离的 2.9 倍：墨色在前半程只漫到中途，收尾时才盖住四角
-          const far = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-          layer.style.setProperty("--x", x + "px");
-          layer.style.setProperty("--y", y + "px");
-          layer.style.setProperty("--size", Math.ceil(far * 2.9) + "px");
-          layer.classList.add("is-active");
-          document.body.classList.add("is-leaving");
-
-          let moved = false;
-          const go = () => {
-            if (moved) return;
-            moved = true;
-            window.location.href = href;
-          };
-          blot.addEventListener("animationend", go, { once: true });
-          window.setTimeout(go, 1000);
-        });
-      });
-
-      // 从往返缓存（浏览器后退）恢复时，清掉上一回留下的墨层；初次加载不触发
-      window.addEventListener("pageshow", (event) => {
-        if (event.persisted) reset();
-      });
-    })();
-  </script>
+  <footer>南唐后主<span>李煜</span><time>937</time>—<time>978</time></footer>
+  <dialog aria-labelledby="heading">
+    <form method="dialog"><button aria-label="合卷">×</button></form>
+    <small id="source"></small><h2 id="heading"></h2><div id="text"></div>
+    <a id="read" href="pages/ci.html">词作赏析 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+  </dialog>
 </body>
 </html>

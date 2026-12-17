@@ -1,0 +1,91 @@
+﻿/* 题字取自站内书封，正文只加载本页所用的楷书字形。 */
+@font-face{font-family:Portal;src:url('../assets/font/portal-kai.ttf') format('truetype');font-display:swap}
+*{box-sizing:border-box}
+:root{--red:#a13727;--paper:#f7f3e9;--ink:#233631;--edge:clamp(22px,5.5vw,120px)}
+body{position:relative;margin:0;color:var(--ink);font-family:Portal,KaiTi,STKaiti,serif;background:radial-gradient(ellipse at 50% 34%,#fffdf5,transparent 72%),var(--paper);min-height:100svh;display:flex;flex-direction:column;isolation:isolate}
+body:after,dialog:after{content:'';position:absolute;inset:0;background:url('../assets/image/portal-paper.webp') repeat;mix-blend-mode:multiply;opacity:.13;pointer-events:none;z-index:4}
+
+button,a{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;background:none;padding:0;border:0;text-decoration:none}
+button:hover,a:hover{color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.skip{position:fixed;top:-100px;left:10px;z-index:10;padding:12px;background:white}.skip:focus{top:10px}
+.symbols{position:absolute;width:0;height:0}
+svg{width:1.24em;height:1.24em;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round}
+header,.brand,.tools,.tools button,.poems,.enter,footer,#read{display:flex;align-items:center}
+header{position:relative;z-index:2;justify-content:space-between;padding:clamp(16px,3.1vh,38px) var(--edge) 0}
+.brand{font-size:clamp(22px,1.94vw,32px);letter-spacing:.09em;gap:13px}
+.seal{display:inline-flex;writing-mode:vertical-rl;align-items:center;justify-content:center;background:#a63423;color:#fff4df;letter-spacing:0;font-size:16px;line-height:1;padding:4px 3px;border-radius:3px 2px 4px 2px;box-shadow:0 0 0 1px #ad4835,inset 0 0 0 1px #ffedcdba;transform:rotate(-3deg)}
+.tools{font-size:17px;letter-spacing:.08em;gap:1.4em}
+.tools button{gap:.55em;min-height:44px}
+.tools button+button:before{content:'';height:16px;border-left:1px solid #84745b66;margin-right:.85em}
+.wave{display:flex;align-items:center;gap:3px;height:23px}
+.wave i{width:2px;height:7px;background:currentColor;border-radius:3px}
+.wave i:nth-child(2){height:15px;animation-delay:-.4s}.wave i:nth-child(3){height:21px;animation-delay:-.2s}.wave i:nth-child(4){height:12px;animation-delay:-.65s}
+[aria-pressed=true]{color:var(--red)}[aria-pressed=true] i{animation:sound .84s ease-in-out infinite alternate}
+@keyframes sound{to{transform:scaleY(.35)}}
+main{flex:1;display:flex;flex-direction:column}
+/* 画的两岸始终贴住屏幕边缘，船与题款独立定位，避免宽屏裁掉人物。 */
+.scene{position:relative;flex:1;display:grid;place-items:center;min-height:clamp(338px,min(31vw,46svh),560px)}
+.painting{position:absolute;inset:-72px 0 -20px;overflow:hidden;pointer-events:none;z-index:-1;mix-blend-mode:multiply}
+.mountains{position:absolute;inset:9% 0 0;background:url('../assets/image/portal-river.webp') center/100% 100% no-repeat;mix-blend-mode:multiply;filter:saturate(.5);mask-image:linear-gradient(transparent,#000 15%,#000 80%,transparent)}
+.sun{position:absolute;left:75%;top:22%;width:clamp(65px,7.2vw,140px);aspect-ratio:1;border-radius:50%;background:linear-gradient(#cd6a46d9,#eeb58770 75%,transparent);mask-image:linear-gradient(#000 40%,transparent 97%)}
+.plum{position:absolute;width:clamp(300px,30vw,610px);left:-11%;top:15%;transform:scaleX(-1) rotate(-20deg);filter:saturate(.72)}
+.birds{position:absolute;top:26%;left:68%;width:7%;height:auto;fill:#303d3b;stroke:none;overflow:visible}
+.boat{position:absolute;bottom:0;left:50%;width:clamp(117px,11.8vw,225px);transform:translateX(-50%);animation:float 9s ease-in-out infinite alternate}
+.boat img{width:100%;display:block}
+.boat:before,.boat:after{content:'';position:absolute;width:165%;left:-32%;top:56%;height:10%;border:1px solid #79918a69;border-top:none;border-radius:50%;transform:rotate(-1deg);mask-image:linear-gradient(to right,#000,transparent 30% 70%,#000)}
+.boat:after{width:240%;left:-65%;top:58%;opacity:.48}
+@keyframes float{to{transform:translate(-44%,-3px) rotate(.65deg)}}
+.inscription{text-align:center;margin-bottom:clamp(92px,12.8vh,185px)}
+h1{position:relative;margin:0 auto;width:clamp(325px,min(36vw,57vh),630px);line-height:0}
+h1 img{width:100%;height:auto;aspect-ratio:1260/499}
+h1 .seal{position:absolute;left:102%;top:53%;font-size:clamp(13px,1.15vw,20px)}
+.poems{position:relative;justify-content:center;margin-top:clamp(0px,1vh,18px);font-size:clamp(17px,1.45vw,26px);letter-spacing:.14em}
+#verse{line-height:1.7}
+#verse small{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:8px;color:#8b492f;font-size:.74em;letter-spacing:.32em}
+#verse small:before,#verse small:after,footer:before,footer:after{content:'';width:36px;height:1px;background:linear-gradient(to right,transparent,#99754c99)}
+#verse small:after,footer:after{transform:rotate(180deg)}
+.prev,.next{font:18px SimSun,serif;position:absolute;top:-5px;width:44px;height:44px;color:#86755b}
+.prev{right:100%}.next{left:100%}
+/* 三张笺以同一条题签线对齐，插画在纸面内单独移动。 */
+nav{margin:0 auto;width:min(86%,1500px);display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,36px)}
+.door{position:relative;display:flex;flex-direction:column;align-items:flex-start;isolation:isolate;overflow:hidden;min-height:clamp(205px,min(19vw,29svh),335px);padding:clamp(20px,2vw,40px) 0 clamp(19px,2vw,40px) 8%;border:1px solid #947c5475;background:linear-gradient(120deg,#fffdf6ae,#efe9d88f);box-shadow:0 8px 24px #60421b0a;transition:transform .45s,box-shadow .45s,border-color .45s}
+.door:after{content:'';position:absolute;inset:5px;border:1px solid #a38d663d;pointer-events:none}
+.door img{position:absolute;z-index:-1;right:0;bottom:0;mix-blend-mode:multiply;transition:transform .95s cubic-bezier(.2,.68,.24,1);transform-origin:80% 70%}
+.story img{height:106%;width:102%;object-fit:cover;object-position:80% 50%;bottom:-6%;mask-image:linear-gradient(107deg,transparent 16%,#0001 32%,black 65%)}
+.objects img{width:75%;height:100%;object-fit:cover;object-position:center;mask-image:linear-gradient(109deg,transparent 12%,black 58%)}
+.study img{width:62%;bottom:-2%;right:-1%}
+.study .bamboo{top:-15%;right:0;width:31%;opacity:.65;transform-origin:top right}
+.chapter{color:var(--red);font-size:15px;border:1px solid #ac4f3d;border-radius:50%;width:1.72em;height:1.72em;display:grid;place-items:center;margin-bottom:clamp(10px,1.65vh,22px)}
+strong{font-size:clamp(26px,2.23vw,43px);font-weight:400;line-height:1.25;letter-spacing:.08em}
+.desc{font-size:clamp(14px,1.12vw,21px);color:#4d584e;margin:9px 0 20px;letter-spacing:.065em;text-shadow:0 1px 4px var(--paper)}
+.enter,#read{margin-top:auto;gap:12px;color:#993c29;letter-spacing:.12em;font-size:clamp(15px,1.17vw,20px)}
+.enter svg,#read svg{width:48px;height:15px;stroke-width:1.2;transition:transform .4s}
+.door:is(:hover,:focus-visible){transform:translateY(-5px);border-color:#a3654c;box-shadow:0 14px 32px #6241211c}
+.door:is(:hover,:focus-visible) img{transform:scale(1.055)}
+.door:is(:hover,:focus-visible) svg,#read:hover svg{transform:translateX(7px)}
+footer{justify-content:center;gap:.8em;color:#706855;font-size:14px;letter-spacing:.13em;padding:clamp(18px,3.5vh,48px) 0}
+footer span{margin-right:6px}footer time{font:14px Georgia,serif}footer:before,footer:after{width:clamp(42px,7vw,100px);margin:0 8px}
+dialog{width:min(92vw,520px);padding:46px clamp(26px,4vw,56px);border:1px solid #ad9271;outline:1px solid #ad92717a;outline-offset:-7px;color:var(--ink);background:var(--paper);max-height:90svh;text-align:center}
+dialog::backdrop{background:#14252177;backdrop-filter:blur(6px)}
+form button{position:absolute;right:14px;top:12px;width:44px;height:44px;font:26px serif}
+#source{color:var(--red);letter-spacing:.18em;font-size:15px}
+h2{font-weight:400;font-size:32px;letter-spacing:.1em;margin:14px 0 24px}
+#text{font-size:clamp(16px,1.5vw,20px);line-height:2;white-space:pre-line;text-wrap:pretty}
+#text.prose{text-align:left}#read{justify-content:center;margin-top:26px}#read[hidden]{display:none}
+@media(max-width:1000px){nav{width:92%;gap:12px}.door{padding-left:7%}.painting{inset:-60px 0 -10px}.plum{top:12%;left:-14%}.mountains{height:70%;top:auto;left:-8%;right:-8%}.birds{left:70%}.sun{left:78%;top:31%}.study img{width:60%}.study .bamboo{top:-7%}.scene{min-height:345px}.inscription{margin-bottom:93px}}
+@media(max-width:760px){
+  header{padding:12px var(--edge) 0}.brand{font-size:20px;gap:9px}.brand .seal{font-size:13px}.tools{font-size:15px;gap:12px}.tools button+button:before{margin-right:4px}.wave{gap:2px}
+  .scene{min-height:clamp(298px,37svh,450px)}.painting{top:-56px}.inscription{margin-bottom:78px}
+  .plum{top:18%;left:-20%;width:41vw}.mountains{height:49%;left:0;right:0;background-size:100% 100%;mask-image:linear-gradient(transparent,black 30%,black 78%,transparent)}
+  .sun{width:min(12vw,55px);top:59%;left:83%}.birds{top:32%;left:82%;width:13%}.boat{width:102px;bottom:0}
+  h1{width:clamp(196px,57vw,280px)}h1 .seal{font-size:11px;padding:3px 2px}.poems{font-size:clamp(14px,3.95vw,18px);letter-spacing:.055em;margin-top:10px}
+  .prev,.next{font-size:14px;width:32px;top:-10px}.prev{text-align:right}.next{text-align:left}#verse small{font-size:13px}
+  nav{width:min(90%,525px);grid-template-columns:1fr;gap:12px}
+  .door{padding:16px 0 15px 6%;min-height:clamp(116px,15.6svh,168px);display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:4px;align-content:center;align-items:center}
+  .chapter{margin:0;font-size:12px}strong{font-size:23px}.desc,.enter{grid-column:2;font-size:14px;margin:0;line-height:1.6}.enter{margin-top:4px}.enter svg{width:38px}
+  .story img{width:64%;mask-image:linear-gradient(105deg,transparent 12%,#000 65%)}.objects img{width:55%;object-position:center 57%}.study img{width:auto;height:114%;right:1%}.study .bamboo{height:90%;right:-2%;top:-18%}
+  footer{padding:20px 0;font-size:12px;gap:7px}footer time{font-size:12px}
+}
+@media(max-width:380px){.poems{letter-spacing:0}.tools{gap:7px}.tools button{gap:5px}.study img:not(.bamboo){right:-5%;max-width:48%;object-fit:contain;object-position:bottom}.prev,.next{width:28px}.door{padding-left:5%}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
