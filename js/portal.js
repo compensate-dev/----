@@ -1,4 +1,4 @@
-﻿// 摘句直接取自全文，静态打开首页时也能翻读。换行标出词句，空行分上下片。
+// 摘句直接取自全文，静态打开首页时也能翻读。换行标出词句，空行分上下片。
 const poems = [
   ['虞美人', '春花秋月何时了？往事知多少。\n小楼昨夜又东风，\n故国不堪回首月明中。\n\n雕栏玉砌应犹在，只是朱颜改。\n问君能有几多愁？恰似一江春水向东流。', -1],
   ['相见欢', '无言独上西楼，月如钩。\n寂寞梧桐深院锁清秋。\n\n剪不断，理还乱，是离愁。\n别是一般滋味在心头。', 0],
@@ -10,6 +10,9 @@ const dialog = find('dialog');
 let current = 0;
 function turn(step) {
   current = (current + step + poems.length) % poems.length;
+  document.body.dataset.leaf = current;
+  find('.pager b').textContent = String(current + 1).padStart(2, '0');
+  find('.pager').style.setProperty('--progress', `${(current + 1) / poems.length * 100}%`);
   const [title, content, line] = poems[current];
   find('#verse span').textContent = content.split('\n').at(line);
   find('#verse small').textContent = title;
@@ -78,3 +81,61 @@ window.addEventListener('pagehide', () => {
 window.addEventListener('pageshow', () => {
   if (sessionStorage.getItem('liyu-audio-enabled') === 'true') play();
 });
+
+// 水面反光、疏雨与落梅共用一层画布。切到后台或选择减少动态效果时停止绘制。
+const canvas = find('canvas');
+const context = canvas.getContext('2d');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const motes = Array.from({length:180}, () => ({x:Math.random(), y:Math.random(), speed:Math.random(), size:Math.random()}));
+let frame, last = 0;
+function resize() {
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+}
+function draw(now) {
+  frame = requestAnimationFrame(draw);
+  if (now - last < 40) return;
+  last = now;
+  const {width, height} = canvas;
+  const mobile = width <= 740;
+  const t = now / 1000;
+  context.clearRect(0, 0, width, height);
+  context.fillStyle = '#ffe5a2';
+  for (const [i, p] of motes.entries()) {
+    if (current === 2) {
+      const y = (p.y + t * (.41 + p.speed * .37)) % 1;
+      const x = (p.x + .1 - y * .1) % 1;
+      context.fillStyle = '#c7e3e4';
+      context.globalAlpha = .1 + p.size * .23;
+      context.setTransform(1, 0, -.18, 1, x * width, y * height);
+      context.fillRect(0, 0, .75, 7 + p.size * 22);
+      context.resetTransform();
+    } else if (current === 3 && i < 34) {
+      const x = (p.x + Math.sin(t * .7 + i) * .035 + t * .018) % 1;
+      const y = (p.y + t * (.025 + p.speed * .049)) % 1;
+      context.globalAlpha = (.24 + p.size * .65) * Math.min(1, (1-y)*7);
+      context.fillStyle = '#ffc5a5';
+      context.beginPath();
+      context.ellipse(x*width, y*height, 1.6+p.size*4, .4+Math.abs(Math.sin(t+i))*2, i+t*.7, 0, Math.PI*2);
+      context.fill();
+    } else if (i < 76) {
+      const x = (mobile ? .76 : .73) + (p.x-.5) * (.09 + p.y * .22);
+      const y = (mobile ? .735 : .59) + p.y * .113;
+      context.fillStyle = '#ffe5a2';
+      context.globalAlpha = Math.max(0, Math.sin(t*(1+p.speed)+i)) * .64 * (1-p.y);
+      context.fillRect(x*width + Math.sin(t+i)*6, y*height, 2+p.size*12, 1);
+    } else if (i < 116) {
+      context.globalAlpha = p.size * (.3 + .25*Math.sin(t+i));
+      context.fillRect(p.x*width+Math.sin(t*.25+i)*12, ((p.y-t*.008+1)%1)*height, 1.5, 1.5);
+    }
+  }
+}
+function updateMotion() {
+  cancelAnimationFrame(frame);
+  context.clearRect(0,0,canvas.width,canvas.height);
+  if (!document.hidden && !reduced.matches) frame = requestAnimationFrame(draw);
+}
+new ResizeObserver(resize).observe(canvas);
+reduced.addEventListener('change', updateMotion);
+document.addEventListener('visibilitychange', updateMotion);
+updateMotion();
