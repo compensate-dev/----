@@ -69,7 +69,7 @@
     <!-- 进入点位后的引导气泡：不自动弹卡，提示读者自己点「笺」 -->
     <span class="map-card-hint" id="mapCardHint" role="status" aria-live="polite" hidden></span>
 
-    <span class="stage-hint" id="stageHint">点击朱砂点 · 或沿下方时间指引云游</span>
+    <span class="stage-hint" id="stageHint">拖动移步观景 · 点朱砂入卷</span>
     <p class="map-footnote">纸片式三维水墨写意 · 山川城邑不作历史地理考据<br>所配词作为与该站词心相映的代表之作</p>
   </div>
 
@@ -196,6 +196,17 @@
       var w = stage.clientWidth, h = stage.clientHeight;
       renderer.setSize(w, h, false);
       camera.aspect = w / h; camera.updateProjectionMatrix();
+      if (VIEWS) {
+        // 竖屏沿汴京至北邙山的长轴取景，让七站落在两侧工具栏以内。
+        VIEWS.overview = camera.aspect < .85
+          ? { pos:[115,149,110], tgt:[-10,1,0] }
+          : { pos:[69,74,126], tgt:[-2,1,-4] };
+        if (curKey === "overview") {
+          fly = null;
+          camera.fov = 46;
+          setFromView(VIEWS.overview);
+        }
+      }
       if (rt && postMat) {
         var dpr = renderer.getPixelRatio();
         rt.setSize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr)));
@@ -288,7 +299,7 @@
     [cloudTexA, cloudTexB, texFar, texShore, texWillow, texReed].forEach(function (t) {
       t.generateMipmaps = false;
       t.minFilter = THREE.LinearFilter;
-      t.needsUpdate = true;
+      // TextureLoader 在位图解码完毕后才标记上传。
     });
 
     // 云海大地（水面：着色器实时渲染 + 倒影承载）
@@ -318,25 +329,20 @@
       "}",
       "void main(){",
       "  float t = uTime;",
-      "  vec2 o1 = vWorld.xz * 0.32 + vec2(t * 0.055, t * 0.021);",
-      "  vec2 o2 = vWorld.xz * 0.85 + vec2(-t * 0.042, t * 0.028);",
-      "  float e = 0.14;",
-      "  float w0 = field(o1);",
-      "  vec2 g1 = vec2(field(o1 + vec2(e, 0.0)) - w0, field(o1 + vec2(0.0, e)) - w0) / e;",
-      "  float w2 = field(o2);",
-      "  vec2 g2 = vec2(field(o2 + vec2(e, 0.0)) - w2, field(o2 + vec2(0.0, e)) - w2) / e;",
-      "  vec2 grad = g1 * 0.32 + g2 * 0.10;",
-      "  vec3 nrm = normalize(vec3(-grad.x, 1.0, -grad.y));",
+      // 宽缓水流上叠两组横波，远处收掉高频纹以免俯瞰时闪烁。
+      "  float dist = distance(cameraPosition, vWorld);",
+      "  vec2 p = vWorld.xz;",
+      "  float flow = field(p * vec2(.075,.16) + vec2(.022,-.013)*t);",
+      "  float wave = noise(p * vec2(.47,3.8) + vec2(flow*2.,flow*4.-t*.48));",
+      "  float fine = noise(p * vec2(1.2,9.1) + vec2(t*.14,t*.73+wave));",
+      "  float shimmer = mix(wave, fine, .45*(1.-smoothstep(15.,93.,dist)));",
       "  vec3 vdir = normalize(cameraPosition - vWorld);",
-      "  float fres = pow(1.0 - max(dot(nrm, vdir), 0.0), 3.0);",
-      "  vec3 deep = vec3(0.204, 0.227, 0.216);",
-      "  vec3 sky  = vec3(0.416, 0.431, 0.404);",
-      "  vec3 col = mix(deep, sky, clamp(0.08 + fres * 0.92, 0.0, 1.0));",
-      "  vec3 L = normalize(vec3(0.35, 0.72, 0.5));",
-      "  float spec = pow(max(dot(nrm, normalize(L + vdir)), 0.0), 90.0);",
-      "  col += vec3(0.96, 0.94, 0.87) * spec * 0.5;",
-      "  float inkF = field(vWorld.xz * 0.045 + vec2(t * 0.012, -t * 0.009) + 7.3);",  // 大尺度缓移墨流
-      "  col = mix(col, col * vec3(0.86, 0.87, 0.88), smoothstep(0.52, 0.85, inkF) * 0.45);",
+      "  float fres = pow(1.0 - clamp(vdir.y,0.,1.), 3.0);",
+      "  vec3 col = mix(vec3(.15,.30,.31),vec3(.70,.77,.70),.46*flow+.51*fres+.12*shimmer);",
+      "  vec3 moonRay = normalize(vec3(-26.,26.,-52.) - vWorld);",
+      "  float path = pow(max(0.,dot(reflect(-vdir,vec3(0.,1.,0.)),moonRay)),18.);",
+      "  col += vec3(1.,.86,.57)*path*(.13+.65*smoothstep(.53,.84,shimmer));",
+      "  col += vec3(.12,.13,.11)*smoothstep(.70,.9,shimmer);",
       "  float fog = smoothstep(uFogNear, uFogFar, distance(cameraPosition, vWorld));",
       "  col = mix(col, uFogColor, fog);",
       "  gl_FragColor = vec4(col, 0.96);",
@@ -734,12 +740,19 @@
         nx.clearRect(0, 0, 256, 80);
         nx.font = "52px 'HongLei Calligraphy', serif";
         nx.textAlign = "center"; nx.textBaseline = "middle";
-        nx.shadowColor = "rgba(233,227,203,0.85)"; nx.shadowBlur = 5;
+        nx.fillStyle = "rgba(255,246,220,.94)";
+        var half = s[3].length * 27 + 14;
+        nx.fillRect(128-half,5,half*2,70);
+        nx.strokeStyle = "#ae7657"; nx.lineWidth = 2;
+        nx.strokeRect(131-half,8,half*2-6,64);
         nx.fillStyle = "rgba(142,50,38,0.95)";
         nx.fillText(s[3], 128, 44);
-        nsp.material.map = new THREE.CanvasTexture(nc);
+        if (!nsp.material.map) nsp.material.map = new THREE.CanvasTexture(nc);
+        else nsp.material.map.needsUpdate = true;
         nsp.material.needsUpdate = true;
       }
+      sp.material.depthTest = nsp.material.depthTest = false;
+      sp.renderOrder = 900; nsp.renderOrder = 901;
       drawName();
       nsp.userData.key = s[0]; nsp.userData.redraw = drawName;
       nsp.position.set(s[1], 2.75, s[2]);
@@ -799,11 +812,11 @@
 
     /* ---------- 自制轨道控制 + 镜头飞行 ---------- */
     var ctl = { tgt: new THREE.Vector3(), r: 60, theta: 0, phi: 0.9, dTgt: new THREE.Vector3(), dR: 60, dTheta: 0, dPhi: 0.9 };
-    var fly = null;
+    var fly = null, originTheta = 0, originPhi = 0;
+    var orbit = new THREE.Spherical(), offset = new THREE.Vector3();
     function applyCamera() {
-      var sph = new THREE.Spherical(ctl.r, THREE.MathUtils.clamp(ctl.phi, 0.12, 1.42), ctl.theta);
-      var off = new THREE.Vector3().setFromSpherical(sph);
-      camera.position.copy(ctl.tgt).add(off);
+      orbit.set(ctl.r, THREE.MathUtils.clamp(ctl.phi, 0.12, 1.42), ctl.theta);
+      camera.position.copy(ctl.tgt).add(offset.setFromSpherical(orbit));
       camera.lookAt(ctl.tgt);
     }
     function setFromView(v) {
@@ -812,9 +825,9 @@
       var sph = new THREE.Spherical().setFromVector3(off);
       ctl.dR = sph.radius; ctl.dTheta = sph.theta; ctl.dPhi = sph.phi;
       ctl.tgt.copy(ctl.dTgt); ctl.r = ctl.dR; ctl.theta = ctl.dTheta; ctl.phi = ctl.dPhi;
+      originTheta = ctl.theta; originPhi = ctl.phi;
       applyCamera();
     }
-    setFromView(VIEWS.overview);
     var inkPulse = document.getElementById("inkPulse");
     function flyTo(key, dur) {
       var v = VIEWS[key]; if (!v) return;
@@ -832,17 +845,18 @@
         ph0: THREE.MathUtils.clamp(ctl.phi, 0.12, 1.42), ph1: THREE.MathUtils.clamp(sph1.phi, 0.12, 1.42),
         lift: Math.min(0.3, 0.07 + dist * 0.004),   // 中段吊臂升高（phi 减小 = 机位抬升）
         sweep: Math.min(16, dist * 0.18),           // 中段拉远横扫
-        fovAmp: Math.min(6, 2 + dist * 0.035),      // 中段广角呼吸（眩晕感）
+        fovStart: camera.fov, fovAmp: Math.min(3, dist * .025),
         start: performance.now(), dur: reduced ? 0 : (dur || THREE.MathUtils.clamp(1400 + dist * 30, 1800, 3400))
       };
     }
-    function ease(k) { return k < 0.5 ? 16 * k * k * k * k * k : 1 - Math.pow(-2 * k + 2, 5) / 2; }
+    function ease(k) { return k * k * (3 - 2 * k); }
     var dragging = 0, lastX = 0, lastY = 0, hinted = false, downX = 0, downY = 0, tapOk = false;
     var dom = renderer.domElement;
+    dom.style.touchAction = "none";
     dom.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     dom.addEventListener("pointerdown", function (e) {
       downX = e.clientX; downY = e.clientY; tapOk = !fly;
-      if (fly) return;
+      if (fly || !e.isPrimary) return;
       dragging = e.button === 2 || e.shiftKey ? 2 : 1;
       lastX = e.clientX; lastY = e.clientY;
       try { dom.setPointerCapture(e.pointerId); } catch (err) { }
@@ -854,10 +868,17 @@
         if (!dragging && !fly) dom.style.cursor = (curKey === "overview" && pickMarker(e)) ? "pointer" : "";
         return;
       }
-      // 已禁用手动旋转/平移：拖拽仅作点击判定，镜头只随点位切换
+      if (!e.isPrimary || dragging !== 1) return;
+      if (tapOk && Math.hypot(e.clientX-downX, e.clientY-downY) < 6) return;
+      tapOk = false;
+      var span = curKey === "overview" ? .42 : .24;
+      ctl.dTheta = THREE.MathUtils.clamp(ctl.dTheta - (e.clientX-lastX)*.003, originTheta-span, originTheta+span);
+      ctl.dPhi = THREE.MathUtils.clamp(ctl.dPhi - (e.clientY-lastY)*.002, originPhi-.18, Math.min(1.42,originPhi+.13));
+      lastX = e.clientX; lastY = e.clientY;
     });
     function endDrag(e) {
-      if (dragging === 1 && tapOk && e && Math.abs(e.clientX - downX) < 6 && Math.abs(e.clientY - downY) < 6) {
+      if (!e.isPrimary) return;
+      if (dragging === 1 && tapOk && !fly && curKey === "overview" && e.type === "pointerup" && Math.abs(e.clientX - downX) < 6 && Math.abs(e.clientY - downY) < 6) {
         var m = pickMarker(e);
         if (m) go(m.userData.key); // 全景里点朱砂点 → 飞往该站
       }
@@ -1109,10 +1130,11 @@
         ctl.r = fly.r0 + (fly.r1 - fly.r0) * ek + fly.sweep * bell;
         ctl.theta = fly.th0 + fly.dTh * ek;
         ctl.phi = THREE.MathUtils.clamp(fly.ph0 + (fly.ph1 - fly.ph0) * ek - fly.lift * bell, 0.12, 1.42);
-        camera.fov = 46 + fly.fovAmp * bell; camera.updateProjectionMatrix();
+        camera.fov = THREE.MathUtils.lerp(fly.fovStart,46,ek) + fly.fovAmp * bell; camera.updateProjectionMatrix();
         applyCamera();
         if (k >= 1) {
           ctl.dR = ctl.r; ctl.dTheta = ctl.theta; ctl.dPhi = ctl.phi; ctl.dTgt.copy(ctl.tgt);
+          originTheta = ctl.theta; originPhi = ctl.phi;
           camera.fov = 46; camera.updateProjectionMatrix();
           fly = null;
           if (inkPulse && inkPulse.animate) inkPulse.animate([{ opacity: 0.16 }, { opacity: 0 }], { duration: 700, easing: "ease-out" }); // 墨韵收笔
@@ -1120,8 +1142,9 @@
       } else {
         ctl.tgt.lerp(ctl.dTgt, 0.1);
         ctl.r += (ctl.dR - ctl.r) * 0.1;
-        ctl.theta += (ctl.dTheta - ctl.theta) * 0.12;
-        ctl.phi += (ctl.dPhi - ctl.phi) * 0.12;
+        var damping = reduced ? 1 : 1 - Math.exp(-dt*13);
+        ctl.theta += (ctl.dTheta - ctl.theta) * damping;
+        ctl.phi += (ctl.dPhi - ctl.phi) * damping;
         applyCamera();
       }
       if (!reduced) {
@@ -1165,15 +1188,26 @@
         rain.geometry.attributes.position.needsUpdate = true;
       }
       // 朱砂点：全景时浮现呼吸，飞行/景点机位时隐去；远处按距离向雾气淡出（雾 far=135 外不硬消失）
-      var mkT = (fly || curKey !== "overview") ? 0 : 0.9;
+      var mkT = (fly || curKey !== "overview") ? 0 : 1;
+      var wide = THREE.MathUtils.clamp((ctl.r-40)/120,0,1);
+      var zoom = 1 - wide*(1-Math.min(1,camera.aspect*1.85));
+      if (camera.zoom !== zoom) { camera.zoom = zoom; camera.updateProjectionMatrix(); }
+      camera.updateMatrixWorld();
+      var pixelScale = 2*Math.tan(camera.fov*Math.PI/360)/(camera.zoom*Math.max(1,dom.clientHeight));
       markers.forEach(function (m, i) {
-        var fk = THREE.MathUtils.clamp(1 - (camera.position.distanceTo(m.position) - 55) / 150, 0.4, 1);
-        m.material.opacity += (mkT * fk - m.material.opacity) * Math.min(1, dt * 4.5);
+        m.material.opacity += (mkT - m.material.opacity) * (reduced ? 1 : Math.min(1, dt * 7));
         m.visible = m.material.opacity > 0.02;
-        var pu = reduced ? 2.3 : 2.3 * (1 + Math.sin(t * 1.8 + m.userData.ph) * 0.07);
-        m.scale.set(pu, pu, 1);
         var ns = nameSprites[i];
-        if (ns) { ns.material.opacity = m.material.opacity * 0.95; ns.visible = m.visible; }
+        ns.visible = m.visible;
+        if (!m.visible) return;
+        // 按视空间深度换算为屏幕像素，远处的地名也能看清和点选。
+        var unit = -offset.copy(m.position).applyMatrix4(camera.matrixWorldInverse).z * pixelScale;
+        var pu = 32*unit*(reduced ? 1 : 1 + Math.sin(t*1.8+m.userData.ph)*.07);
+        m.scale.set(pu, pu, 1);
+        ns.material.opacity = m.material.opacity;
+        var label = dom.clientWidth < 760 ? 22 : 27;
+        ns.scale.set(3.2*label*unit,label*unit,1);
+        ns.position.copy(m.position).add(offset.set(0,(i===0 || i===4 ? -1 : 1)*unit*25,0).applyQuaternion(camera.quaternion));
       });
       if (postScene) {
         renderer.setRenderTarget(rt);
