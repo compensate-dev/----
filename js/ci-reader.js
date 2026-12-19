@@ -1,0 +1,129 @@
+// 书架和长卷共用封面及篇目顺序。
+(() => {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const numeral = n => {
+    const digits = '一二三四五六七八九';
+    const tens = Math.floor(n / 10);
+    return (tens ? (digits[tens - 1] === '一' ? '' : digits[tens - 1]) + '十' : '') +
+      (digits[n % 10 - 1] || '');
+  };
+
+  window.createCiReader = ({books, makeCover, onChange}) => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'ci-reader';
+    dialog.setAttribute('aria-labelledby', 'ci-reader-title');
+    dialog.innerHTML = `
+      <article class="ci-manuscript">
+        <div class="ci-painting" aria-hidden="true"></div>
+        <div class="ci-reader-book" aria-hidden="true"></div>
+        <div class="ci-reader-copy">
+          <h2 id="ci-reader-title"></h2>
+          <span class="ci-by">南唐　李煜</span>
+          <p class="ci-stanzas"></p>
+          <span class="ci-sign" aria-hidden="true">重光</span>
+        </div>
+        <div class="ci-folio" aria-hidden="true"></div>
+      </article>
+      <div class="ci-rods" aria-hidden="true"><i></i><i></i></div>
+      <div class="ci-reader-bar">
+        <button type="button" class="ci-return" autofocus>合卷 <kbd>Esc</kbd></button>
+        <button type="button" aria-label="上一首"><svg viewBox="0 0 32 14" aria-hidden="true"><path d="M31 7H1l8-6"/></svg></button>
+        <span class="ci-progress" aria-live="polite" aria-atomic="true"></span>
+        <button type="button" aria-label="下一首"><svg viewBox="0 0 32 14" aria-hidden="true"><path d="M1 7h30l-8-6"/></svg></button>
+      </div>`;
+    document.body.append(dialog);
+    const get = selector => dialog.querySelector(selector);
+    const [back, prev, next] = dialog.querySelectorAll('.ci-reader-bar button');
+    const poem = get('.ci-stanzas');
+    const paper = get('.ci-manuscript');
+    let index, trigger, timer, touch, closing = false;
+
+    function unfold() {
+      const book = books[index];
+      paper.style.setProperty('--wash', book.color);
+      const picture = get('.ci-painting');
+      picture.style.backgroundImage = `url("${book.image}")`;
+      picture.style.backgroundPosition = book.pos;
+      get('.ci-reader-book').replaceChildren(makeCover(book));
+      get('#ci-reader-title').textContent = book.tune;
+      get('.ci-progress').textContent = `${String(index + 1).padStart(2, '0')}  /  ${books.length}`;
+      get('.ci-folio').textContent = numeral(index + 1);
+
+      // 长行只在标点处断开，第一列原文即为金色题句。
+      const lines = book.text.trim().split(/\s*\n\s*/).flatMap(line =>
+        line.length > 11 ? line.split(/(?<=[，。！？；])/u) : [line]
+      ).filter(Boolean);
+      poem.style.setProperty('--columns', lines.length);
+      poem.style.setProperty('--longest', Math.max(...lines.map(line => line.length)));
+      poem.replaceChildren(...lines.map(line => {
+        const span = document.createElement('span');
+        span.textContent = line;
+        return span;
+      }));
+      // 从合卷状态开始过渡，首次 showModal 时也能看见双轴分开。
+      paper.getBoundingClientRect();
+      dialog.classList.add('ci-unfolded');
+    }
+
+    function fold(step = 0) {
+      if (closing || !dialog.open) return;
+      closing = !step;
+      index = (index + step + books.length) % books.length;
+      clearTimeout(timer);
+      dialog.classList.remove('ci-unfolded');
+      const finish = () => {
+        if (closing) dialog.close();
+        else {
+          trigger = onChange(index);
+          unfold();
+        }
+      };
+      if (reduced.matches) finish();
+      else timer = setTimeout(finish, 350);
+    }
+    back.onclick = () => fold();
+    prev.onclick = () => fold(-1);
+    next.onclick = () => fold(1);
+    dialog.oncancel = event => {
+      event.preventDefault();
+      fold();
+    };
+    dialog.onclose = () => {
+      clearTimeout(timer);
+      document.documentElement.classList.remove('ci-reading');
+      if (trigger?.isConnected) trigger.focus({preventScroll:true});
+      trigger = touch = null;
+    };
+    dialog.onkeydown = event => {
+      if (event.altKey || event.metaKey || event.ctrlKey) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        fold();
+        return;
+      }
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.stopPropagation();
+      event.preventDefault();
+      if (!event.repeat) fold(event.key === 'ArrowRight' ? 1 : -1);
+    };
+    dialog.ontouchstart = event => {
+      touch = event.touches.length === 1 ? event.touches[0] : null;
+    };
+    dialog.ontouchend = event => {
+      if (!touch) return;
+      const end = event.changedTouches[0];
+      const dx = end.clientX - touch.clientX;
+      if (Math.abs(dx) > Math.max(50, 2 * Math.abs(end.clientY - touch.clientY))) fold(dx < 0 ? 1 : -1);
+      touch = null;
+    };
+    return (i, source) => {
+      if (dialog.open) return;
+      index = i;
+      trigger = source;
+      closing = false;
+      document.documentElement.classList.add('ci-reading');
+      dialog.showModal();
+      unfold();
+    };
+  };
+})();

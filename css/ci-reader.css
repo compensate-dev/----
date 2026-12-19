@@ -1,0 +1,209 @@
+html.ci-reading, html.ci-reading body { overflow: hidden }
+dialog.ci-reader {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #fff2d8;
+  background: #1e120e;
+  font: 18px/1.5 Kai,KaiTi,serif;
+  --gold: #f0c88b;
+  --edge: max(3.5vw, 14px);
+  --turn: 350ms cubic-bezier(.58,0,.78,.68);
+}
+.ci-reader::backdrop { background: #1e120e }
+.ci-reader.ci-unfolded { --turn: 720ms cubic-bezier(.2,.72,.2,1) }
+.ci-reader-bar {
+  position: absolute;
+  inset: max(env(safe-area-inset-top),3.5dvh) var(--edge) auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px,1vw,20px);
+  text-shadow: 0 1px 6px #140b09;
+}
+.studio .ci-reader-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6em;
+  min-width: 46px;
+  min-height: 44px;
+  padding: 0 12px;
+  color: inherit;
+  background: #291a132b;
+  border: 1px solid #f8d9a446;
+  letter-spacing: .12em;
+  transition: background .2s, border-color .2s;
+}
+.studio .ci-reader-bar button:is(:hover,:focus-visible) {
+  background: #e8be8129;
+  border-color: var(--gold);
+  color: #fff0d6;
+}
+.ci-reader-bar .ci-return { margin-right: auto }
+.ci-return kbd { font: italic 13px Georgia,serif; opacity: .65 }
+.ci-reader-bar svg { width: 26px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4 }
+.ci-progress { font: 15px Georgia,serif; letter-spacing: .12em; white-space: pre }
+
+/* 画幅和两根轴用同一条缓动曲线，合至中缝后才更换篇目。 */
+.ci-manuscript {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(90deg,#130c0ac7,#130c0a88),var(--wash);
+  clip-path: inset(0 50%);
+  transition: clip-path var(--turn);
+}
+.ci-unfolded .ci-manuscript { clip-path: inset(0 0%) }
+.ci-rods {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  pointer-events: none;
+  transition: width var(--turn),left var(--turn);
+}
+.ci-unfolded .ci-rods { width: calc(100% + 44px); left: -22px }
+.ci-rods i {
+  position: absolute;
+  top: 3%;
+  bottom: 3%;
+  width: clamp(7px, .77vw, 14px);
+  background: linear-gradient(90deg,#51371e,#ad7e42 23%,#efd197 48%,#b7864e 64%,#503219);
+  box-shadow: 0 0 14px #180d0a99;
+}
+.ci-rods i:first-child { right: 100% }
+.ci-rods i:last-child { left: 100% }
+.ci-rods i::before, .ci-rods i::after {
+  content: '';
+  position: absolute;
+  inset: -1% -34% auto;
+  height: 4%;
+  background: linear-gradient(90deg,#b6905e,#fff8dc 46%,#d6ac74);
+  border-radius: 2px;
+  border-block: 1px solid #ffe5ad;
+}
+.ci-rods i::after { top: auto; bottom: -1% }
+.ci-painting {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 20%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(90deg, transparent 4%, #0002 28%, #0008 53%, #000 93%);
+}
+.ci-manuscript::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(#140b08aa,transparent 24%,transparent 76%,#140b0866),
+              linear-gradient(90deg,transparent 14%,#160e0c80 55%,transparent 84%);
+}
+.ci-folio {
+  position: absolute;
+  bottom: 1.5%;
+  left: 2.5%;
+  font: min(12vw,19dvh)/1 Hong,Kai,serif;
+  color: transparent;
+  -webkit-text-stroke: 1px #ffe1a633;
+  pointer-events: none;
+}
+.ci-reader-book {
+  position: absolute;
+  right: 7.5%;
+  width: min(21.5vw, 39dvh);
+  aspect-ratio: .62;
+  top: 51%;
+  transform: translateY(-50%);
+  box-shadow: .5vw 1.6vw 2vw #1e100e80, 0 1vw 4vw #160e0c40;
+  transition: transform var(--turn);
+}
+.ci-reader:not(.ci-unfolded) .ci-reader-book { transform: translate(calc(-42.5vw + 50%),-50%) scale(.77) rotate(3deg) }
+.ci-reader-copy {
+  position: absolute;
+  right: 36%;
+  top: 22%;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 1.8vw;
+  height: 58%;
+  text-shadow: 0 2px 8px #160e0ce6;
+}
+.ci-reader-copy > * { writing-mode: vertical-rl; white-space: nowrap }
+.studio .ci-reader-copy h2 { font: min(6.5vw,12dvh)/1 Hong,Kai,serif; letter-spacing: .07em; color: #fff6e4 }
+.ci-by {
+  margin-top: .65em;
+  font-size: clamp(14px,1.2vw,24px);
+  letter-spacing: .32em;
+  color: var(--gold);
+}
+.ci-stanzas {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  margin: 0;
+  font-size: min(2.08vw, 30px, calc(40vw / var(--columns) / 1.85), calc(54dvh / var(--longest) / 1.16));
+  line-height: 1.85;
+  letter-spacing: .15em;
+}
+.ci-stanzas span {
+  display: block;
+  border-right: 1px solid #e7cfa12b;
+  padding-block: .05em;
+  padding-inline-start: .4em;
+}
+.ci-stanzas span:first-child { color: var(--gold) }
+.ci-sign {
+  align-self: flex-end;
+  font: clamp(14px,1.3vw,26px)/1 Kai,serif;
+  padding: .4em .25em;
+  background: #a63b29;
+  color: #ffe5bf;
+  border: 3px double #e59565;
+  transform: rotate(-5deg);
+  text-shadow: none;
+  border-radius: 3px;
+}
+.ci-unfolded .ci-reader-copy { animation: ci-write .55s .28s both }
+.ci-unfolded .ci-sign { animation: ci-write .32s .77s both }
+@keyframes ci-write { from { opacity: 0; translate: 0 12px } to { opacity: 1; translate: 0 0 } }
+
+@media (max-aspect-ratio: 1/1) {
+  .ci-painting { inset: 0 0 28%; mask-image: linear-gradient(170deg,#000a,#0007 35%,transparent 77%) }
+  .ci-reader-book { top: 28%; right: 17%; width: min(31vw,18dvh) }
+  .ci-reader:not(.ci-unfolded) .ci-reader-book { transform: translate(calc(-33vw + 50%),calc(-50% + 22dvh)) rotate(3deg) }
+  .ci-reader-copy { inset: 0; height: 100%; display: block }
+  .studio .ci-reader-copy h2 { position: absolute; top: 14%; right: 56%; font-size: min(10.5vw,6.7dvh) }
+  .ci-by { position: absolute; top: 14%; right: 72%; font-size: min(4vw,2.5dvh) }
+  .ci-stanzas {
+    position: absolute;
+    left: 50%;
+    top: 48%;
+    min-height: 43%;
+    transform: translateX(-50%);
+    font-size: min(5.25vw, 27px, calc(87vw / var(--columns) / 1.85), calc(40dvh / var(--longest) / 1.16));
+  }
+  .ci-sign { position: absolute; top: 34%; right: 73%; font-size: 14px }
+  .ci-folio { font-size: min(18vw,10dvh) }
+  .ci-reader-bar { top: max(env(safe-area-inset-top),1.5dvh) }
+  .ci-return kbd { display: none }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  .ci-reader-bar { top: 1.5dvh }
+  .studio .ci-reader-bar button { min-height: 36px; font-size: 15px }
+  .ci-stanzas { font-size: min(2.55vw, calc(44vw / var(--columns) / 1.8), calc(61dvh / var(--longest) / 1.15)); line-height: 1.65 }
+  .ci-reader-copy { height: 68%; right: 34% }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ci-reader *, .ci-reader.ci-unfolded * { transition: none; animation: none }
+}

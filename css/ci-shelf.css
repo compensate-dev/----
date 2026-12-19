@@ -1,0 +1,407 @@
+/* 书架与读词卷共用一套装帧。封签、线脚、印记都按封面本身的宽度排。 */
+.ci-cover {
+  display: block;
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  height: 100%;
+  color: #291e19;
+  background:
+    linear-gradient(95deg, #9d66312b, transparent 26%, #56320a12),
+    url('../assets/image/portal-paper.webp') center / 430px,
+    var(--art) var(--crop) / cover, #efe1bc;
+  background-blend-mode: normal, multiply, normal, normal;
+  border-radius: 1px 3px 3px 1px;
+  box-shadow: inset 1px 1px 2px #fff8dd96, inset -2px -2px 3px #200c0859, 2px 2px 1px #c9b595, 4px 3px 1px #52412d;
+}
+.ci-cover::before, .ci-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ci-cover::before {
+  background: linear-gradient(90deg, #160b083b, #fff7d532 2%, transparent 6% 87%, #26100233 91%, #fff7d530 94%, #24160833);
+}
+.ci-cover::after {
+  left: auto;
+  right: 2%;
+  width: 7%;
+  border-block: 2cqw solid var(--cloth);
+}
+.ci-slip {
+  position: absolute;
+  left: 8%;
+  top: 6.5%;
+  width: 23%;
+  height: 61%;
+  padding: 7% 0 3%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  writing-mode: horizontal-tb;
+  background: #fff6db url('../assets/image/portal-paper.webp') center / cover;
+  background-blend-mode: multiply;
+  box-shadow: 1px 2px 3px #40210e54;
+  outline: 1px solid #794c2b66;
+  outline-offset: -1.4cqw;
+  font: 400 15cqw/1.07 Hong,Kai,serif;
+  word-break: break-all;
+}
+.ci-author {
+  margin-top: auto;
+  color: #593e28;
+  font: 400 4.7cqw/1.2 Kai,serif;
+  writing-mode: vertical-rl;
+}
+.ci-stitches {
+  position: absolute;
+  top: 5%;
+  right: 0;
+  width: 7.4%;
+  height: 90%;
+  border-left: max(1px,.65cqw) solid #ede1bf;
+  background: repeating-linear-gradient(to bottom,#f2e7cc 0 .7cqw, transparent .7cqw 24.05cqw);
+  border-bottom: max(1px,.65cqw) solid #f2e7cc;
+  filter: drop-shadow(1px 1px .4px #40261599);
+}
+.ci-mark, .ci-imprint {
+  display: grid;
+  place-items: center;
+  writing-mode: vertical-rl;
+  position: absolute;
+  padding: .24em .13em;
+  background: #a53721;
+  color: #fff3d1;
+  outline: 1px solid #fad8a2b3;
+  outline-offset: -2px;
+  font: 400 6cqw/1.12 Kai,serif;
+  letter-spacing: .06em;
+  transform: rotate(-4deg);
+  border-radius: 2px;
+  box-shadow: 0 0 0 .6px #953820;
+}
+.ci-mark { bottom: 10%; left: 14% }
+.studyhead .ci-return { display: none }
+#library .studyhead .ci-return { display: inline-block; margin-top: 12px; color: var(--cinnabar); font-size: 16px }
+#library .hallbar {
+  width: 92%;
+  height: var(--bar);
+  border: none;
+  color: #fff1d7;
+  position: absolute;
+  inset: 0 0 auto;
+}
+#library { --bar: clamp(60px,9svh,88px) }
+#library .hallbar nav a { height: auto; padding: .4em 0; border: none }
+#library .hallbar a:is(:hover,[aria-current]) { color: #ffd594 }
+#library .hallbar b { background: #b43f2b; border: 2px solid #ffd39d94 }
+#library .studyhead::before { top: 0 }
+
+/* 纸纹罩染，抽取本册的画作作远景。 */
+.ci-shelf:not([hidden]) {
+  --tone: #722e35;
+  --gold: #f6cc8d;
+  --book: clamp(255px,min(46svh,29vw),660px);
+  --turn: .72s cubic-bezier(.22,.74,.22,1);
+  display: grid;
+  grid-template-rows: minmax(85px,1fr) auto minmax(125px,.94fr) auto;
+  min-height: 100svh;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-top: var(--bar);
+  background-color: var(--tone);
+  transition: background-color .85s;
+  color: #fff0d7;
+}
+.ci-horizon, .ci-shelf::before, .ci-shelf::after {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  content: '';
+  z-index: -1;
+}
+.ci-horizon {
+  background: no-repeat center 48% / cover;
+  opacity: .17;
+  mix-blend-mode: luminosity;
+  mask-image: linear-gradient(transparent,#000 50%,transparent 90%);
+}
+.ci-shelf::before {
+  background:
+    radial-gradient(ellipse at 50% 43%, #faca9429, transparent 61%),
+    linear-gradient(#15090738,#300c0c05 53%,#15080c57);
+}
+.ci-shelf::after {
+  background: url('../assets/image/portal-paper.webp') center / 410px;
+  mix-blend-mode: multiply;
+  opacity: .6;
+}
+.ci-shelf button:focus-visible,.ci-shelf a:focus-visible { outline: 2px solid #ffd392; outline-offset: 3px }
+.ci-directory { align-self: center; justify-items: center; padding-bottom: 1svh }
+.ci-topics {
+  width: min(65%,860px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(7,1fr);
+  border: 1px solid #f4dcb139;
+}
+.ci-topics button {
+  color: #f9e6c9;
+  position: relative;
+  padding: .56em 0;
+  font: 400 clamp(15px,1.23vw,21px)/1.45 Kai,KaiTi,serif;
+  letter-spacing: .14em;
+  transition: background-color .32s, color .32s;
+}
+.ci-topics button+button { border-left: 1px solid #f4dcb139 }
+.ci-topics button:hover { color: #fff3cf; background: #ffe2bf24 }
+.ci-topics button[aria-pressed=true] { color: #3c281c; background: linear-gradient(120deg,#ffdfac,#e8b677) }
+.ci-ruler {
+  position: absolute;
+  width: min(22%,320px);
+  top: calc(var(--bar) / 2);
+  left: 50%;
+  transform: translate(-50%,-25%);
+  color: var(--gold);
+  text-align: center;
+  font: 12px/1 Georgia,serif;
+  letter-spacing: .18em;
+}
+.ci-ruler i {
+  display: block;
+  margin-top: 9px;
+  height: 5px;
+  background: repeating-linear-gradient(to right,#ffe6bd77 0 1px,transparent 1px calc((100% - 1px) / 21));
+}
+.ci-ruler i::before {
+  content: '';
+  width: 2px;
+  height: 11px;
+  background: #ffd495;
+  box-shadow: 0 0 7px #ffc065;
+  position: absolute;
+  bottom: -3px;
+  left: var(--position);
+  transition: left var(--turn);
+}
+.ci-stage {
+  position: relative;
+  padding-top: max(26px,4svh);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ci-stage::before,.ci-stage::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 8px;
+  pointer-events: none;
+  background: linear-gradient(#13080380,#42291f 42%,#b38c67 47%,#795033 68%,#2b1610);
+  box-shadow: 0 3px 10px #18080773;
+}
+.ci-stage::after {
+  bottom: 4px;
+  height: 6%;
+  background: linear-gradient(transparent, #1b0b0373);
+  box-shadow: none;
+}
+.ci-row { position: relative; height: var(--book); transition: translate .46s ease }
+.ci-row.ci-dragging { transition: none }
+.ci-stage .ci-volume {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: var(--thick);
+  height: var(--height);
+  transform: translateX(calc(var(--x) - 50%));
+  perspective: calc(var(--book) * 3.4);
+  transition: transform var(--turn), width var(--turn), height var(--turn);
+  text-align: center;
+}
+.ci-stage .ci-wrap { transition: none }
+.ci-row.ci-resizing .ci-volume,.ci-row.ci-resizing .ci-block { transition: none }
+.ci-stage .ci-volume[aria-pressed=true] {
+  width: var(--face);
+  height: 100%;
+  transform: translateX(-50%) translateY(-3%);
+}
+.ci-block {
+  display: block;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--face) * -.5)) rotateY(-90deg);
+  transition: transform var(--turn);
+  pointer-events: none;
+}
+.ci-block .ci-cover {
+  position: absolute;
+  left: 50%;
+  width: var(--face);
+  backface-visibility: hidden;
+  transform: translateX(-50%) translateZ(calc(var(--thick) * .5));
+}
+.ci-volume[aria-pressed=true] .ci-block {
+  transform: translateZ(calc(var(--thick) * -.5)) rotateZ(3deg) rotateY(-10deg);
+}
+.ci-volume[aria-pressed=true] .ci-cover {
+  box-shadow: -9px 14px 18px #1607047a, inset 1px 0 2px #fffce1, inset -3px 0 3px #23110859;
+}
+.ci-volume[aria-pressed=true] .ci-cover::after { box-shadow: 3px 1px 0 #dcc699,5px 2px 1px #6a503e }
+.ci-bookmark {
+  position: absolute;
+  left: -14%;
+  bottom: 13%;
+  color: #4c2712;
+  background: linear-gradient(90deg,#f9d493,#ebad5f 83%, #9c6230);
+  writing-mode: vertical-rl;
+  font: 400 8cqw/1 Kai,serif;
+  padding: .85em .35em;
+  opacity: 0;
+  letter-spacing: .18em;
+  box-shadow: -2px 3px 4px #1e0f0954;
+  cursor: pointer;
+}
+.ci-volume[aria-pressed=true] .ci-bookmark { opacity: 1; pointer-events: auto; transition: opacity .28s .38s }
+.ci-spine {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--thick);
+  height: 100%;
+  transform: translateX(-50%) rotateY(90deg) translateZ(calc(var(--face) * .5));
+  backface-visibility: hidden;
+  container-type: inline-size;
+  background: var(--cloth) url('../assets/image/portal-paper.webp') center / 420px;
+  background-blend-mode: multiply;
+  border-radius: 7% 7% 3% 3% / 1.5% 1.5% .5% .5%;
+  box-shadow: 0 1px 7px #190b08a3, inset 0 2px 2px #f9db9a80, inset 0 -3px 3px #190c0a8a;
+}
+.ci-spine::before,.ci-spine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.ci-spine::before {
+  background: linear-gradient(transparent 8%,#e4ba72 8% 8.4%,transparent 8.4% 9%,#ce9d5e 9% 9.3%,
+    transparent 9.3% 76%,#c39552 76% 76.4%,transparent 76.4% 94%,#e9bb6c 94% 94.5%,transparent 94.5%);
+}
+.ci-spine::after {
+  background: linear-gradient(90deg,#0f0506a1,#0001 9%,#ffebc429 18%,transparent 38%,#1707060a 74%,#12060296 100%);
+}
+.ci-spine-name {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffeab2;
+  writing-mode: vertical-rl;
+  font: 400 59cqw/1.08 Hong,Kai,serif;
+  letter-spacing: .12em;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #3a1d0a;
+}
+.ci-imprint { bottom: 8%; left: 50%; transform: translateX(-50%); font-size: 32cqw; padding: .4em .22em }
+.ci-spine[data-binding=paper] { background-color: #eee0b8; background-image: url('../assets/image/portal-paper.webp'), var(--art); background-size: 380px, cover; background-position: center, var(--crop) }
+.ci-spine[data-binding=silk] { background-image: var(--art); background-position: var(--crop); background-size: cover; background-blend-mode: normal }
+.ci-spine:is([data-binding=paper],[data-binding=silk]) .ci-spine-name {
+  top: 25%;
+  background: #fff6df;
+  padding: .45em .13em;
+  color: #271d12;
+  text-shadow: none;
+  font-size: 56cqw;
+  outline: 1px solid #b59a72;
+  outline-offset: -2px;
+  box-shadow: 0 1px 4px #39201366;
+}
+.ci-spine[data-binding=silk]::before { background: linear-gradient(#1f0c0638,#fce8ba11 12%,transparent 60%,#190e0780) }
+.ci-spine[data-binding=paper] .ci-imprint { display: none }
+.ci-spine[data-binding=ink] { background-color: #18282b }
+.ci-spine[data-binding=ink] .ci-spine-name { color: #f4e5bb; top: 9%; font-family: Kai,serif; font-size: 48cqw }
+.ci-spine[data-binding=ink]::before { background: linear-gradient(transparent 72%,#b59b68 72% 72.3%,transparent 72.3%) }
+@media (hover:hover) {
+  .ci-volume[aria-pressed=false]:hover .ci-block { transform: translateY(-5%) translateZ(calc(var(--face) * -.5)) rotateY(-90deg) }
+  .ci-volume[aria-pressed=true]:hover .ci-block { transform: translateY(-2%) rotateZ(0) rotateY(-4deg) }
+}
+.ci-caption {
+  align-self: center;
+  margin: 0 4%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  text-align: center;
+  line-height: 1.4;
+}
+.ci-caption h2 { font-size: clamp(42px,min(4vw,6svh),78px); color: #fff0d9; text-shadow: 0 3px 7px #26100b66 }
+.ci-roman { font: 11px/1.6 Georgia,serif; letter-spacing: .28em; color: var(--gold) }
+.ci-caption p { margin: .25em 0 0; font-size: clamp(16px,1.3vw,23px); letter-spacing: .12em }
+.ci-caption button {
+  width: clamp(46px,4.5vw,70px);
+  aspect-ratio: 1.13;
+  display: grid;
+  place-items: center;
+  border: 1px solid #f3dbad57;
+  color: var(--gold);
+  transition: background-color .25s;
+}
+.ci-caption svg,.ci-foot svg { fill: none; stroke: currentColor; stroke-width: 1.4; width: 56% }
+.ci-back svg { transform: rotate(180deg) }
+.ci-caption button:hover { color: #ffdb9f; background: #fff4d81c }
+.ci-foot {
+  margin: 0 4%;
+  padding: 6px 0 max(2svh,env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #f3dbbde0;
+  font-size: 14px;
+  letter-spacing: .1em;
+}
+.ci-foot a { display: inline-flex; align-items: center; min-height: 42px; gap: 10px; font-size: 16px }
+.ci-foot a:hover { color: #ffdb9f }
+.ci-foot svg { width: 13px }
+.ci-touch { display: none }
+@media (pointer:coarse),(max-width:760px) {
+  .ci-keys { display: none }
+  .ci-touch { display: inline }
+}
+@media (max-width:960px) {
+  .ci-ruler { position: relative; inset: auto; transform: none; width: 180px; margin: 0 auto 2.5svh }
+  .ci-topics { width: 90% }
+  .ci-shelf:not([hidden]) { --book: min(42svh,44vw); grid-template-rows: minmax(115px,1fr) auto minmax(132px,1fr) auto }
+  .ci-directory { width: 100% }
+}
+@media (max-width:620px) {
+  .ci-shelf:not([hidden]) { --book: min(40svh,79vw); grid-template-rows: minmax(116px,1fr) auto minmax(150px,1.1fr) auto }
+  .ci-topics { width: 94% }
+  .ci-topics button { letter-spacing: .02em; font-size: clamp(13px,3.8vw,17px); min-height: 40px }
+  .ci-caption { grid-template-columns: 42px 1fr 42px; margin: 0 4% }
+  .ci-caption button { width: 42px; height: 44px }
+  .ci-caption h2 { font-size: clamp(37px,10vw,50px) }
+  .ci-caption p { font-size: clamp(14px,4vw,18px); letter-spacing: .05em; text-wrap: balance }
+  .ci-roman { font-size: 10px; letter-spacing: .16em }
+  .ci-foot { font-size: 12px; letter-spacing: .04em }
+  .ci-foot a { font-size: 15px }
+}
+@media (min-width:961px) and (min-aspect-ratio: 2/1) {
+  .ci-shelf:not([hidden]) { --book: 28vw }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  #library { --bar: 44px }
+  .ci-shelf:not([hidden]) { --book: 27vw; grid-template-rows: 52px auto 110px auto }
+  .ci-ruler { display: none }
+  .ci-topics { width: 75% }
+  .ci-topics button { padding: 5px 0; font-size: 14px }
+  .ci-stage { padding-top: 13px }
+  .ci-caption h2 { font-size: 34px }
+  .ci-foot { padding: 0 0 4px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ci-shelf, .ci-shelf * { transition: none !important }
+}

@@ -1,9 +1,39 @@
 <!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>词学书斋｜一梦江愁</title>
-<link rel="stylesheet" href="../css/halls.css"><script defer src="../js/studio.js"></script><script defer src="../js/mode.js"></script></head>
+<meta name="theme-color" content="#682b30">
+<link rel="stylesheet" href="../css/halls.css">
+<link rel="stylesheet" href="../css/ci-shelf.css">
+<link rel="stylesheet" href="../css/ci-reader.css">
+<script defer src="../js/ci-reader.js"></script>
+<script defer src="../js/ci-shelf.js"></script>
+<script defer src="../js/studio.js"></script><script defer src="../js/mode.js"></script></head>
 <body class="studio">
 <header class="hallbar"><a href="../index.html"><b>煜</b> 一梦江愁</a><nav aria-label="主导航"><a href="story.html">生平叙事</a><a href="wenwu.html">文创雅集</a><a aria-current="page" href="learn.html">词学书斋</a></nav></header>
-<main><section class="studyhead"><small>南唐　·　李煜</small><h1>词学书斋</h1><p>一笔临春水，一阕寄平生。</p></section>
+<main>
+<section class="ci-shelf" aria-label="李煜词集" hidden>
+  <div class="ci-horizon" aria-hidden="true"></div>
+  <div class="ci-directory">
+    <div class="ci-ruler" aria-hidden="true"><span></span><i></i></div>
+    <nav aria-label="按意象选词" class="ci-topics"></nav>
+  </div>
+  <div class="ci-stage" role="group" aria-label="李煜词集书架，左右方向键选词，回车展卷">
+    <div class="ci-row"></div>
+  </div>
+  <div class="ci-caption">
+    <button class="ci-back" type="button" aria-label="上一阕"><svg viewBox="0 0 48 18" aria-hidden="true"><path d="M2 9h43L34 2m11 7-11 7"/></svg></button>
+    <div aria-live="polite" aria-atomic="true">
+      <h2></h2>
+      <span class="ci-roman" aria-hidden="true"></span>
+      <p></p>
+    </div>
+    <button class="ci-forward" type="button" aria-label="下一阕"><svg viewBox="0 0 48 18" aria-hidden="true"><path d="M2 9h43L34 2m11 7-11 7"/></svg></button>
+  </div>
+  <div class="ci-foot">
+    <span><span class="ci-keys">←　→　选词　　↵　展卷</span><span class="ci-touch">左右滑动选词，轻触展卷</span></span>
+    <a href="#practice">入斋习词 <svg viewBox="0 0 14 22" aria-hidden="true"><path d="M7 1v18l-5-6m5 6 5-6"/></svg></a>
+  </div>
+</section>
+<section class="studyhead" id="practice"><small>南唐　·　李煜</small><h1>词学书斋</h1><p>一笔临春水，一阕寄平生。</p><a class="ci-return" href="#library">返回书架 ↑</a></section>
 <div class="workshop"><nav id="lessons" aria-label="选择练习">
 <button data-kind="brush" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 15 19 2q4-2 2 2L11 17ZM8 15q-5-1-5 5l-2 2q10 0 10-5"/></svg>书法评鉴</button>
 <button data-kind="write" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 21V5Q3 2 6 2h13q3 0 2 4H7M18 6v12q0 4-4 4H4q-3-1-1-4h12q-1 3 1 3M8 9v6m4-6v4"/></svg>填词写作</button>
