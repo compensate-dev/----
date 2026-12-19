@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 const span = 4.6;
 const end = -span / 2;
-const chestnut = 0x794032, walnut = 0x512b21, vermilion = 0x963e29;
+const chestnut = 0x794032, walnut = 0x512b21;
 const bronze = 0xc18b51, celadon = 0x427670, brass = 0xf4ca89;
 
 // 可平铺的纹理只在创建开间模板时计算一次，颜色、凹凸和粗糙度共用采样源。
@@ -71,24 +71,100 @@ export function railingMaterial() {
   });
 }
 
-function silkMap() {
-  return surface(256, (u, v, noise, speck) => {
-    const edge = Math.pow(Math.abs(2 * u - 1), 5);
-    const glow = Math.exp(-((v - 0.48) ** 2 * 10 + (u - 0.5) ** 2 * 1.5));
-    const fibre = 13 * speck + 13 * noise(u, v, 32, 16) + 5 * Math.cos(v * 164 * Math.PI)
-      + 3 * Math.cos(u * 112 * Math.PI);
-    return [Math.min(255, 246 + 30 * glow - 48 * edge + fibre),
-      109 + 139 * glow - 27 * edge + fibre, 36 + 137 * glow - 9 * edge + fibre];
-  });
+// 青绿地沥粉勾金，卷草两侧相向，横枋中间收成一朵团花。
+// 下边留出素色供斗栱、灯穗采样，彩绘与旧漆共用一次绘制。
+function beamPainting() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2048;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#e9e5dd';
+  ctx.fillRect(0, 0, 2048, 128);
+  const glaze = ctx.createLinearGradient(0, 0, 0, 98);
+  glaze.addColorStop(0, '#1f3636');
+  glaze.addColorStop(.47, '#3d726a');
+  glaze.addColorStop(1, '#294948');
+  ctx.fillStyle = glaze;
+  ctx.fillRect(0, 0, 2048, 100);
+  ctx.translate(1024, 50);
+  ctx.lineCap = 'round';
+  function blossom(x, r) {
+    ctx.save();
+    ctx.translate(x, 0);
+    ctx.scale(r, r);
+    ctx.fillStyle = '#a55336';
+    ctx.strokeStyle = '#e0b373';
+    ctx.lineWidth = .073;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      ctx.moveTo(.25, -.08);
+      ctx.bezierCurveTo(.36, -.55, .8, -.3, 1, 0);
+      ctx.bezierCurveTo(.8, .3, .36, .55, .25, .08);
+      ctx.rotate(Math.PI / 4);
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e1b473';
+    ctx.beginPath(); ctx.arc(0, 0, .24, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  for (const sign of [-1, 1]) {
+    ctx.save();
+    ctx.scale(sign, 1);
+    ctx.strokeStyle = '#b18a5c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (const y of [-39, 39]) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(97, y);
+      ctx.lineTo(125, y * .49);
+      ctx.lineTo(155, y);
+      ctx.lineTo(1010, y);
+    }
+    ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.translate(66 + i * 150, 0);
+      ctx.scale(1, i % 2 ? -1 : 1);
+      ctx.strokeStyle = '#d8ac6c';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(53, -42, 103, 40, 150, 0);
+      ctx.moveTo(69, 0);
+      ctx.bezierCurveTo(91, -44, 139, -19, 109, -9);
+      ctx.stroke();
+      ctx.fillStyle = '#7aa496';
+      ctx.beginPath();
+      ctx.moveTo(31, -5);
+      ctx.quadraticCurveTo(49, 27, 88, 23);
+      ctx.quadraticCurveTo(73, 7, 31, -5);
+      ctx.fill();
+      ctx.restore();
+    }
+    blossom(969, 26);
+    ctx.restore();
+  }
+  blossom(0, 37);
+  // 在颜料层做细小斑驳，擦蚀只露底漆，避免纹样边缘发光。
+  ctx.resetTransform();
+  ctx.fillStyle = '#59362773';
+  for (let i = 0; i < 4800; i++) {
+    ctx.fillRect(i * 127.31 % 2048, i * 31.17 % 99, 1 + i % 7, 1 + i % 2);
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
 }
 
 // 一间一组，端柱只做一排；相邻间共用同一处梁架。整组可直接 clone()。
 export function buildBay() {
   const group = new THREE.Group();
   group.name = '画廊 · 梁架';
-  const timber = [], shafts = [], paint = [], metal = [], silk = [];
+  const timber = [], shafts = [], bases = [], paint = [], metal = [], silk = [];
   const color = new THREE.Color();
-  function add(batch, geometry, tint, x, y, z) {
+  function add(batch, geometry, tint, x, y, z, painted = false) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry;
     const {position, uv} = g.attributes;
     const rgb = new Float32Array(position.count * 3);
@@ -98,12 +174,12 @@ export function buildBay() {
       const px = Math.abs(position.getX(i) + x), py = position.getY(i) + y;
       const dz = Math.abs(Math.abs(position.getZ(i) + z) + end);
       if (batch === silk) {
-        uv.setXY(i, uv.getX(i) * 8, 0.5 + (py - 2.69) / 0.33);
         color.toArray(rgb, i * 3);
         continue;
       }
       // 圆周恰好跨两个镜像区间，整根柱子纵向只取一幅木纹。
-      if (batch === shafts) uv.setXY(i, uv.getX(i) * 2 + (x > 0 ? .23 : .69), .02 + .96 * uv.getY(i));
+      if (batch === paint) uv.setY(i, painted ? (33 + uv.getY(i)*90)/128 : .095);
+      else if (batch === shafts) uv.setXY(i, uv.getX(i) * 2 + (x > 0 ? .23 : .69), .02 + .96 * uv.getY(i));
       else uv.setXY(i, uv.getX(i) + offset, uv.getY(i) + offset * 0.33);
       // 柱根、梁下、斗栱深处的遮蔽，以及宫灯向相邻木作反射的微暖色。
       const contact = 0.48 * Math.exp(-py * 6) + 0.27 * Math.exp(-Math.abs(py - 3.78) * 10)
@@ -180,14 +256,17 @@ export function buildBay() {
   function column(side) {
     const x = side * 2.32;
     // 用一条石工剖面转出压边、阴线与覆盆，避免各层柱础间的穿插。
-    block(paint, 0x736e60, x, 0.045, end, 0.49, 0.09, 0.49);
+    block(bases, 0x928e84, x, 0.045, end, 0.49, 0.09, 0.49);
     const base = new THREE.LatheGeometry([
       [.239,.087], [.24,.099], [.237,.108], [.217,.113], [.212,.12],
       [.225,.128], [.223,.14], [.215,.153], [.193,.169], [.17,.18],
       [.165,.19], [.172,.196], [.183,.198], [.185,.208], [.181,.221],
       [.173,.23], [.159,.23]
     ].map(([r,h]) => new THREE.Vector2(r,h)), 28);
-    add(paint, base, 0xaaa394, x, 0, end);
+    // 石础的覆盆按弧长展开，细小凹槽沿真实高度取样。
+    const {position,uv}=base.attributes;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2,position.getY(i)*1.85);
+    add(bases, base, 0xaaa394, x, 0, end);
     round(shafts, 0xffffff, x, 1.715, end, 0.144, 0.166, 2.98, 64);
     for (const [y, radius] of [[0.295, 0.17], [2.862, 0.151], [3.07, 0.153]]) {
       round(timber, walnut, x, y, end, radius, radius, 0.09, 24);
@@ -210,6 +289,8 @@ export function buildBay() {
     }
     const rail = side * 2.33;
     block(timber, walnut, rail, 3.48, 0, 0.31, 0.36, span);
+    const band = new THREE.PlaneGeometry(3.91, .174, 12, 1).rotateY(-side * Math.PI / 2);
+    add(paint, band, 0xcfc4ac, side * 2.172, 3.48, 0, true);
     block(timber, chestnut, rail, 3.13, 0, 0.15, 0.094, span);
     block(metal, bronze, rail, 3.16, 0, 0.16, 0.015, span);
     for (let i = -5; i <= 5; i++) {
@@ -234,9 +315,25 @@ export function buildBay() {
     ring(timber, walnut, 0.242, 0.046, 0.172, 0.071);
     ring(metal, brass, 0.205, 0.189, 0.189, 0.015);
     ring(timber, walnut, 0.18, 0.176, 0.151, 0.038);
-    ring(silk, 0xffffff, 0.139, 0.149, 0.179, 0.047);
-    ring(silk, 0xffffff, 0, 0.179, 0.179, 0.233);
-    ring(silk, 0xffffff, -0.139, 0.179, 0.149, 0.047);
+    // 八片绢面绷在木骨之间，灯腹微鼓，肩部折回上下灯口，转角各有自己的法线。
+    const levels = [.162, .116, .086, .043, 0, -.043, -.086, -.116, -.162];
+    for (let j = 0; j < 8; j++) {
+      const panel = new THREE.PlaneGeometry(1, 1, 4, levels.length - 1);
+      const {position, uv} = panel.attributes;
+      const a = j * Math.PI / 4, b = a + Math.PI / 4;
+      for (let i = 0; i < position.count; i++) {
+        const u = uv.getX(i), dy = levels[Math.floor(i / 5)];
+        const r = Math.abs(dy) > .12 ? .149 : .179;
+        const bow = .004 * Math.sin(Math.PI * u) * (1 - (dy / .162) ** 2);
+        position.setXYZ(i,
+          r * ((1 - u) * Math.sin(a) + u * Math.sin(b)) + bow * Math.sin((a + b) / 2),
+          dy,
+          r * ((1 - u) * Math.cos(a) + u * Math.cos(b)) + bow * Math.cos((a + b) / 2));
+        uv.setY(i, .5 + dy / .324);
+      }
+      panel.computeVertexNormals();
+      add(silk, panel, 0xffffff, x, y, z);
+    }
     for (const sign of [-1, 1]) {
       ring(metal, bronze, 0.116 * sign, 0.184, 0.184, 0.01);
       ring(metal, bronze, 0.086 * sign, 0.181, 0.181, 0.005);
@@ -245,7 +342,12 @@ export function buildBay() {
     for (let j = 0; j < 8; j++) {
       const angle = j * Math.PI / 4;
       const dx = Math.sin(angle), dz = Math.cos(angle);
-      block(timber, walnut, x + dx * 0.178, y, z + dz * 0.178, 0.014, 0.245, 0.014);
+      const rib = new THREE.BoxGeometry(.012, .235, .014).rotateY(angle);
+      add(timber, rib, walnut, x + dx * .178, y, z + dz * .178);
+      for (const s of [-1, 1]) {
+        const bevel = new THREE.BoxGeometry(.011, .055, .013).rotateX(-s * .578).rotateY(angle);
+        add(timber, bevel, chestnut, x + dx * .164, y + s * .139, z + dz * .164);
+      }
       for (const dy of [-0.107, 0.107]) {
         round(metal, brass, x + dx * 0.18, y + dy, z + dz * 0.18, 0.012, 0.012, 0.024, 6);
       }
@@ -288,16 +390,11 @@ export function buildBay() {
   block(timber, walnut, 0, 3.494, end, 4.84, 0.414, 0.34);
   block(timber, chestnut, 0, 3.257, end, 4.61, 0.084, 0.371);
   for (const face of [-1, 1]) {
-    block(paint, 0x265854, 0, 3.48, end + face * 0.171, 3.92, 0.175, 0.018);
+    const fascia = new THREE.PlaneGeometry(3.92, .175, 16, 1);
+    if (face < 0) fascia.rotateY(Math.PI);
+    add(paint, fascia, 0xffffff, 0, 3.48, end + face * .18, true);
     for (const dy of [-0.101, 0.101]) {
       block(metal, bronze, 0, 3.48 + dy, end + face * 0.177, 3.94, 0.015, 0.016);
-    }
-    for (let i = -6; i <= 6; i++) {
-      const x = i * 0.285;
-      for (const sign of [-1, 1]) {
-        block(metal, bronze, x + sign * 0.066, 3.48, end + face * 0.182, 0.092, 0.092, 0.01, Math.PI / 4);
-      }
-      block(paint, vermilion, x, 3.48, end + face * 0.191, 0.055, 0.055, 0.01, Math.PI / 4);
     }
   }
   for (const side of [-1, 1]) {
@@ -317,14 +414,13 @@ export function buildBay() {
     const tarnish = .5 + .6 * noise(u, v, 8, 8) + .3 * noise(u, v, 32, 32) + .1 * speck;
     return [202 + 36 * speck, 82 + 143 * tarnish, 249 - 116 * tarnish];
   });
-  const silkTexture = silkMap();
-  silkTexture.colorSpace = THREE.SRGBColorSpace;
   merge('栗色木构', timber, railingMaterial());
+  merge('青石柱础', bases, new THREE.MeshStandardMaterial({vertexColors:true,roughness:.87}));
   merge('木纹圆柱', shafts, new THREE.MeshStandardMaterial({
     color:0x713929, vertexColors:true, roughness:.74, metalness:0, bumpScale:.0014
   }));
   merge('石础与彩画', paint, new THREE.MeshStandardMaterial({
-    vertexColors:true, map:patina, bumpMap:patina, bumpScale:0.002, roughness:0.8
+    vertexColors:true, map:beamPainting(), bumpMap:patina, bumpScale:.0005, roughness:.82
   }));
   merge('鎏金镶边', metal, new THREE.MeshStandardMaterial({
     vertexColors:true, map:patina, metalness:.85, metalnessMap:wear,
@@ -337,7 +433,7 @@ export function buildBay() {
   timber.length = paint.length = metal.length = 0;
   lantern();
   merge('灯骨', timber, group.getObjectByName('栗色木构').material, lamp);
-  merge('八角灯纱', silk, new THREE.MeshBasicMaterial({map:silkTexture, toneMapped:false}), lamp);
+  merge('八角灯纱', silk, new THREE.MeshBasicMaterial({color:0xffdb96}), lamp);
   for (const [parts, name] of [[paint, '石础与彩画'], [metal, '鎏金镶边']]) {
     const mesh = merge('灯饰', parts, group.getObjectByName(name).material, lamp);
     // 根部不移，穗尖受风更深。第三组相对位移使侧穗和散丝略有相位差。

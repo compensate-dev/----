@@ -13,9 +13,9 @@ const eye=1.58;
 const mod=(n,count)=>(n%count+count)%count;
 
 function Room({api,works,callbacks}) {
-  const textures=useTexture(works.map(w=>w.src));
+  const textures=useTexture([...works.map(w=>w.preview || w.src),'../assets/image/maple-pair.webp']);
   const {camera,invalidate,gl,size,scene}=useThree();
-  const room=useMemo(()=>interior(works,textures,gl),[textures,works,gl]);
+  const room=useMemo(()=>interior(works,textures,gl,textures[works.length]),[textures,works,gl]);
   const {bays,world,radius,step,mirror}=room;
   const body=api.body;
   const air=useMemo(()=>({time:0,shadow:0,mirror:0,timer:0}),[]);
@@ -23,6 +23,8 @@ function Room({api,works,callbacks}) {
   const pointer=useMemo(()=>new Vector2(),[]);
   const compact=size.width/size.height<1.05;
   const start=compact?3.85:3.77;
+  const forward=compact?.32:-Math.min(.48,step*.78);
+  const limitLook=value=>body.garden?clamp(value,-.88,.88):clamp(value,-1.72-forward,1.68-forward);
   const canvas=gl.domElement;
   useLayoutEffect(()=>{
     camera.layers.enable(1);
@@ -71,7 +73,7 @@ function Room({api,works,callbacks}) {
     function move(e){
       if(blocked() || body.focus!==null)return;
       if(!gesture){
-        if(e.pointerType==='mouse')canvas.style.cursor=pick(e.clientX,e.clientY)?'zoom-in':'grab';
+        if(e.pointerType==='mouse')canvas.style.cursor=!body.garden && pick(e.clientX,e.clientY)?'zoom-in':'grab';
         return;
       }
       if(e.pointerId!==gesture.id)return;
@@ -82,7 +84,7 @@ function Room({api,works,callbacks}) {
       }
       canvas.style.cursor='grabbing';
       if(gesture.axis==='walk')body.goal=gesture.origin-dy/Math.max(170,size.height*.41);
-      else body.lookGoal=clamp(gesture.look+dx/size.width*2.9,-1.46,1.46);
+      else body.lookGoal=limitLook(gesture.look+dx/size.width*(body.garden?1.35:2.9));
       wake();
     }
     function up(e){
@@ -91,7 +93,7 @@ function Room({api,works,callbacks}) {
       gesture=null;
       canvas.style.cursor='grab';
       if(tap && !blocked()){
-        const bay=pick(e.clientX,e.clientY);
+        const bay=!body.garden && pick(e.clientX,e.clientY);
         if(bay)api.open(bay.number);
         else{body.lookGoal=0;wake();}
       }
@@ -109,11 +111,15 @@ function Room({api,works,callbacks}) {
     function key(e){
       if(blocked() || e.altKey || e.metaKey || e.ctrlKey || e.target.closest('input,textarea,select'))return;
       if(e.code==='Escape'){
+        if(body.garden){api.viewGarden(false);return;}
         body.focus=null;body.lookGoal=0;body.goal=body.position;wake();return;
       }
       if(body.focus!==null)return;
       if(e.code==='Enter' && (e.target===canvas || e.target===document.body || e.target===api.host.parentNode)){
-        e.preventDefault();api.open();return;
+        e.preventDefault();
+        if(body.garden)api.viewGarden(false);
+        else api.open();
+        return;
       }
       if(!['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return;
       e.preventDefault();
@@ -123,7 +129,7 @@ function Room({api,works,callbacks}) {
       if(['KeyW','KeyS','ArrowUp','ArrowDown'].includes(e.code)){
         body.goal+=['KeyW','ArrowUp'].includes(e.code) ? .13 : -.13;
         body.lookGoal=0;
-      }else body.lookGoal=clamp(body.lookGoal+(e.code==='KeyA' ? .18 : -.18),-1.46,1.46);
+      }else body.lookGoal=limitLook(body.lookGoal+(e.code==='KeyA' ? .18 : -.18));
       wake();
     }
     const release=e=>keys.delete(e.code);
@@ -149,7 +155,7 @@ function Room({api,works,callbacks}) {
     const velocity=held('KeyW','ArrowUp')-held('KeyS','ArrowDown');
     const yaw=Number(keys.has('KeyA'))-Number(keys.has('KeyD'));
     body.goal+=velocity*dt*.54;
-    body.lookGoal=clamp(body.lookGoal+yaw*dt*1.26,-1.46,1.46);
+    body.lookGoal=limitLook(body.lookGoal+yaw*dt*1.26);
     const ease=rate=>reduced.matches?1:1-Math.exp(-dt*rate);
     const follow=(from,to,rate)=>Math.abs(to-from)<.0004?to:lerp(from,to,ease(rate));
     const focus=body.focus;
@@ -158,6 +164,11 @@ function Room({api,works,callbacks}) {
     body.position=follow(last,body.goal,aim?6.3:8);
     body.look=follow(body.look,body.lookGoal,8);
     body.close=follow(body.close,aim?1:0,6.7);
+    // 转身、移步、靠栏共用一个可逆进度；过渡途中折返也保持位置连续。
+    const viewGoal=body.garden?1:0;
+    body.turn=reduced.matches?viewGoal:clamp(body.turn+Math.sign(viewGoal-body.turn)*dt/.98,0,1);
+    const turn=MathUtils.smootherstep(body.turn,0,1);
+    const approach=MathUtils.smootherstep(body.turn,.2,1);
     const i=Math.round(body.position);
     const active=mod(i,works.length);
     if(active!==body.current){
@@ -169,14 +180,14 @@ function Room({api,works,callbacks}) {
     const phase=body.position*step*radius*Math.PI/.78;
     const foot=gait*(1-pitch);
     // 位置沿连续圆弧变化；朝向始终相对当前位置的切线，过零点不用重置相机。
-    const arc=body.position*step-start*(1-pitch)/radius;
-    const r=radius+lerp(.1,compact?-.42:.29,pitch)+.021*Math.sin(phase)*foot;
-    camera.position.set(-r*Math.cos(arc),eye+.014*Math.sin(phase*2)*foot+.13*pitch,-r*Math.sin(arc));
-    const forward=compact?.32:-Math.min(.48,step*.78);
-    camera.rotation.set(lerp(.015,0,pitch),-arc+lerp(forward+body.look,Math.PI/2,pitch),0,'YXZ');
-    const fov=lerp(compact?76:65,compact?73:64,pitch);
+    const arc=body.position*step-lerp(start/radius,step,approach)*(1-pitch);
+    const r=radius+lerp(.1,compact?-.42:.29,pitch)-1.02*approach+.021*Math.sin(phase)*foot;
+    camera.position.set(-r*Math.cos(arc),eye+.014*Math.sin(phase*2)*foot+.13*pitch+.11*approach,-r*Math.sin(arc));
+    const direction=lerp(forward,-Math.PI/2,turn)+body.look;
+    camera.rotation.set(lerp(.015+.066*turn,0,pitch),-arc+lerp(direction,Math.PI/2,pitch),0,'YXZ');
+    const fov=lerp(lerp(compact?76:65,compact?70:50,approach),compact?73:64,pitch);
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
-    const moving=velocity || yaw || body.position!==body.goal || body.look!==body.lookGoal ||
+    const moving=velocity || yaw || body.turn!==viewGoal || body.position!==body.goal || body.look!==body.lookGoal ||
       body.close!==(aim?1:0) || foot>0;
     const windy=!reduced.matches;
     if(windy){
@@ -203,9 +214,9 @@ function Room({api,works,callbacks}) {
     else if(windy)air.timer=setTimeout(api.wake,compact?36:25);
   });
   return <>
-    <color attach="background" args={['#f8b570']}/>
-    <fogExp2 attach="fog" args={['#e2a574',.026]}/>
-    <hemisphereLight args={['#cadbff','#e4ad89',.86]}/>
+    <color attach="background" args={['#ed986b']}/>
+    <fogExp2 attach="fog" args={['#d58f70',.019]}/>
+    <hemisphereLight args={['#cadbff','#e4a382',.86]}/>
     <primitive object={world}/>
   </>;
 }
@@ -218,10 +229,19 @@ class Boundary extends React.Component {
 }
 
 export function mount(host,works,callbacks,initial) {
-  const body={goal:initial,position:initial,focus:null,close:0,look:0,lookGoal:0,current:initial,keys:new Set()};
+  const body={goal:initial,position:initial,focus:null,close:0,look:0,lookGoal:0,current:initial,keys:new Set(),garden:false,turn:0};
   const root=createRoot(host);
   const api={
     host,body,active:true,wake(){},clear(){},
+    viewGarden(next){
+      if(body.focus!==null || body.reading)return;
+      api.clear();
+      body.garden=next;
+      body.lookGoal=0;
+      body.goal=Math.round(body.goal);
+      callbacks.garden(next);
+      api.wake();
+    },
     advance(direction){
       if(body.focus!==null)return;
       body.goal=Math.round(body.goal)+direction;
@@ -229,6 +249,7 @@ export function mount(host,works,callbacks,initial) {
       api.wake();
     },
     open(index=Math.round(body.position)){
+      if(body.garden)return;
       if(new URLSearchParams(location.search).has('architecture'))return;
       if(body.focus!==null)return;
       const nearest=index+Math.round((body.position-index)/works.length)*works.length;
@@ -244,7 +265,11 @@ export function mount(host,works,callbacks,initial) {
       body.current=index;
       api.wake();
     },
-    pause(){api.clear();api.active=false;},
+    pause(){
+      api.clear();api.active=false;
+      body.garden=false;body.turn=0;
+      callbacks.garden(false);
+    },
     resume(index){api.active=true;api.select(index);},
     dispose(){api.pause();root.unmount();}
   };

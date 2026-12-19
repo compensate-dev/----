@@ -253,7 +253,7 @@ html:has(.ink-detail[open]) { overflow:hidden }
 .studyhead h1 { font-size:clamp(42px,5.2vw,72px) }
 #library .studyhead a { color:#903323 }
 .studio .ink-example { width:100%; display:flex; align-items:center; margin-top:16px; gap:12px; background:#efe6d37d; padding:10px; font-size:16px; text-align:left }
-.ink-example img { width:50px; height:55px; object-fit:contain; mix-blend-mode:multiply }
+.ink-example img { width:50px; height:55px; object-fit:contain }
 .ink-example i { margin-left:auto; text-align:right; font:15px Kai,serif; color:#913721; white-space:nowrap }
 @media (min-width:761px) and (max-width:990px) {
   .study-scrolls { width:89vw; gap:3.8vw }

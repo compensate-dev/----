@@ -8,7 +8,7 @@
   const heading = q('.studyhead');
   const home = q('.study-lobby');
   const nav = q('.hallbar [aria-current]');
-  const works = [
+  const studies = [
     ['flight-05','春花秋月','虞美人','行气与疏密',
       '几行小字纵向排布，行与行之间留着整齐的白。细看「春花秋月」，四字笔画多少不同，落在一行里却有相近的分量。',
       '先用淡铅笔标出每行的中轴。连写「春花秋月」，让「月」稍窄一些，再退开看四个字的重心。'],
@@ -42,27 +42,57 @@
   ].map(([image,title,tune,focus,comment,tip]) => ({
     src:`../assets/image/calligraphy-${image}.png`,title,tune,focus,comment,tip
   }));
-  works.push(...window.inkCollection.filter(work=>
+  const collection=window.inkCollection.filter(work=>
     ['src','title','tune','focus','comment','tip'].every(key=>work[key]?.trim())
-  ));
+  );
+  const works=[...collection,...studies];
+  // 题签沿用书帖原词牌，按摘句从书架正文定位同词牌下的具体一阕。
+  const shelfTunes={浪淘沙:'浪淘沙令',忆江南:'望江南'};
+  for(const work of works){
+    const tune=shelfTunes[work.tune] || work.tune;
+    const poem=window.ciBooks.find(book=>book.tune===tune && book.text.includes(work.title));
+    work.poemTitle=`《${work.tune}·${poem?.name || work.title}》`;
+  }
+  const versions=q('.ink-versions');
+  const byline=work=>[work.style,work.edition].filter(Boolean).join(' · ');
+  function showVersions(work) {
+    const peers=collection.filter(item=>item.tune===work.tune && item.title===work.title);
+    versions.hidden=!work.style || peers.length<2;
+    if(versions.hidden)return;
+    const group=`${work.tune}·${work.title}`;
+    if(versions.dataset.group!==group){
+      versions.dataset.group=group;
+      versions.replaceChildren(...peers.map(item=>{
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=item.edition==='细笔'?'细笔行草':item.edition || item.style;
+        button.setAttribute('aria-label',byline(item));
+        button.onclick=()=>inspect(works.indexOf(item));
+        return button;
+      }));
+    }
+    peers.forEach((item,i)=>versions.children[i].setAttribute('aria-pressed',String(item===work)));
+  }
   const wrap = i => (i % works.length + works.length) % works.length;
   const number = n => String(n).padStart(2,'0');
   let current=0, sample=0, lastView;
   const gallery=window.createInkGallery(hall,works,inspect);
   function showSample() {
     const work=works[sample];
-    q('#brush').dataset.focus=work.focus;
-    q('.ink-example img').src=work.src;
-    q('.ink-example span').textContent=`《${work.tune}》${work.title}　·　${work.focus}`;
+    const subject=[`《${work.tune}》${work.title}`,byline(work),work.focus].filter(Boolean).join(' · ');
+    q('#brush').dataset.focus=subject;
+    q('.ink-example img').src=work.preview || work.src;
+    q('.ink-example span').textContent=subject;
   }
   function inspect(n) {
     current=wrap(n);
     const work=works[current];
     q('.ink-zoom img').src=work.src;
-    q('.ink-zoom img').alt=`${work.tune}·${work.title} 书法习帖`;
-    q('.ink-index').textContent=`习帖　${number(current+1)} / ${works.length}　·　${work.tune}`;
+    q('.ink-zoom img').alt=`《${work.tune}·${work.title}》${byline(work) || '书法习帖'}`;
+    q('.ink-index').textContent=`习帖　${number(current+1)} / ${works.length}　·　《${work.tune}》`;
     q('#ink-work-title').textContent=work.title;
-    q('.ink-focus').textContent=work.focus;
+    q('.ink-focus').textContent=[byline(work),work.focus].filter(Boolean).join('　｜　');
+    showVersions(work);
     q('.ink-tip').textContent=work.tip;
     q('.ink-comment').textContent=work.comment;
     if(!detail.open)detail.showModal();

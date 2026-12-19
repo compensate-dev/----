@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {photoFinish} from './finishes.js';
+import {photoFinish,dressScrolls} from './finishes.js';
 
 // 从夕阳方向拍摄一次深度图，保留枫叶、挂落和栏杆的真实轮廓。
 export function sunbeams(room,gl,scene,invalidate){
@@ -43,7 +43,11 @@ export function sunbeams(room,gl,scene,invalidate){
       Object.assign(shader.uniforms,uniforms);
       shader.vertexShader=`varying vec3 airPosition;\n${shader.vertexShader}`.replace('#include <project_vertex>',`
         #include <project_vertex>
-        airPosition=(modelMatrix*vec4(transformed,1.)).xyz;`);
+        vec4 airVertex=vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+          airVertex=instanceMatrix*airVertex;
+        #endif
+        airPosition=(modelMatrix*airVertex).xyz;`);
       shader.fragmentShader=`varying vec3 airPosition;
         uniform sampler2D sunDepth;
         uniform mat4 sunView;
@@ -66,26 +70,38 @@ export function sunbeams(room,gl,scene,invalidate){
             energy+=smoothstep(-.001,.001,d-s.z)*exp(-.072*t*span);
           }
           float facing=max(dot(dir,sunDir),0.);
-          float scatter=energy*span/float(taps)*(.019+.098*pow(facing,4.));
-          outgoingLight=outgoingLight*exp(-.009*span)+vec3(1.,.55,.215)*scatter;
+          // 窄束逆光与微弱侧光分开。限制长视线的累积，保留树梢和石孔的暗边。
+          float shaft=energy*span/float(taps)*(.011+.073*pow(facing,9.));
+          float scatter=shaft/(1.+1.45*shaft);
+          outgoingLight=outgoingLight*exp(-.006*span)+vec3(1.,.43,.175)*scatter;
         }
         #include <opaque_fragment>`);
     };
     mat.needsUpdate=true;
   });
-  // 窗棂与栏杆共享材质，柱身沿用单独的竖纹。
-  const wood=new Set();
-  room.panel.traverse(o=>{if(['栗色木构','美人靠与挂落'].includes(o.name))wood.add(o.material)});
+  // 一套开间材质供整圈复用。照片异步到达，先显示基础木色与程序纹理。
+  const material=name=>room.panel.getObjectByName(name).material;
   let stopped=false;
   const loader=new T.TextureLoader();
   const anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy());
-  for(const [file,materials,stone] of [
-    ['courtyard-flagstone',[room.floorMat],true],
-    ['hall-timber',wood,false]
+  const images=new T.ImageLoader();
+  for(const file of ['hall-linen','hall-paper']){
+    images.load(`../assets/image/${file}.jpg`,image=>{
+      if(stopped)return;
+      dressScrolls(room,image,file==='hall-linen');
+      invalidate();
+    },undefined,()=>console.warn('沿用原装裱',file));
+  }
+  for(const [file,materials] of [
+    ['courtyard-flagstone',[room.floorMat]],
+    ['hall-timber',[material('美人靠与挂落')]],
+    ['hall-beam',[material('栗色木构')]],
+    ['hall-ebony',[material('槛窗与挂落')]],
+    ['hall-rock',[material('青石柱础'),material('青石勒脚'),room.world.getObjectByName('苔石').material]]
   ]){
     loader.load(`../assets/image/${file}.jpg`,tex=>{
       if(stopped){tex.dispose();return}
-      photoFinish(tex,materials,stone,anisotropy);
+      photoFinish(tex,materials,file,anisotropy);
       invalidate();
     },undefined,()=>console.warn('沿用基础材质',file));
   }

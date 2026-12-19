@@ -11,6 +11,21 @@ window.createInkGallery = function (hall, works, inspect) {
   let position=0, target=0, current=0, frame=0, last=0, drag, moved=false;
   let width, height, compact, spacing, transition, wheelTimer, gridMode=false;
   let walk, loading=false, unavailable=false;
+  let introPending=false, dismissIntro;
+  function endIntro(){
+    introPending=false;
+    dismissIntro?.();
+    dismissIntro=null;
+  }
+  function beginIntro(){
+    if(!introPending || hall.hidden || gridMode || loading || (!walk && !unavailable))return;
+    introPending=false;
+    dismissIntro=window.showInkIntro(hall,unavailable,reduce);
+  }
+  function inspectWork(index){
+    endIntro();
+    inspect(index);
+  }
   const host=document.createElement('div');
   host.className='ink-world';
   track.append(host);
@@ -21,10 +36,22 @@ window.createInkGallery = function (hall, works, inspect) {
   track.append(notice);
   const hint=find('.ink-navigation p');
   const originalHint=hint.textContent;
+  const gardenButton=find('[data-mode=garden]');
+  const modes=mode=>controls.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
+  function garden(enabled){
+    if(enabled)endIntro();
+    hall.classList.toggle('is-garden',enabled);
+    modes(gridMode?'grid':enabled?'garden':'walk');
+    find('.ink-prev').setAttribute('aria-label',enabled?'向左移步':'上一幅');
+    find('.ink-next').setAttribute('aria-label',enabled?'向右移步':'下一幅');
+    const touch=matchMedia('(pointer:coarse), (max-width:760px)').matches;
+    hint.textContent=unavailable?originalHint:enabled?(touch?'上下移步 · 左右环顾':'滚轮移步 · 拖动环顾 · Esc 回廊'):
+      (touch?'上下滑动行走 · 左右滑动转身':'滚轮行走 · 拖动转身 · 点帖赏析');
+  }
   const activeTitle=document.createElement('button');
   activeTitle.type='button';
   activeTitle.className='ink-current-work';
-  activeTitle.onclick=()=>walk?.open();
+  activeTitle.onclick=()=>{endIntro();walk?.open();};
   find('.ink-navigation div').prepend(activeTitle);
   function startWalk() {
     if(unavailable || loading || walk || gridMode || hall.hidden)return;
@@ -49,11 +76,13 @@ window.createInkGallery = function (hall, works, inspect) {
       loading=false;
       notice.hidden=true;
       hall.classList.remove('is-walking');
+      gardenButton.hidden=true;
       hint.textContent=originalHint;
       const old=walk;
       walk=null;
       setTimeout(()=>old?.dispose(),0);
       select(current);
+      beginIntro();
     }
     const script=document.createElement('script');
     script.src='../js/ink-build/hall.js';
@@ -66,11 +95,13 @@ window.createInkGallery = function (hall, works, inspect) {
             loading=false;
             notice.hidden=true;
             hall.classList.add('is-walking');
-            hint.textContent=matchMedia('(pointer:coarse), (max-width:760px)').matches?'上下滑动行走 · 左右滑动转身':'滚轮行走 · 拖动转身 · 点帖赏析';
+            gardenButton.hidden=false;
+            garden(hall.classList.contains('is-garden'));
             updateCurrent(current);
             if(gridMode || hall.hidden)walk.pause();
+            else beginIntro();
           },
-          change:updateCurrent,inspect,fail
+          garden,change:updateCurrent,inspect:inspectWork,fail
         },current);
       }catch(error){fail(error)}
     };
@@ -93,7 +124,7 @@ window.createInkGallery = function (hall, works, inspect) {
     const el=document.createElement('button');
     el.type='button';
     el.className=inGrid?'ink-tile':'ink-mount';
-    el.innerHTML='<span class="ink-paper"><img alt="" draggable="false"><i aria-hidden="true">重光</i></span>'+
+    el.innerHTML='<span class="ink-paper"><img alt="" draggable="false"></span>'+
       '<span class="ink-label"><b></b><span><strong></strong><small></small></span></span>';
     const item={el, image:el.querySelector('img'), title:el.querySelector('strong'),
       tune:el.querySelector('small'), number:el.querySelector('b')};
@@ -110,17 +141,23 @@ window.createInkGallery = function (hall, works, inspect) {
     item.el.dataset.index=n;
     item.el.dataset.paper=n%5;
     item.title.textContent=work.title;
-    item.tune.textContent=`《${work.tune}》`;
+    const medium=[work.style,work.edition].filter(Boolean).join(' · ');
+    item.tune.textContent=medium || `《${work.tune}》`;
     item.number.textContent=number(n);
-    item.el.setAttribute('aria-label',`赏析《${work.tune}》${work.title}，${work.focus}`);
-    item.image.src=work.src;
+    item.el.setAttribute('aria-label',`赏析《${work.tune}》${work.title}，${medium || work.focus}`);
+    item.image.src=work.preview || work.src;
   }
   function updateCurrent(n) {
     current=wrap(n);
     const text=`${number(current)}  /  ${works.length}`;
     if(counter.textContent!==text)counter.textContent=text;
-    const title=`${works[current].title}　›`;
+    const work=works[current];
+    const title=work.poemTitle;
     if(activeTitle.textContent!==title)activeTitle.textContent=title;
+    const edition=[work.style,work.edition].filter(Boolean).join(' · ');
+    if(activeTitle.dataset.edition!==edition)activeTitle.dataset.edition=edition;
+    const label=`赏析${title} ${edition || work.focus}`;
+    if(activeTitle.getAttribute('aria-label')!==label)activeTitle.setAttribute('aria-label',label);
     if(gridMode){
       grid.querySelector('[aria-current]')?.removeAttribute('aria-current');
       grid.children[current]?.setAttribute('aria-current','true');
@@ -194,6 +231,7 @@ window.createInkGallery = function (hall, works, inspect) {
   }
   function open(item) {
     const index=item.index;
+    endIntro();
     stop();
     if(reduce.matches || gridMode){
       select(index);
@@ -216,6 +254,7 @@ window.createInkGallery = function (hall, works, inspect) {
   }
   function switchMode(toGrid) {
     if(gridMode===toGrid)return;
+    endIntro();
     stop();
     if(toGrid && !grid.childElementCount){
       works.forEach((work,i)=>{
@@ -227,7 +266,7 @@ window.createInkGallery = function (hall, works, inspect) {
     }
     gridMode=toGrid;
     hall.classList.toggle('is-grid',gridMode);
-    controls.forEach(btn=>btn.setAttribute('aria-pressed',String((btn.dataset.mode==='grid')===gridMode)));
+    modes(gridMode?'grid':'walk');
     track.hidden=find('.ink-navigation').hidden=gridMode;
     grid.hidden=!gridMode;
     if(gridMode)walk?.pause();
@@ -236,7 +275,11 @@ window.createInkGallery = function (hall, works, inspect) {
     window.scrollTo({top:0,behavior:'instant'});
     if(!reduce.matches)(gridMode?grid:track).animate([{opacity:.1},{opacity:1}],{duration:370});
   }
-  controls.forEach(btn=>btn.onclick=()=>switchMode(btn.dataset.mode==='grid'));
+  controls.forEach(btn=>btn.onclick=()=>{
+    const mode=btn.dataset.mode;
+    switchMode(mode==='grid');
+    if(!gridMode && walk && !loading)walk.viewGarden(mode==='garden');
+  });
   const advance=dir=>{
     if(walk && !loading)return walk.advance(dir);
     clearTimeout(wheelTimer);
@@ -300,6 +343,8 @@ window.createInkGallery = function (hall, works, inspect) {
   track.onpointerleave=()=>{if(!moved)drag=null};
   return {
     enter(n) {
+      endIntro();
+      introPending=!gridMode && !hall.classList.contains('architecture-only');
       if(!frames.length){
         for(let i=0;i<path.length-1;i++){
           const item=makeFrame(false);
@@ -310,8 +355,9 @@ window.createInkGallery = function (hall, works, inspect) {
       }
       select(n);
       startWalk();
+      beginIntro();
     },
-    leave(){stop();walk?.pause();}, select,
+    leave(){endIntro();stop();walk?.pause();}, select,
     get current(){return current;}
   };
 };

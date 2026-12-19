@@ -34,12 +34,17 @@ function finish(kind){
       // 经纬线共用一个周期，绢缝和压条附近降低透光率。
       const warp=Math.sin(u*146*Math.PI),weft=Math.cos(v*208*Math.PI);
       const thread=warp*weft*12+noise(u,v,64,8)*29+noise(u,v,8,64)*19+dust*24;
-      const seam=Math.pow(Math.abs(2*u-1),5);
-      const hot=Math.exp(-((v-.43)**2*13+(u-.5)**2*1.9));
-      const light=(1-.47*seam)*(1-.25*Math.exp(-((Math.abs(v-.5)-.35)**2)*880));
-      r=(172+83*hot)*light+thread;
-      g=(105+126*hot)*light+thread;
-      b=(56+119*hot)*light+thread;
+      const x=Math.abs(2*u-1),y=Math.abs(2*v-1);
+      const hot=Math.exp(-((v-.45)**2*13+x*x*.52));
+      // 灯框在绢上投下软影；四角添如意式卷头，下缘留一点焦黄烟痕。
+      const shoulder=Math.exp(-((y-.715)**2)*225);
+      const trim=Math.exp(-((y-.528)**2)*900);
+      const scroll=Math.hypot((x-.61)*.43,y-.445);
+      const corner=1-T.MathUtils.smoothstep(Math.abs(scroll-.061),.005,.015);
+      const light=(1-.52*x**6)*(1-.47*shoulder-.23*trim-.39*corner-.21*y**8);
+      r=(170+88*hot)*light+thread;
+      g=(87+134*hot)*light+thread;
+      b=(34+113*hot)*light+thread;
       height=128+thread*2;rough=233+fine*19;
     }else if(kind==='tile'){
       const streak=noise(u,v,64,4)*27;
@@ -220,22 +225,22 @@ function rafters(parts){
 // 两侧槛窗让开正中的习帖；纸背使用低强度漫透光，木棂单独投影。
 export function traditional(panel){
   const wood=finish('wood'),stone=finish('stone');
-  const joinery=wood.clone();
+  const joinery=new T.MeshStandardMaterial({vertexColors:true});
   joinery.roughness=.86;
   joinery.color.setHex(0xc2b5a7);
   wood.color.setHex(0xe1d5c9);
   wood.bumpScale=.00135;
   const lantern=panel.getObjectByName('八角灯纱');
   if(lantern){
-    panel.getObjectByName('灯骨').material=wood;
+    panel.getObjectByName('灯骨').material=joinery;
     const oldSilk=lantern.material;
     const silk=finish('silk');
     silk.vertexColors=false;
     silk.color.setHex(0x725438);
     silk.bumpScale=.00042;
     silk.emissiveMap=silk.map;
-    silk.emissive.setHex(0xffe5be);
-    silk.emissiveIntensity=2.25;
+    silk.emissive.setHex(0xffe2b6);
+    silk.emissiveIntensity=2.08;
     lantern.material=silk;
     oldSilk.map?.dispose();
     oldSilk.dispose();
@@ -247,7 +252,7 @@ export function traditional(panel){
   for(const mesh of [timber,rail]){
     if(!mesh)continue;
     old.add(mesh.material);
-    mesh.material=mesh===rail?joinery:wood;
+    mesh.material=mesh===rail?new T.MeshStandardMaterial({vertexColors:true,color:0xc2b5a7,roughness:.86}):wood;
     const {position:p,color:c,normal:n}=mesh.geometry.attributes;
     for(let i=0;i<c.count;i++){
       const y=p.getY(i),edge=Math.abs(n.getY(i));
@@ -283,7 +288,9 @@ export function traditional(panel){
     for(let i=0;i<p.count;i++){
       const a=p.getX(i),b=p.getY(i),c=p.getZ(i);
       const side=Math.abs(n.getX(i))>.7;
-      uv.setXY(i,(side?(h>d?c:b):a)*1.6+z,(h>d?b:c)*.42+y);
+      if(parts===base){
+        uv.setXY(i,(z+c)*1.1,(Math.abs(n.getY(i))>.7?a:b+y)*1.32);
+      }else uv.setXY(i,(side?(h>d?c:b):a)*1.6+z,(h>d?b:c)*.42+y);
     }
     parts.push(tint(g.translate(x,y,z),color));
   }
@@ -310,8 +317,9 @@ export function traditional(panel){
     bar(base,2.44,.035,z,.167,.07,4.6/6-.004,0xc3c3ba);
   }
   const canvas=document.createElement('canvas');
-  canvas.width=128;canvas.height=256;
+  canvas.width=256;canvas.height=768;
   const ctx=canvas.getContext('2d');
+  ctx.scale(2,3);
   const g=ctx.createRadialGradient(64,119,4,64,129,154);
   g.addColorStop(0,'#fff1ce');g.addColorStop(1,'#af8b5b');
   ctx.fillStyle=g;ctx.fillRect(0,0,128,256);
@@ -326,6 +334,11 @@ export function traditional(panel){
     const {uv,position:p}=g.attributes;
     for(let i=0;i<p.count;i++)uv.setXY(i,(Math.abs(p.getZ(i))-1.014)/.652,(p.getY(i)-.84)/1.98);
   }
-  panel.add(roof(),new T.Mesh(mergeGeometries(base),stone),new T.Mesh(mergeGeometries(frame),joinery),
-    new T.Mesh(mergeGeometries(paper),gauze));
+  const plinth=new T.Mesh(mergeGeometries(base),stone);
+  const lattice=new T.Mesh(mergeGeometries(frame),joinery);
+  const windows=new T.Mesh(mergeGeometries(paper),gauze);
+  plinth.name='青石勒脚';
+  lattice.name='槛窗与挂落';
+  windows.name='透光窗纸';
+  panel.add(roof(),plinth,lattice,windows);
 }

@@ -33,7 +33,8 @@ export function projectPaving(mesh,bay){
 }
 
 // 采样同一张照片的明暗，R 存起伏，G 存粗糙度。石缝比被踩磨的石面更粗糙。
-export function photoFinish(tex,materials,stone,anisotropy){
+export function photoFinish(tex,materials,kind,anisotropy){
+  const paving=kind==='courtyard-flagstone',rock=kind==='hall-rock';
   const {width,height}=tex.image;
   const canvas=document.createElement('canvas');
   canvas.width=width;
@@ -44,38 +45,98 @@ export function photoFinish(tex,materials,stone,anisotropy){
   const rg=new Uint8ClampedArray(width*height*2);
   for(let i=0,j=0;i<rgba.length;i+=4,j+=2){
     const value=.299*rgba[i]+.587*rgba[i+1]+.114*rgba[i+2];
-    const surface=stone?T.MathUtils.smoothstep(value,52,197):value/160;
-    rg[j]=stone?25+surface*159+value*.15:68+surface*125;
-    rg[j+1]=stone?235-86*surface:208-46*surface;
+    const surface=paving?T.MathUtils.smoothstep(value,52,197):rock?T.MathUtils.smoothstep(value,5,125):value/160;
+    rg[j]=paving?25+surface*159+value*.15:rock?45+surface*154:68+surface*125;
+    rg[j+1]=paving?235-86*surface:rock?238-41*surface:208-46*surface;
   }
   const relief=new T.DataTexture(new Uint8Array(rg.buffer),width,height,T.RGFormat);
   relief.flipY=tex.flipY;
   tex.colorSpace=T.SRGBColorSpace;
   for(const map of [tex,relief]){
-    map.channel=stone?1:0;
+    map.channel=paving?1:0;
+    // 木构几何沿 V 轴展开，横纹照片和起伏图一起转向，深木纵纹直接使用。
+    if(kind==='hall-beam'){
+      map.center.set(.5,.5);
+      map.rotation=Math.PI/2;
+      map.repeat.set(1.05,.64);
+    }
     map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
     map.magFilter=T.LinearFilter;
     map.minFilter=T.LinearMipmapLinearFilter;
     map.anisotropy=anisotropy;
     map.generateMipmaps=map.needsUpdate=true;
   }
-  // 梁枋和窗棂共用原有贴图，只在两者都换好后释放一次。
+  // 共用照片，不同构件保留自己的顶点明暗、磨损和受潮色。
   const previous=new Set();
   for(const mat of materials){
     for(const old of [mat.map,mat.roughnessMap,mat.bumpMap])if(old)previous.add(old);
     mat.map=tex;
     mat.bumpMap=mat.roughnessMap=relief;
-    if(stone){
+    if(paving){
       mat.color.setHex(0x93999e);
       mat.roughness=1;
+    }else if(rock){
+      mat.color.setRGB(6.2,6.7,7.2);
+      mat.bumpScale=.0048;
+      mat.roughness=1;
     }else{
-      // 顶点已带栗红底色和檐下遮蔽，补偿两次木色相乘带来的偏暗、偏红。
-      mat.color.multiply(new T.Color(5.4,11.8,16.8));
-      mat.bumpScale=.0018;
+      // 校正木色与已有彩色顶点相乘的暗化，保留深浅木料的区别。
+      if(kind==='hall-ebony')mat.color.setRGB(13.5,16,18);
+      else if(kind==='hall-beam')mat.color.setRGB(3.2,5.1,6.7);
+      else mat.color.multiply(new T.Color(5.4,11.8,16.8));
+      mat.bumpScale=kind==='hall-ebony'?.0011:.0018;
     }
     mat.needsUpdate=true;
   }
   for(const old of previous)old.dispose();
+}
+
+// 纸与锦边各有独立区域。只在照片到达时合成一次，漫游中不重绘画布。
+export function dressScrolls(room,image,linen){
+  for(const art of room.artworks){
+    const map=art.material.map,canvas=map.image,ctx=canvas.getContext('2d');
+    ctx.save();
+    ctx.beginPath();
+    if(linen)ctx.rect(0,0,canvas.width,canvas.height);
+    ctx.rect(43,87,554,850);
+    ctx.clip('evenodd');
+    if(linen){
+      ctx.globalCompositeOperation='soft-light';
+      ctx.globalAlpha=.82;
+      ctx.drawImage(image,0,8,image.width,image.height-8,-380,0,1400,1024);
+    }else{
+      ctx.globalCompositeOperation='multiply';
+      ctx.globalAlpha=.69;
+      ctx.drawImage(image,-20,87,680,850);
+    }
+    ctx.restore();
+    map.needsUpdate=true;
+  }
+  if(linen){
+    // 八面灯罩：布纹调制原有灯芯渐变，暖光从经纬交错处透出。
+    const lamp=room.panel.getObjectByName('八角灯纱').material;
+    const {width,height,data}=lamp.map.image;
+    const cloth=document.createElement('canvas');
+    cloth.width=width;cloth.height=height;
+    const brush=cloth.getContext('2d');
+    brush.drawImage(image,221,20,280,650,0,0,width,height);
+    const weave=brush.getImageData(0,0,width,height).data;
+    for(let i=0;i<data.length;i+=4){
+      const light=.96+(weave[i+1]-113)*.0041;
+      for(let j=i;j<i+3;j++)data[j]=T.MathUtils.clamp(data[j]*light,0,255);
+    }
+    lamp.map.needsUpdate=true;
+  }else{
+    const map=room.panel.getObjectByName('透光窗纸').material.map;
+    const ctx=map.image.getContext('2d');
+    ctx.save();
+    ctx.resetTransform();
+    ctx.globalCompositeOperation='multiply';
+    ctx.globalAlpha=.87;
+    ctx.drawImage(image,160,0,320,960,0,0,map.image.width,map.image.height);
+    ctx.restore();
+    map.needsUpdate=true;
+  }
 }
 
 // 书画装裱：锦地用四合如意纹，画心保留不染色的纸白。

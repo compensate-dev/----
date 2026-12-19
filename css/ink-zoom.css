@@ -41,7 +41,7 @@
   height: 100%;
   max-width: none;
   max-height: none;
-  mix-blend-mode: multiply;
+  mix-blend-mode: normal;
 }
 .studio .ink-view .ink-zoom[aria-pressed=true] { cursor: grab }
 .studio .ink-view .ink-zoom.ink-panning { cursor: grabbing }

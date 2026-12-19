@@ -15,6 +15,7 @@
 <script defer src="../js/studio.js"></script>
 <script defer src="../js/ink-collection.js"></script>
 <script defer src="../js/ink-zoom.js"></script>
+<script defer src="../js/ink-intro.js"></script>
 <script defer src="../js/ink-gallery.js"></script>
 <script defer src="../js/study.js"></script>
 <script defer src="../js/mode.js"></script></head>
@@ -87,6 +88,7 @@
     <div class="ink-options">
       <div class="ink-modes" role="group" aria-label="浏览方式">
         <button type="button" aria-pressed="true" data-mode="walk"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="m1 2 5 2v10l-5 2zm18 0-5 2v10l5 2zM8 5h4v8H8z"/></svg>漫游</button>
+        <button type="button" aria-pressed="false" data-mode="garden" hidden><svg viewBox="0 0 20 18" aria-hidden="true"><path d="m1 13 6-9 4 6 3-4 5 7M3 16h14"/><circle cx="13" cy="2.8" r="1.65"/></svg>观庭</button>
         <button type="button" aria-pressed="false" data-mode="grid"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 1h6v6H1zm0 10h6v6H1zM11 1h6v6h-6zm0 10h6v6h-6z"/></svg>总览</button>
       </div>
       <a href="#brush/grade">上传临作 · AI 评鉴 <span aria-hidden="true">↗</span></a>
@@ -109,6 +111,7 @@
       <header><span class="ink-index"></span><button type="button" class="ink-close" aria-label="返回画廊" autofocus>×</button></header>
       <h2 id="ink-work-title"></h2>
       <p class="ink-focus"></p>
+      <div class="ink-versions" role="group" aria-label="同词异写" hidden></div>
       <h3>作品点评</h3><p class="ink-comment"></p>
       <h3>临写提示</h3><p class="ink-tip"></p>
       <footer>

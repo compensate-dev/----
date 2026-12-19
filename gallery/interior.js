@@ -3,11 +3,12 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {buildBay,railingMaterial} from './architecture.js';
 import {paving,projectPaving,damask,scrollMount} from './finishes.js';
-import {courtyard} from './courtyard.js';
+import {courtyard,cleanMaple} from './courtyard.js';
 import {createDusk,createReflection} from './dusk.js';
 import {limewash,motes} from './weathering.js';
 import {traditional} from './traditional.js';
 import {createWind} from './wind.js';
+import {fallingMaples} from './maples.js';
 
 const span=4.6,half=span/2,tau=2*Math.PI;
 
@@ -54,16 +55,25 @@ function painting(work,index,image) {
     ctx.strokeStyle='#ffdfa1';ctx.lineWidth=2;ctx.strokeRect(35,79,570,866);
     ctx.fillStyle='#fff5e0';ctx.fillRect(43,87,554,850);
     texture(ctx,w,h,.1);
-    const ratio=Math.min(474/image.width,776/image.height);
-    const iw=ratio*image.width,ih=ratio*image.height;
-    ctx.globalCompositeOperation='multiply';
-    ctx.drawImage(image,(w-iw)/2,(h-ih)/2,iw,ih);
-    ctx.globalCompositeOperation='source-over';
-    ctx.fillStyle='#983422';ctx.fillRect(72,849,35,62);
-    ctx.font='23px Kai,serif';ctx.fillStyle='#fff1d5';
-    ctx.fillText('词',78,874);ctx.fillText('境',78,901);
-    ctx.textAlign='center';ctx.font='32px Kai,serif';
-    ctx.fillText(`${String(index+1).padStart(2,'0')}　${work.title}`,320,993,520);
+    // 依挂轴实宽、高校正画布像素比例；方笺和长条幅都留完整纸边与落款。
+    const aspect=image.width/image.height*(w/h)/(1.4/2.27);
+    const ih=Math.min(824,528/aspect),iw=ih*aspect;
+    const x=(w-iw)/2,y=(h-ih)/2;
+    ctx.strokeStyle='#957039';ctx.lineWidth=1.5;
+    ctx.strokeRect(x-5,y-5,iw+10,ih+10);
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(image,x,y,iw,ih);
+    // 题签只落在下端锦地，同词异帖以书体和版本区分。
+    const label=[work.title,work.style,work.edition].filter(Boolean).join(' · ');
+    ctx.textAlign='center';ctx.font='29px Kai,serif';ctx.fillStyle='#fff1d5';
+    ctx.fillText(`${String(index+1).padStart(2,'0')}　${label}`,w/2,990,550);
+    // 后到的装裱纹理也在此画布叠加；给原作留出永久镂空，避免宣纸乘色污染金字。
+    if(work.style){
+      ctx.beginPath();
+      ctx.rect(0,0,w,h);
+      ctx.rect(x,y,iw,ih);
+      ctx.clip('evenodd');
+    }
   });
   // 阴侧保留可读的纸白，墨迹与宣纸共用同一张反照率图。
   return new T.MeshStandardMaterial({map,roughness:.86,emissiveMap:map,emissive:0xffe3b9,emissiveIntensity:.22});
@@ -141,11 +151,12 @@ function railing(){
   return mesh;
 }
 
-export function interior(works,images,gl) {
+export function interior(works,images,gl,maple) {
   const step=tau/works.length,radius=half/Math.tan(step/2);
   const world=new T.Group(),panel=buildBay();
   const {environment,sun,sky,illuminate}=createDusk(world,radius,gl);
-  const mirror=createReflection(gl);
+  const waterY=-.16;
+  const mirror=createReflection(gl,waterY);
   const walls=[937,961,978].map(limewash);
   const wallMat=walls[0];
   const pure=new URLSearchParams(location.search).has('architecture');
@@ -215,17 +226,20 @@ export function interior(works,images,gl) {
   mirror.attach(pondMat,true);
   const pond=new T.Mesh(new T.CircleGeometry((radius-2.5)/Math.cos(step/2)+.12,96).rotateX(-Math.PI/2),pondMat);
   pond.layers.set(1);
-  pond.position.y=-.16;
+  pond.position.y=waterY;
   pond.receiveShadow=true;
   const bank=new T.Mesh(new T.CylinderGeometry((radius-2.5)/Math.cos(step/2),(radius-2.5)/Math.cos(step/2),.34,
     works.length,1,true,-Math.PI/2-step/2),new T.MeshStandardMaterial({color:0x574d40,side:T.DoubleSide}));
   bank.layers.set(1);bank.position.y=-.17;
-  const garden=courtyard(radius-2.5);
+  const leafImage=cleanMaple(maple.image);
+  const garden=courtyard(radius-2.5,leafImage,pond.position.y);
   world.add(sun,sky,pond,bank,garden);
-  const wind=createWind(bays,garden,step);
+  const autumn=fallingMaples(world,garden,leafImage,radius-2.5,pond.position.y,mirror,step);
+  const wind=createWind(bays,garden,step,autumn);
   function dispose(){
     const resources=new Set([environment]);
     world.traverse(obj=>{
+      if(obj.isInstancedMesh)resources.add(obj);
       if(obj.geometry)resources.add(obj.geometry);
       if(obj.material){
         resources.add(obj.material);
