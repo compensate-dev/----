@@ -31,7 +31,7 @@ function Room({api,works,callbacks}) {
     gl.shadowMap.autoUpdate=false;
     gl.shadowMap.needsUpdate=true;
     scene.environment=room.environment;
-    scene.environmentIntensity=.29;
+    scene.environmentIntensity=.33;
     const cancel=bakeOcclusion(room.panel,radius,room.floorMat,room.wallMat,invalidate);
     for(const mat of room.walls)mat.aoMap=room.wallMat.aoMap;
     const release=sunbeams(room,gl,scene,invalidate);
@@ -184,8 +184,8 @@ function Room({api,works,callbacks}) {
     const r=radius+lerp(.1,compact?-.42:.29,pitch)-1.02*approach+.021*Math.sin(phase)*foot;
     camera.position.set(-r*Math.cos(arc),eye+.014*Math.sin(phase*2)*foot+.13*pitch+.11*approach,-r*Math.sin(arc));
     const direction=lerp(forward,-Math.PI/2,turn)+body.look;
-    camera.rotation.set(lerp(.015+.066*turn,0,pitch),-arc+lerp(direction,Math.PI/2,pitch),0,'YXZ');
-    const fov=lerp(lerp(compact?76:65,compact?70:50,approach),compact?73:64,pitch);
+    camera.rotation.set(lerp(.015+.085*turn,0,pitch),-arc+lerp(direction,Math.PI/2,pitch),0,'YXZ');
+    const fov=lerp(lerp(compact?76:65,compact?73:54,approach),compact?73:64,pitch);
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
     const moving=velocity || yaw || body.turn!==viewGoal || body.position!==body.goal || body.look!==body.lookGoal ||
       body.close!==(aim?1:0) || foot>0;
@@ -215,8 +215,8 @@ function Room({api,works,callbacks}) {
   });
   return <>
     <color attach="background" args={['#ed986b']}/>
-    <fogExp2 attach="fog" args={['#d58f70',.019]}/>
-    <hemisphereLight args={['#cadbff','#e4a382',.86]}/>
+    <fogExp2 attach="fog" args={['#b69b90',.021]}/>
+    <hemisphereLight args={['#bed9fc','#c89578',.97]}/>
     <primitive object={world}/>
   </>;
 }

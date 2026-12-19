@@ -71,9 +71,12 @@ export function sunbeams(room,gl,scene,invalidate){
           }
           float facing=max(dot(dir,sunDir),0.);
           // 窄束逆光与微弱侧光分开。限制长视线的累积，保留树梢和石孔的暗边。
-          float shaft=energy*span/float(taps)*(.011+.073*pow(facing,9.));
-          float scatter=shaft/(1.+1.45*shaft);
-          outgoingLight=outgoingLight*exp(-.006*span)+vec3(1.,.43,.175)*scatter;
+          float shaft=energy*span/float(taps)*(.006+.034*pow(facing,7.)+.103*pow(facing,37.));
+          float scatter=shaft/(1.+1.28*shaft);
+          // 雨幕近水的部分更浓。保留逆光处的窄金边，侧光不染整面灰墙。
+          float damp=exp(-1.3*max(0.,airPosition.y))*(1.-smoothstep(10.,12.,length(airPosition.xz)));
+          vec3 haze=mix(vec3(.55,.65,.77),vec3(1.,.46,.18),smoothstep(.3,.89,facing));
+          outgoingLight=outgoingLight*exp(-.007*span)+haze*scatter*(1.+.19*damp);
         }
         #include <opaque_fragment>`);
     };

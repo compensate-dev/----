@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {hills} from './hills.js';
+import {createRain,rainWaves} from './rain.js';
 
 // 斜阳越过对岸屋脊。天空亮区、投影、光束和水面碎金共用这一方向。
 const sunward=new T.Vector3(1,.41,.215).normalize();
@@ -8,8 +9,8 @@ const sunward=new T.Vector3(1,.41,.215).normalize();
 function eveningSky(){
   const w=512,h=256;
   const data=new Uint16Array(w*h*4);
-  const high=new T.Color('#526585'),low=new T.Color('#ff9466'),ground=new T.Color('#402d28');
-  const ember=new T.Color('#ff904d'),light=new T.Color('#ffdfac');
+  const high=new T.Color('#405a75'),low=new T.Color('#dda282'),ground=new T.Color('#302b2c');
+  const ember=new T.Color('#ff874b'),light=new T.Color('#ffdaa0');
   const color=new T.Color(),glow=new T.Color(),dir=new T.Vector3();
   for(let y=0;y<h;y++){
     const a=(y/h-.5)*Math.PI;
@@ -19,7 +20,7 @@ function eveningSky(){
       const t=Math.max(0,dir.dot(sunward));
       color.copy(low).lerp(dir.y<0?ground:high,Math.min(1,Math.sqrt(Math.abs(dir.y)*1.5)));
       color.multiplyScalar(1.07);
-      color.add(glow.copy(ember).multiplyScalar(.88*t**18+2*t**170));
+      color.add(glow.copy(ember).multiplyScalar(1.06*t**18+2.3*t**170));
       color.add(glow.copy(light).multiplyScalar(12*t**4400));
       const k=(y*w+x)*4;
       data[k]=T.DataUtils.toHalfFloat(color.r);
@@ -67,10 +68,12 @@ export function createDusk(world,radius,gl){
         vec2 p=d.xz/max(.06,d.y)*vec2(2.8,1.25);
         float cloud=.5*valueNoise(p)+.25*valueNoise(p*2.2)+.15*valueNoise(p*5.)+.1*valueNoise(p*10.);
         float mu=max(0.,dot(d,sunDirection));
-        vec3 litCloud=mix(vec3(.61,.24,.17),vec3(2.85,1.16,.48),pow(mu,8.));
+        // 雨云背面吸收暖光，云隙只在朝向太阳的一侧透出金橘色边缘。
+        vec3 litCloud=mix(vec3(.138,.176,.24),vec3(1.92,.76,.33),pow(mu,9.));
         float wisps=valueNoise(p*vec2(6.,14.)+.23*cloud);
-        sky=mix(sky,litCloud,.54*smoothstep(.44,.74,cloud+.06*(wisps-.5)));
-        sky+=vec3(.38,.135,.04)*pow(mu,14.)*smoothstep(.53,.81,cloud+.16*wisps);
+        float cover=smoothstep(.37,.73,cloud+.09*(wisps-.5));
+        sky=mix(sky,litCloud*(1.09-.48*cover),.78*cover);
+        sky+=vec3(.71,.29,.095)*pow(mu,13.)*4.*cover*(1.-cover);
         sky+=vec3(8.,3.45,1.25)*smoothstep(.99968,.99987,mu);
         gl_FragColor=vec4(sky,1.);
         #include <tonemapping_fragment>
@@ -78,7 +81,7 @@ export function createDusk(world,radius,gl){
       }`
   }));
   sky.frustumCulled=false;
-  const sun=new T.DirectionalLight('#ffab76',5.65);
+  const sun=new T.DirectionalLight('#ffad79',6.15);
   sun.position.copy(sunward).multiplyScalar(radius*2+14);
   sun.castShadow=true;
   const extent=radius+3.4;
@@ -102,7 +105,7 @@ export function createDusk(world,radius,gl){
       const index=((Math.floor(edge)%bays.length)+bays.length)%bays.length;
       const lamp=lamps[i];
       bays[index].lamps[i%2].localToWorld(lamp.position.set(0,-.55,0));
-      lamp.intensity=1.86*(1-T.MathUtils.smoothstep(Math.abs(place-edge),.75,1.5));
+      lamp.intensity=2.18*(1-T.MathUtils.smoothstep(Math.abs(place-edge),.75,1.5));
     }
   };
   return {sun,environment,sky,illuminate};
@@ -134,7 +137,8 @@ function pondSurface(){
 }
 
 // 石砖和池面共享一次低分辨率镜像渲染。反射相机只看 0 层，防止反射面递归取样。
-export function createReflection(gl,waterY){
+export function createReflection(gl,waterY,world,radius,stepAngle){
+  const rain=createRain(world,radius,stepAngle,waterY,sunward);
   const target=new T.WebGLRenderTarget(1,1,{
     type:gl.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,
     minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true
@@ -143,11 +147,13 @@ export function createReflection(gl,waterY){
   // 位移按风速累积；风转向时波峰连续移动，避免整片水纹绕池心旋转。
   const flow=new T.Vector4(0,.4,0,0),surface=pondSurface();
   const waterUniforms={
+    ...rain.uniforms,
     pondFlow:{value:flow},pondSun:{value:sunward},pondSurface:{value:surface},
     pondRings:{value:Array.from({length:4},()=>new T.Vector4(0,0,0,0))}
   };
   function updateWater(time,gust,dx,dz,ripples){
-    const step=T.MathUtils.clamp(time-flow.x,0,.15)*(.07+.17*gust);
+    rain.update(time,gust);
+    const step=T.MathUtils.clamp(time-flow.x,0,.15)*(.084+.21*gust);
     flow.set(time,gust,flow.z+dx*step,flow.w+dz*step);
     waterUniforms.pondRings.value=ripples;
   }
@@ -157,6 +163,7 @@ export function createReflection(gl,waterY){
       shader.uniforms.uReflection={value:target.texture};
       shader.uniforms.uReflectedView={value:projection};
       if(water)Object.assign(shader.uniforms,waterUniforms);
+      else shader.uniforms.pondSurface=waterUniforms.pondSurface;
       shader.vertexShader=`varying vec3 vPlace;
         ${water?'varying vec2 vPond;':''}
         ${shader.vertexShader}`.replace('#include <project_vertex>',`
@@ -167,10 +174,11 @@ export function createReflection(gl,waterY){
       shader.fragmentShader=`varying vec3 vPlace;
         uniform mat4 uReflectedView;
         uniform sampler2D uReflection;
-        ${water?`uniform vec4 pondFlow,pondRings[4];
+        ${water?`${rainWaves}
+        uniform vec4 pondFlow,pondRings[4];
         uniform sampler2D pondSurface;
         varying vec2 vPond;
-        uniform vec3 pondSun;`:''}
+        uniform vec3 pondSun;`:`uniform sampler2D pondSurface;`}
         ${shader.fragmentShader}`.replace('#include <opaque_fragment>',`
         // 镜像相机对准真水位；石板采样平移回地坪高度，复用同一次渲染。
         vec4 reflectedPosition=uReflectedView*vec4(vPlace${water?'':`+vec3(0.,${(2*waterY).toFixed(4)},0.)`},1.);
@@ -185,7 +193,10 @@ export function createReflection(gl,waterY){
           float bank=1.-smoothstep(.73,.975,length(vPond)+swell.b*.024);
           float island=smoothstep(1.23,2.43,length(vPlace.xz*vec2(.93,1.12))+.13*swell.b);
           float depth=bank*island;
-          vec2 slope=(.136*swell.rg+.078*(capillary*turn))*(.51+.7*pondFlow.y)*(.62+.38*depth);
+          vec2 slope=(.113*swell.rg+.061*(capillary*turn))*(.53+.55*pondFlow.y)*(.62+.38*depth);
+          vec3 drops=rainRipple(vPlace.xz,0.)+rainRipple(vPlace.xz,1.);
+          float visibility=1.-smoothstep(5.,21.,distance(cameraPosition,vPlace));
+          slope+=drops.xy*(.021+.072*visibility);
           // 以落点为圆心，只扰动向外行进的窄波带，波后恢复平静。
           float crest=0.;
           for(int i=0;i<4;i++){
@@ -202,27 +213,34 @@ export function createReflection(gl,waterY){
           vec3 pondNormal=normalize(vec3(slope.x,1.,slope.y));
           vec3 pondView=normalize(cameraPosition-vPlace);
           vec3 viewSlope=mat3(viewMatrix)*vec3(slope.x,0.,slope.y);
-          mirrorUv+=viewSlope.xz*vec2(.136,-.224);
-          vec3 reflection=textureLod(uReflection,clamp(mirrorUv,.002,.998),.52+.68*pondFlow.y).rgb;
+          mirrorUv+=viewSlope.xz*vec2(.137,-.259);
+          vec3 reflection=textureLod(uReflection,clamp(mirrorUv,.002,.998),.29+.47*pondFlow.y+.37*drops.z).rgb;
           float grazing=1.-clamp(dot(pondView,pondNormal),0.,1.);
-          float fresnel=.14+.22*grazing+.55*pow(grazing,5.);
+          float fresnel=.085+.16*grazing+.61*pow(grazing,5.);
           // 用原始受光量保留树影；深水吸收红光，岸石遮住的水线压暗。
           float light=clamp(dot(outgoingLight,vec3(.28,.61,.11))*10.,0.,1.);
-          vec3 pool=mix(vec3(.035,.094,.079),vec3(.008,.057,.06),depth)*(.34+.84*light+.18*swell.b);
+          vec3 pool=mix(vec3(.038,.082,.069),vec3(.012,.071,.079),depth)*(.65+.69*light+.18*swell.b);
           // 宽而淡的金色反光托住随波纹移动的亮点，背光水域保留青色。
           float alignment=max(0.,dot(reflect(-pondView,pondNormal),pondSun));
           float glint=.09*pow(alignment,58.)+.81*pow(alignment,460.);
-          reflection*=mix(vec3(.67,.94,.97),vec3(1.),smoothstep(.18,.86,reflection.r));
-          outgoingLight=mix(pool,reflection,fresnel)*(.65+.35*smoothstep(0.,.32,depth));
+          reflection*=mix(vec3(.52,.87,.98),vec3(.96,.96,.93),smoothstep(.17,.93,reflection.r));
+          outgoingLight=mix(pool,reflection,fresnel)*(.56+.44*smoothstep(0.,.32,depth));
           // 掠射角下的碎光随短波时隐时现，只在受光水面上显露。
           float sparks=pow(max(dot(normalize(pondView+pondSun),pondNormal),0.),165.);
-          outgoingLight+=vec3(1.,.49,.23)*((.7*glint+1.1*sparks*light)*smoothstep(.08,.51,reflection.r)+.032*crest);
+          outgoingLight+=vec3(1.,.49,.23)*((.86*glint+1.3*sparks*light)*smoothstep(.08,.51,reflection.r)+.048*crest);
+          vec3 waterLight=mix(vec3(.33,.5,.58),vec3(1.1,.64,.32),smoothstep(.78,.98,alignment));
+          outgoingLight+=waterLight*drops.z*(.031+.161*visibility)*(.53+.47*light);
         `:`
           vec3 stoneNormal=inverseTransformDirection(normal,viewMatrix);
-          float polish=(1.-smoothstep(.32,.8,roughnessFactor))*smoothstep(.22,.82,vColor.g);
+          // 风雨只润湿临水一侧。沿石纹凹处累积薄水，不把整条回廊磨成镜子。
+          float damp=texture2D(pondSurface,vPlace.xz*.093).b;
+          float edge=${radius.toFixed(4)}-length(vPlace.xz);
+          float wet=smoothstep(.39,2.3,edge+.94*(damp-.5));
+          float polish=(1.-smoothstep(.44,.91,roughnessFactor))*smoothstep(.22,.82,vColor.g);
           mirrorUv+=stoneNormal.xz*vec2(.04,.085);
-          vec3 reflection=textureLod(uReflection,mirrorUv,1.3+roughnessFactor*3.3).rgb;
-          outgoingLight+=reflection*(.092+.39*pow(incidence,3.))*polish*max(0.,stoneNormal.y);
+          vec3 reflection=textureLod(uReflection,clamp(mirrorUv,.002,.998),1.3+roughnessFactor*3.3-1.7*wet).rgb;
+          outgoingLight*=1.-.22*wet;
+          outgoingLight+=reflection*(.057+.19*wet+.38*pow(incidence,3.))*polish*max(0.,stoneNormal.y);
         `}
         #include <opaque_fragment>
       `);

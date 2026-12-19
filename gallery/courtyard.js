@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mapleBark} from './bark.js';
 import {addRockery} from './rockery.js';
+import {appendLotus} from './lotus.js';
 
 const {sin,cos,PI}=Math;
 const tau=2*PI;
@@ -144,42 +145,55 @@ export function courtyard(radius,photo,waterY) {
   }
   rocks.forEach(g=>g.dispose());
 
+  // 粗枝在分叉处鼓起，老干下段的纵棱顺着扭势探入板根。纵向 UV 按实际弧长铺开。
   function branch(path,base,tip,segments=6,sides=6){
     const curve=new T.CatmullRomCurve3(path);
+    curve.arcLengthDivisions=Math.max(16,segments*3);
     const {normals,binormals}=curve.computeFrenetFrames(segments,false);
-    const length=curve.getLength(),turns=Math.max(1,Math.round(base*9));
+    const length=curve.getLength(),turns=Math.max(1,Math.round(base*spread*7));
     const bark=new T.Color(0xa39481),offset=path[0].y*.73+base*2.1;
     const start=wood.positions.length/3;
+    const age=T.MathUtils.smoothstep(base,.045,.26);
     for(let i=0;i<=segments;i++){
       const t=i/segments,p=curve.getPointAt(t);
-      const r=T.MathUtils.lerp(base,tip,t);
-      // 纹路沿枝条弧长生长。圆周接缝重复首点，让 U 从 0 走到整数而不折返。
+      const collar=1+.24*(1-T.MathUtils.smoothstep(t,0,.19))+.045*age*cos(17*t+offset);
+      const r=collar*T.MathUtils.lerp(base,tip,t);
       for(let j=0;j<=sides;j++){
         const a=tau*j/sides;
-        const ridge=.68*sin(7*a+1.7*t)+.32*cos(11*a-3*t);
-        const point=p.clone().addScaledVector(normals[i],r*cos(a)*(1+.09*ridge))
-          .addScaledVector(binormals[i],r*sin(a)*(1+.09*ridge));
+        const ridge=.68*sin(7*a+2.8*t+offset)+.32*cos(11*a-3*t);
+        const flute=age*(.063*sin(3*a+5*t)+.14*Math.max(0,cos(5*a-3*t))**3);
+        const radius=r*(1+.085*ridge+flute);
+        const point=p.clone().addScaledVector(normals[i],radius*cos(a))
+          .addScaledVector(binormals[i],radius*sin(a));
         const wet=1-.36*Math.exp(-Math.max(0,point.y)*3);
-        vertex(wood,point,bark.clone().multiplyScalar((.94+.18*ridge)*wet));
+        vertex(wood,point,bark.clone().multiplyScalar((.94+.18*ridge+flute)*wet));
         wood.uv.push(j/sides*turns+offset,t*length/1.36+offset);
         if(!i || !j)continue;
         const k=start+i*(sides+1)+j,l=k-sides-1;
         wood.indices.push(l-1,l,k-1,l,k,k-1);
       }
     }
+    return curve;
   }
 
-  // 主干先向水边探出，再回身分杈；留出几处透景的空隙。
-  // 池面随展位增大。只延长骨枝与树干，叶片、树皮纹理和水岸石块仍按原尺寸绘制。
+  // 一树双势：老干收向天际，副干沿水横出。大庭院只放长骨架，单片叶子不随池径放大。
   const growth=T.MathUtils.smoothstep(radius,4.2,11.5);
-  const reachScale=1+.38*growth,rise=1+.54*growth;
+  const reachScale=1+.44*growth,rise=1+.55*growth;
   const growthPoint=(x,y,z)=>vec(x*reachScale,.12+(y-.12)*rise,z*reachScale);
-  const trunk=[[0,.12,.08],[.12,.65,.51],[.08,1.11,.56],[-.14,1.65,.19],
-    [.02,2.02,-.27],[.21,2.69,-.46],[.65,3.3,-.22],[.75,3.95,-.31]].map(p=>growthPoint(...p));
-  branch(trunk,.236*reachScale,.056,46,26);
-  for(let i=0;i<8;i++){
-    const a=i*tau/8;
-    branch([trunk[1],vec(.38*cos(a),.27,.2+.39*sin(a)),vec(.98*cos(a),.06,.96*sin(a))],.13,.015);
+  const trunk=[[0,.04,.08],[.1,.58,.39],[.09,1.05,.49],[-.16,1.56,.2],
+    [-.17,1.97,-.28],[.24,2.67,-.51],[.67,3.31,-.41],[.6,3.97,-.79]].map(p=>growthPoint(...p));
+  const bole=branch(trunk,.266*reachScale,.048,48,30);
+  const arm=[trunk[2],growthPoint(-.14,1.48,.91),growthPoint(-.06,1.83,1.55),
+    growthPoint(.43,2.47,1.76),growthPoint(.35,2.94,2.12)];
+  branch(arm,.142*reachScale,.044,23,16);
+  // 板根先沿石面隆起，再分成短趾没入石缝，避免一圈等长放射的圆管。
+  for(let i=0;i<9;i++){
+    const a=i*tau/9+range(-.17,.17),len=range(.91,1.48);
+    const root=bole.getPointAt(range(.09,.17));
+    const knee=vec(.62*cos(a),range(.34,.47),.15+.53*sin(a));
+    const toe=vec(len*cos(a+.13),.045,.83*len*sin(a+.13));
+    branch([root,knee,knee.clone().lerp(toe,.57).add(vec(.04,.055,-.06)),toe],range(.12,.18),.024,9,9);
+    if(i%2===0)branch([knee,knee.clone().lerp(toe,.46),vec(1.26*cos(a-.23),.02,sin(a-.23))],.074,.012);
   }
   function sprig(origin,angle,lift,size,tint){
     const u=vec(cos(angle),0,sin(angle)).multiplyScalar(size*.48);
@@ -193,33 +207,46 @@ export function courtyard(radius,photo,waterY) {
     }
     leaves.indices.push(k,k+1,k+2,k,k+2,k+3);
   }
-  // 照片本身已有朱红色，顶点仅调叶背的暖度与枝丛深浅。
-  const amber=new T.Color(1.18,1.95,1.04),red=new T.Color(.92,.78,.71);
-  // 每根骨枝末端长出侧梢和下垂的叶簇，绕行时各层自然错开。
-  for(const [joint,x,y,z] of [
-    [2,-.54,1.85,2.08],[2,1.42,2.14,1.37],[3,-1.66,2.18,-.72],
-    [3,-.3,2.12,-2.23],[4,1.71,2.7,-1.21],[4,-1.06,2.88,1.42],
-    [5,-1.16,3.25,-1.32],[5,.14,3.18,-1.87],[5,1.65,3.41,.84],
-    [6,-.54,3.83,.37],[6,.68,3.74,1.41],[7,.75,4.24,-.45],
-    [3,-1.82,2.35,.66],[4,.63,2.81,1.95],[5,1.93,3.09,-.32],
-    [6,.06,3.79,-1.32],[6,-1.32,3.49,.07],[7,1.34,4.03,.35]
+  // 支点、梢端、基径。低枝探水，中段横展，冠顶错开留出两道透光的天窗。
+  const amber=new T.Color(1.39,3.1,1.05),red=new T.Color(.77,.56,.65);
+  for(const [root,x,y,z,base] of [
+    [arm[1],-.83,1.91,2.51,.089],[arm[2],.34,1.74,2.75,.076],
+    [arm[2],1.69,2.19,1.64,.081],[arm[3],1.55,2.84,.93,.062],
+    [arm[4],-.57,2.97,2.53,.043],[arm[4],.89,3.17,2.07,.036],
+    [trunk[3],-1.88,2.36,.86,.104],[trunk[3],-1.72,2.17,-1.18,.092],
+    [trunk[4],.23,2.29,-2.6,.111],[trunk[4],1.91,2.66,-1.26,.096],
+    [trunk[5],-1.22,3.46,-1.68,.079],[trunk[5],.62,3.12,-2.35,.071],
+    [trunk[5],-1.31,3.28,.39,.074],[trunk[6],2.09,3.38,-.03,.059],
+    [trunk[6],1.12,3.86,1.22,.063],[trunk[6],-.38,3.93,.64,.056],
+    [trunk[7],.83,4.37,-.97,.043],[trunk[7],1.55,3.98,-1.4,.039],
+    [trunk[7],-.24,4.19,-1.11,.038]
   ]){
-    const root=trunk[joint],tip=growthPoint(x,y,z);
-    const elbow=root.clone().lerp(tip,.52).add(vec(range(-.21,.21),.25,range(-.24,.24)));
-    const wrist=elbow.clone().lerp(tip,.68).add(vec(.09,-.07,-.07));
-    branch([root,elbow,wrist,tip],(.108-joint*.009)*reachScale,.018,14,12);
+    const tip=growthPoint(x,y,z),heading=Math.atan2(tip.z-root.z,tip.x-root.x);
+    const elbow=root.clone().lerp(tip,.44).add(vec(range(-.19,.19),range(.09,.39),range(-.22,.22)));
+    const wrist=elbow.clone().lerp(tip,.66).add(vec(.12,-.115,-.09));
+    const limb=branch([root,elbow,wrist,tip],base*reachScale,.019,13,10);
+    const autumn=range(0,.58)+.23*T.MathUtils.smoothstep(y,2.2,4.4);
     for(let i=0;i<8;i++){
-      const a=i*tau/8+range(-.3,.3);
-      const b=i%3?tip:wrist;
-      const reach=range(.46,.95)*(1+.25*growth);
-      const end=b.clone().add(vec(cos(a)*reach,range(-.21,.39),sin(a)*reach));
-      const fork=b.clone().lerp(end,.6).add(vec(.05,.21,-.06));
-      branch([b,fork,end],.024,.004,4,4);
-      const color=red.clone().lerp(amber,random()**2*.75+.035*y);
-      for(let n=0;n<25;n++){
-        const theta=range(0,tau),s=range(.05,.4);
-        const p=fork.clone().lerp(end,random()).add(vec(s*cos(theta),range(-.13,.18),s*sin(theta)));
-        sprig(p,theta,range(-1.04,1.25),range(.33,.64),color.clone().multiplyScalar(range(.68,1.3)));
+      // 两列互生的旁枝沿弧长错开。最外层压低，内侧新梢迎光向上。
+      const f=i/7,b=limb.getPointAt(.43+.57*f);
+      const a=heading+(i%2?1:-1)*(1.66-1.46*f)+range(-.29,.29);
+      const reach=range(.54,.94)*(1+.23*growth);
+      const droop=f*f*(y<3?.52:.24);
+      const end=b.clone().add(vec(cos(a)*reach,range(-.09,.41)-droop,sin(a)*reach));
+      const fork=b.clone().lerp(end,.58).add(vec(.055,range(.1,.25),-.05));
+      branch([b,fork,end],.025,.005,4,5);
+      const color=red.clone().lerp(amber,Math.min(1,autumn+random()**3*.45));
+      for(const side of [-1,1]){
+        const dir=a+side*range(.48,1.12);
+        const base=side<0?fork:end;
+        const bud=base.clone().add(vec(.34*cos(dir),range(-.18,.23)-droop*.4,.34*sin(dir)));
+        const twig=branch([base,base.clone().lerp(bud,.48).add(vec(-.03,.058,.01)),bud],.01,.002,3,3);
+        for(let n=0;n<12;n++){
+          const t=n/11,theta=dir+(n%2?1:-1)*range(.22,1.74);
+          const lift=range(-.65,1.18)-droop-.24*t;
+          const tint=color.clone().multiplyScalar(range(.73,1.24)*(.79+.35*t));
+          sprig(twig.getPointAt(t),theta-PI/2,lift,range(.33,.63),tint);
+        }
       }
     }
   }
@@ -244,71 +271,28 @@ export function courtyard(radius,photo,waterY) {
   }
   mesh('苔石',stone,new T.MeshStandardMaterial({vertexColors:true,roughness:.84}));
   mesh('枫干',wood,mapleBark());
-  const atlas=mapleAtlas(random,photo);
-  mesh('丹枫',leaves,new T.MeshLambertMaterial({
-    vertexColors:true,map:atlas,side:T.DoubleSide,alphaTest:.33,
-    emissiveMap:atlas,emissive:0x943d1d,emissiveIntensity:.38
-  }));
-  // 枯梗从水下长出，弯折处接卷叶或莲房。与菖蒲合批，沿用同一风场。
-  const put=(p,c)=>vertex(plants,p,c);
-  const face=(a,b,c,d)=>plants.indices.push(a,b,c,c,b,d);
-  function stalk(base,tip,lean,pod){
-    const tint=new T.Color(0x906034).multiplyScalar(range(.64,1.18));
-    const bend=base.clone().lerp(tip,.71).addScaledVector(lean,.14);
-    const end=pod?tip.clone().addScaledVector(lean,.085).add(vec(0,-.046,0)):tip;
-    const rings=[[base,.012],[bend,.009],[tip,.007]];
-    if(pod)rings.push([end,.041],[end.clone().addScaledVector(lean,.055).add(vec(0,-.02,0)),.068]);
-    const side=vec(-lean.z,0,lean.x);
-    const start=plants.positions.length/3;
-    for(let i=0;i<rings.length;i++){
-      const [p,r]=rings[i];
-      const axis=i<3?lean:vec(0,1,0);
-      for(let j=0;j<7;j++){
-        const a=tau*j/7;
-        put(p.clone().addScaledVector(side,r*cos(a)).addScaledVector(axis,r*sin(a)),
-          tint.clone().multiplyScalar(i===0?.32:i===4?1.5:.92));
-        const k=start+i*7+j,next=start+i*7+(j+1)%7;
-        if(i)face(k-7,next-7,k,next);
+  const maple=new T.MeshLambertMaterial({
+    vertexColors:true,map:mapleAtlas(random,photo),side:T.DoubleSide,alphaTest:.33
+  });
+  // 薄叶背光透红，逆光时最明显。沿用直射光已算出的阴影，深处不再整片自发光。
+  maple.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_lambert_pars_fragment>',`
+      #include <lights_lambert_pars_fragment>
+      void mapleLight(const in IncidentLight light, const in vec3 pos, const in vec3 n,
+          const in vec3 view, const in vec3 coat, const in LambertMaterial leaf, inout ReflectedLight result){
+        if(!light.visible)return;
+        RE_Direct_Lambert(light,pos,n,view,coat,leaf,result);
+        float back=max(0.,-dot(n,light.direction));
+        float toward=max(0.,-dot(view,light.direction));
+        vec3 pigment=leaf.diffuseColor+leaf.diffuseColor.r*vec3(0.,.13,.018);
+        result.directDiffuse+=BRDF_Lambert(pigment)*light.color*back*(.31+.67*toward*toward);
       }
-    }
-    if(pod){
-      const center=put(rings[4][0],new T.Color(0x3b2719));
-      for(let j=0;j<7;j++)plants.indices.push(center,start+28+j,start+28+(j+1)%7);
-    }
-  }
-  function lotus(x,z,kind){
-    const angle=range(0,tau),lean=vec(cos(angle),0,sin(angle));
-    const floating=kind===0;
-    const p=vec(x,waterY+(floating?.019:range(.34,.89)),z);
-    if(!floating)stalk(vec(x,waterY-.075,z).addScaledVector(lean,-.23),p,lean,kind===2);
-    if(kind===2)return;
-    const radius=range(.17,.33),phase=range(0,tau);
-    const tone=new T.Color(floating?0x717740:random()<.5?0x936333:0xa98a4a);
-    const mid=put(p,tone.clone().multiplyScalar(.42));
-    const segments=24;
-    for(let j=0;j<=segments;j++){
-      const a=angle+j*(tau-(floating?.14:.46))/segments;
-      const ripple=sin(5*a+phase)+.5*cos(9*a);
-      // 缺口顺叶脉向内撕开，立叶边缘干枯下垂，浮叶在水线之上起伏。
-      const torn=!floating && random()<.17;
-      const size=radius*(torn?range(.47,.68):1+.055*ripple);
-      for(const f of [.46,1]){
-        const h=floating?.009*(1+ripple*.53):radius*(.47*cos(a-angle)*f+.46*f-.82*f*f*f+.15*f*ripple);
-        const point=p.clone().add(vec(f*size*cos(a),h,f*size*sin(a)));
-        const k=put(point,tone.clone().multiplyScalar((j%2?.87:1.15)*(f===1?.76:1)));
-        if(!j)continue;
-        if(f<1)plants.indices.push(mid,k,k-2);
-        else face(k-3,k-1,k-2,k);
-      }
-    }
-  }
-  // 不等距分汀，给枫影与廊窗倒影留出大片开水。
-  for(const [angle,dist,count] of [[2.55,.63,14],[3.38,.56,9],[-1.64,.72,11],[.72,.48,9],[1.44,.76,6]]){
-    for(let i=0;i<count;i++){
-      const a=angle+range(-.21,.21),r=radius/spread*(dist+range(-.095,.095));
-      lotus(cos(a)*r,sin(a)*r,i%6===1?2:i%3===0?1:0);
-    }
-  }
+      #undef RE_Direct
+      #define RE_Direct mapleLight
+    `);
+  };
+  mesh('丹枫',leaves,maple);
+  appendLotus(plants,radius,spread,waterY);
   mesh('菖蒲与残荷',plants,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
   island.scale.set(spread,1,spread);
   addRockery(island,radius,waterY);

@@ -179,7 +179,7 @@ export function interior(works,images,gl,maple) {
   const world=new T.Group(),panel=buildBay();
   const {environment,sun,sky,illuminate}=createDusk(world,radius,gl);
   const waterY=-.16;
-  const mirror=createReflection(gl,waterY);
+  const mirror=createReflection(gl,waterY,world,radius,step);
   const walls=[937,961,978].map(limewash);
   const wallMat=walls[0];
   const pure=new URLSearchParams(location.search).has('architecture');
@@ -256,7 +256,7 @@ export function interior(works,images,gl,maple) {
   earth.receiveShadow=true;
   earth.name='台基外地坪';
   world.add(earth);
-  const pondMat=new T.MeshStandardMaterial({color:0x243e38,roughness:.28,metalness:.12});
+  const pondMat=new T.MeshStandardMaterial({color:0x243e38,roughness:.24,metalness:0});
   mirror.attach(pondMat,true);
   const pond=new T.Mesh(new T.CircleGeometry((radius-2.5)/Math.cos(step/2)+.12,96).rotateX(-Math.PI/2),pondMat);
   pond.layers.set(1);
