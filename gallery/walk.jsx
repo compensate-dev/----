@@ -22,6 +22,8 @@ function Room({api,works,callbacks}) {
   const ray=useMemo(()=>new Raycaster(),[]);
   const pointer=useMemo(()=>new Vector2(),[]);
   const compact=size.width/size.height<1.05;
+  // 观庭横屏容纳两侧悬枝，竖屏保留近岸水面；不改变廊内行走和临帖取景。
+  const gardenFov=clamp(MathUtils.radToDeg(2*Math.atan(.96*size.height/size.width)),60.5,73);
   const start=compact?3.85:3.77;
   const forward=compact?.32:-Math.min(.48,step*.78);
   const limitLook=value=>body.garden?clamp(value,-.88,.88):clamp(value,-1.72-forward,1.68-forward);
@@ -184,8 +186,8 @@ function Room({api,works,callbacks}) {
     const r=radius+lerp(.1,compact?-.42:.29,pitch)-1.02*approach+.021*Math.sin(phase)*foot;
     camera.position.set(-r*Math.cos(arc),eye+.014*Math.sin(phase*2)*foot+.13*pitch+.11*approach,-r*Math.sin(arc));
     const direction=lerp(forward,-Math.PI/2,turn)+body.look;
-    camera.rotation.set(lerp(.015+.085*turn,0,pitch),-arc+lerp(direction,Math.PI/2,pitch),0,'YXZ');
-    const fov=lerp(lerp(compact?76:65,compact?73:54,approach),compact?73:64,pitch);
+    camera.rotation.set(lerp(.015+.108*turn,0,pitch),-arc+lerp(direction,Math.PI/2,pitch),0,'YXZ');
+    const fov=lerp(lerp(compact?76:65,gardenFov,approach),compact?73:64,pitch);
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
     const moving=velocity || yaw || body.turn!==viewGoal || body.position!==body.goal || body.look!==body.lookGoal ||
       body.close!==(aim?1:0) || foot>0;

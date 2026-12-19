@@ -29,8 +29,8 @@ function hangingLamp(lamp,phase){
   };
 }
 
-export function createWind(bays,garden,step,autumn){
-  const canopy=createGardenMotion(garden);
+export function createWind(bays,garden,step,autumn,drift){
+  const canopy=createGardenMotion(garden,windX,windZ);
   const rooms=bays.map(({group,number,art,dust,lamps})=>{
     const angle=number*step,c=cos(angle),s=sin(angle);
     const phase=number*2.39996;
@@ -65,7 +65,8 @@ export function createWind(bays,garden,step,autumn){
   });
   return (t,focus)=>{
     const gust=breeze(t);
-    canopy(t,gust,windX,windZ);
+    canopy(t,gust);
+    drift(t,gust,windX,windZ);
     autumn(t,gust,windX,windZ);
     for(const update of rooms)update(t,windX,windZ,focus);
   };

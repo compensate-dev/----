@@ -156,17 +156,19 @@ export function courtyard(radius,photo,waterY) {
     const age=T.MathUtils.smoothstep(base,.045,.26);
     for(let i=0;i<=segments;i++){
       const t=i/segments,p=curve.getPointAt(t);
-      const collar=1+.24*(1-T.MathUtils.smoothstep(t,0,.19))+.045*age*cos(17*t+offset);
+      const collar=1+.24*(1-T.MathUtils.smoothstep(t,0,.19))+.052*age*cos(17*t+offset);
       const r=collar*T.MathUtils.lerp(base,tip,t);
       for(let j=0;j<=sides;j++){
         const a=tau*j/sides;
         const ridge=.68*sin(7*a+2.8*t+offset)+.32*cos(11*a-3*t);
-        const flute=age*(.063*sin(3*a+5*t)+.14*Math.max(0,cos(5*a-3*t))**3);
+        // 主干的筋槽延续到根颈，背阴凹沟压暗，避免粗干像一根均匀弯管。
+        const flute=age*(.09*sin(3*a+5*t)+.19*Math.max(0,cos(5*a-3*t))**3
+          -.095*Math.max(0,sin(4*a+3.6*t))**6);
         const radius=r*(1+.085*ridge+flute);
         const point=p.clone().addScaledVector(normals[i],radius*cos(a))
           .addScaledVector(binormals[i],radius*sin(a));
         const wet=1-.36*Math.exp(-Math.max(0,point.y)*3);
-        vertex(wood,point,bark.clone().multiplyScalar((.94+.18*ridge+flute)*wet));
+        vertex(wood,point,bark.clone().multiplyScalar((.94+.18*ridge+1.34*flute)*wet));
         wood.uv.push(j/sides*turns+offset,t*length/1.36+offset);
         if(!i || !j)continue;
         const k=start+i*(sides+1)+j,l=k-sides-1;
@@ -176,23 +178,26 @@ export function courtyard(radius,photo,waterY) {
     return curve;
   }
 
-  // 一树双势：老干收向天际，副干沿水横出。大庭院只放长骨架，单片叶子不随池径放大。
+  // 老干回身向天，副干沿水横出，低处的长臂承托外沿垂枝。仅延伸骨架，不放大单叶。
   const growth=T.MathUtils.smoothstep(radius,4.2,11.5);
-  const reachScale=1+.44*growth,rise=1+.55*growth;
+  const reachScale=1+.57*growth,rise=1+.67*growth;
   const growthPoint=(x,y,z)=>vec(x*reachScale,.12+(y-.12)*rise,z*reachScale);
-  const trunk=[[0,.04,.08],[.1,.58,.39],[.09,1.05,.49],[-.16,1.56,.2],
-    [-.17,1.97,-.28],[.24,2.67,-.51],[.67,3.31,-.41],[.6,3.97,-.79]].map(p=>growthPoint(...p));
-  const bole=branch(trunk,.266*reachScale,.048,48,30);
-  const arm=[trunk[2],growthPoint(-.14,1.48,.91),growthPoint(-.06,1.83,1.55),
-    growthPoint(.43,2.47,1.76),growthPoint(.35,2.94,2.12)];
-  branch(arm,.142*reachScale,.044,23,16);
+  const trunk=[[0,.04,.05],[.13,.55,.38],[.06,1.04,.48],[-.22,1.55,.21],
+    [-.22,2.04,-.36],[.17,2.65,-.57],[.36,3.36,-.38],[-.03,4.06,-.63]].map(p=>growthPoint(...p));
+  const bole=branch(trunk,.316*reachScale,.069,54,36);
+  const arm=[trunk[2],growthPoint(-.14,1.48,.92),growthPoint(-.14,1.75,1.61),
+    growthPoint(.29,2.32,1.94),growthPoint(.2,2.98,2.37)];
+  branch(arm,.174*reachScale,.059,28,20);
+  const wing=[trunk[3],growthPoint(-.51,1.87,-.55),growthPoint(-.8,2.09,-1.37),
+    growthPoint(-.65,2.04,-1.98),growthPoint(-.93,2.25,-2.44)];
+  branch(wing,.132*reachScale,.049,24,16);
   // 板根先沿石面隆起，再分成短趾没入石缝，避免一圈等长放射的圆管。
   for(let i=0;i<9;i++){
     const a=i*tau/9+range(-.17,.17),len=range(.91,1.48);
-    const root=bole.getPointAt(range(.09,.17));
-    const knee=vec(.62*cos(a),range(.34,.47),.15+.53*sin(a));
-    const toe=vec(len*cos(a+.13),.045,.83*len*sin(a+.13));
-    branch([root,knee,knee.clone().lerp(toe,.57).add(vec(.04,.055,-.06)),toe],range(.12,.18),.024,9,9);
+    const root=bole.getPointAt(range(.12,.2));
+    const knee=vec(.72*cos(a),range(.32,.52),.17+.62*sin(a));
+    const toe=vec(len*cos(a+.13),-.09,.83*len*sin(a+.13));
+    branch([root,knee,knee.clone().lerp(toe,.57).add(vec(.04,.085,-.06)),toe],range(.15,.225),.02,12,11);
     if(i%2===0)branch([knee,knee.clone().lerp(toe,.46),vec(1.26*cos(a-.23),.02,sin(a-.23))],.074,.012);
   }
   function sprig(origin,angle,lift,size,tint){
@@ -207,44 +212,51 @@ export function courtyard(radius,photo,waterY) {
     }
     leaves.indices.push(k,k+1,k+2,k,k+2,k+3);
   }
-  // 支点、梢端、基径。低枝探水，中段横展，冠顶错开留出两道透光的天窗。
-  const amber=new T.Color(1.39,3.1,1.05),red=new T.Color(.77,.56,.65);
-  for(const [root,x,y,z,base] of [
-    [arm[1],-.83,1.91,2.51,.089],[arm[2],.34,1.74,2.75,.076],
-    [arm[2],1.69,2.19,1.64,.081],[arm[3],1.55,2.84,.93,.062],
-    [arm[4],-.57,2.97,2.53,.043],[arm[4],.89,3.17,2.07,.036],
-    [trunk[3],-1.88,2.36,.86,.104],[trunk[3],-1.72,2.17,-1.18,.092],
-    [trunk[4],.23,2.29,-2.6,.111],[trunk[4],1.91,2.66,-1.26,.096],
-    [trunk[5],-1.22,3.46,-1.68,.079],[trunk[5],.62,3.12,-2.35,.071],
-    [trunk[5],-1.31,3.28,.39,.074],[trunk[6],2.09,3.38,-.03,.059],
-    [trunk[6],1.12,3.86,1.22,.063],[trunk[6],-.38,3.93,.64,.056],
-    [trunk[7],.83,4.37,-.97,.043],[trunk[7],1.55,3.98,-1.4,.039],
-    [trunk[7],-.24,4.19,-1.11,.038]
+  // 支点、梢端、基径、末梢下垂量。下层疏而长，主冠分成三叠，斜阳从枝层间漏下。
+  const amber=new T.Color(1.74,3.55,.85),red=new T.Color(.88,.39,.53);
+  for(const [root,x,y,z,base,fall=.31] of [
+    [arm[1],-1.1,2.06,2.56,.098,.66],[arm[2],-.27,1.84,3.22,.081,.92],
+    [arm[2],1.86,2.14,2.07,.088,.49],[arm[3],2.32,2.71,1.33,.068],
+    [arm[3],1.49,2.57,2.88,.06,.64],[arm[4],-.91,3.08,2.74,.052,.54],
+    [arm[4],.86,3.31,2.23,.047],[arm[4],-.54,3.46,1.59,.036],
+    [wing[1],-2.49,2.13,-.84,.095,.58],[wing[2],-1.97,2.52,-1.81,.071,.38],
+    [wing[3],.49,2.28,-2.84,.071,.52],[wing[4],-1.27,2.07,-2.96,.044,.82],
+    [wing[4],-.51,2.65,-2.94,.038,.48],
+    [trunk[3],-2.76,2.48,.76,.113,.47],[trunk[4],2.72,2.35,-.89,.116,.56],
+    [trunk[4],1.89,2.96,-2.07,.099,.42],[trunk[5],-1.48,3.39,-1.98,.094],
+    [trunk[5],.76,3.28,-2.41,.085,.48],[trunk[5],-1.93,3.18,.22,.081],
+    [trunk[5],2.27,3.13,.24,.083],[trunk[6],1.61,3.64,-.86,.067],
+    [trunk[6],.68,3.82,1.22,.066],[trunk[6],-.79,3.99,.95,.063],
+    [trunk[6],-.51,3.88,-1.77,.054,.4],
+    [trunk[7],.19,4.71,-.4,.048,.16],[trunk[7],.83,4.21,-1.03,.047],
+    [trunk[7],-.98,4.37,-.69,.045,.26],[trunk[7],-.18,4.48,.42,.039,.19]
   ]){
     const tip=growthPoint(x,y,z),heading=Math.atan2(tip.z-root.z,tip.x-root.x);
-    const elbow=root.clone().lerp(tip,.44).add(vec(range(-.19,.19),range(.09,.39),range(-.22,.22)));
-    const wrist=elbow.clone().lerp(tip,.66).add(vec(.12,-.115,-.09));
-    const limb=branch([root,elbow,wrist,tip],base*reachScale,.019,13,10);
-    const autumn=range(0,.58)+.23*T.MathUtils.smoothstep(y,2.2,4.4);
-    for(let i=0;i<8;i++){
-      // 两列互生的旁枝沿弧长错开。最外层压低，内侧新梢迎光向上。
-      const f=i/7,b=limb.getPointAt(.43+.57*f);
+    const elbow=root.clone().lerp(tip,.41).add(vec(range(-.25,.25),range(.12,.43),range(-.27,.27)));
+    const wrist=elbow.clone().lerp(tip,.66).add(vec(.14,fall*.49-.19,-.12));
+    const limb=branch([root,elbow,wrist,tip],base*reachScale,.017,12,base>.07?11:8);
+    const autumn=range(.01,.41)+.21*T.MathUtils.smoothstep(y,2.2,4.4);
+    const forks=base>.082?10:base>.052?8:6;
+    for(let i=0;i<forks;i++){
+      // 越靠枝端越向外披垂，外轮廓的嫩梢略呈金红，内膛保留绛色。
+      const f=i/(forks-1),b=limb.getPointAt(.39+.61*f);
       const a=heading+(i%2?1:-1)*(1.66-1.46*f)+range(-.29,.29);
-      const reach=range(.54,.94)*(1+.23*growth);
-      const droop=f*f*(y<3?.52:.24);
-      const end=b.clone().add(vec(cos(a)*reach,range(-.09,.41)-droop,sin(a)*reach));
-      const fork=b.clone().lerp(end,.58).add(vec(.055,range(.1,.25),-.05));
+      const reach=range(.61,1.04)*(1+.25*growth)*(y>4?.78:1);
+      const droop=f*f*fall;
+      const end=b.clone().add(vec(cos(a)*reach,range(-.12,.44)-droop,sin(a)*reach));
+      const fork=b.clone().lerp(end,.58).add(vec(.055,range(.1,.27)+.17*droop,-.05));
       branch([b,fork,end],.025,.005,4,5);
-      const color=red.clone().lerp(amber,Math.min(1,autumn+random()**3*.45));
+      const color=red.clone().lerp(amber,Math.min(1,autumn+.18*f+random()**3*.34));
       for(const side of [-1,1]){
         const dir=a+side*range(.48,1.12);
         const base=side<0?fork:end;
-        const bud=base.clone().add(vec(.34*cos(dir),range(-.18,.23)-droop*.4,.34*sin(dir)));
+        const bud=base.clone().add(vec(.41*cos(dir),range(-.22,.27)-droop*.46,.41*sin(dir)));
         const twig=branch([base,base.clone().lerp(bud,.48).add(vec(-.03,.058,.01)),bud],.01,.002,3,3);
-        for(let n=0;n<12;n++){
-          const t=n/11,theta=dir+(n%2?1:-1)*range(.22,1.74);
+        const sprays=9+Math.floor(random()*5);
+        for(let n=0;n<sprays;n++){
+          const t=n/(sprays-1),theta=dir+(n%2?1:-1)*range(.22,1.74);
           const lift=range(-.65,1.18)-droop-.24*t;
-          const tint=color.clone().multiplyScalar(range(.73,1.24)*(.79+.35*t));
+          const tint=color.clone().multiplyScalar(range(.71,1.27)*(.72+.47*t));
           sprig(twig.getPointAt(t),theta-PI/2,lift,range(.33,.63),tint);
         }
       }
@@ -300,7 +312,7 @@ export function courtyard(radius,photo,waterY) {
 }
 
 // 枝干、叶柄共用空间风场。以初始坐标为基准，长时间漫游也不会累积形变。
-export function createGardenMotion(island){
+export function createGardenMotion(island,dx,dz){
   const layers=['枫干','丹枫','菖蒲与残荷'].map((name,index)=>{
     const geometry=island.getObjectByName(name).geometry;
     const pos=geometry.attributes.position.setUsage(T.DynamicDrawUsage);
@@ -312,22 +324,24 @@ export function createGardenMotion(island){
       const x=stride===12?(rest[i]+rest[i+3])*.5:rest[i];
       const y=stride===12?(rest[i+1]+rest[i+4])*.5:rest[i+1];
       const z=stride===12?(rest[i+2]+rest[i+5])*.5:rest[i+2];
-      phase[k]=1.4*x-.93*z+.72*y;
+      // 按真实距离算风吹过树冠的时差。高枝先动，枝下缓一拍，叶柄与邻近木梢同相。
+      const along=x*island.scale.x*dx+z*island.scale.z*dz;
+      phase[k]=along*.21-.057*y+.13*sin(.87*z+.51*x);
       bend[k]=index===2?.062*T.MathUtils.smoothstep(y,-.1,.44):
-        .085*T.MathUtils.smoothstep(y+.54*Math.hypot(x,z),1,6.4);
+        .113*T.MathUtils.smoothstep(y+.87*Math.hypot(x,z),1.55,7.9);
     }
     geometry.computeBoundingSphere();
-    geometry.boundingSphere.radius+=.2;
+    geometry.boundingSphere.radius+=.32;
     return {pos,rest,stride,bend,phase};
   });
-  return (time,gust,dx,dz)=>{
+  return (time,gust)=>{
     for(const {pos,rest,stride,bend,phase} of layers){
       const out=pos.array;
       for(let i=0,k=0;i<rest.length;i+=stride,k++){
         if(!bend[k])continue;
-        const p=phase[k],strength=gust*bend[k];
-        const sway=strength*(.62+.55*sin(2.35*time-p)+.23*sin(3.87*time-1.6*p));
-        const flutter=stride===12?gust*(.028*sin(6.2*time-p*2)+.016*sin(9.4*time+k*2.4)):0;
+        const local=time-phase[k],strength=gust*bend[k];
+        const sway=strength*(.63+.51*sin(2.14*local)+.23*sin(3.87*local));
+        const flutter=stride===12?gust*(.036*sin(6.2*local)+.017*sin(9.4*local+k*2.4)):0;
         for(let j=i;j<i+stride;j+=3){
           const tip=j-i>=6?flutter:0;
           out[j]=rest[j]+dx*(sway+tip);

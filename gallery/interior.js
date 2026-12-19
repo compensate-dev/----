@@ -9,6 +9,7 @@ import {limewash,motes} from './weathering.js';
 import {traditional} from './traditional.js';
 import {createWind} from './wind.js';
 import {fallingMaples} from './maples.js';
+import {createDuckweed} from './duckweed.js';
 import {enclosure,instanceBays} from './envelope.js';
 
 const span=4.6,half=span/2,tau=2*Math.PI;
@@ -267,9 +268,11 @@ export function interior(works,images,gl,maple) {
   bank.layers.set(1);bank.position.y=-.17;
   const leafImage=cleanMaple(maple.image);
   const garden=courtyard(radius-2.5,leafImage,pond.position.y);
-  world.add(sun,sky,pond,bank,garden);
+  // 浮萍以池岸为界，在世界坐标下贴水，不跟随岛上的横向缩放。
+  const weed=createDuckweed(radius-2.5,pond.position.y);
+  world.add(sun,sky,pond,bank,garden,weed);
   const autumn=fallingMaples(world,garden,leafImage,radius-2.5,pond.position.y,mirror,step);
-  const wind=createWind(bays,garden,step,autumn);
+  const wind=createWind(bays,garden,step,autumn,weed.userData.update);
   function dispose(){
     const resources=new Set([environment]);
     world.traverse(obj=>{
