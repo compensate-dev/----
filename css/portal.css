@@ -27,13 +27,13 @@ main{flex:1;display:flex;flex-direction:column}
 /* 一幅通景贯穿题款和卷目，月亮与舟始终沿水面反光的轴线排列。 */
 .painting{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;--axis:73%}
 .mountains,.weather,.painting:after,canvas{position:absolute;inset:0;width:100%;height:100%}
-.mountains{background:url('../assets/image/portal-night.webp') center/100% 100% no-repeat;transition:filter 1.5s}
+.mountains{background:url('../assets/image/portal-night.webp') center/100% 100% no-repeat;transform:translate3d(var(--par-far-x,0px),var(--par-far-y,0px),0) scale(1.014);will-change:transform;transition:filter 1.5s}
 .painting:after{content:'';background:linear-gradient(90deg,#04131896,transparent 66%),linear-gradient(0deg,#07191b 0%,transparent 28%)}
-.moon{position:absolute;top:25%;left:var(--axis);width:min(11vw,19svh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at 45% 39%,#fffae2,#ffedbf 62%,#fad9a4);box-shadow:0 0 21px #ffedbb61,0 0 80px #ffd28c57,0 0 150px #ffeaae40;transition:opacity 1.2s,top 1.5s}
+.moon{position:absolute;top:25%;left:var(--axis);width:min(11vw,19svh);aspect-ratio:1;transform:translate(calc(-50% + var(--par-moon-x,0px)),calc(-50% + var(--par-moon-y,0px)));border-radius:50%;background:radial-gradient(ellipse at 45% 39%,#fffae2,#ffedbf 62%,#fad9a4);box-shadow:0 0 21px #ffedbb61,0 0 80px #ffd28c57,0 0 150px #ffeaae40;transition:opacity 1.2s,top 1.5s;will-change:transform}
 .moon:after{content:'';position:absolute;inset:0;border-radius:inherit;background:url('../assets/image/portal-paper.webp') center/160%;mix-blend-mode:multiply;opacity:.32}
-.birds{position:absolute;left:58%;top:29%;width:10%;height:auto;overflow:visible;fill:#0a2027;stroke:none;transform:rotate(-14deg)}
+.birds{position:absolute;left:58%;top:29%;width:10%;height:auto;overflow:visible;fill:#0a2027;stroke:none;transform:rotate(-14deg) translate3d(var(--par-bird-x,0px),var(--par-bird-y,0px),0);will-change:transform}
 .boat{position:absolute;top:65%;left:var(--axis);width:min(19vw,31vh);transform:translate(-52%,-56%);animation:drift 12s ease-in-out infinite alternate}
-.boat img{display:block;width:100%;filter:contrast(1.22) sepia(.23) brightness(.9);mask-image:linear-gradient(#000 54%,#0004 69%,transparent 86%)}
+.boat img{display:block;width:100%;filter:contrast(1.22) sepia(.23) brightness(.9);mask-image:linear-gradient(#000 54%,#0004 69%,transparent 86%);transform:translate3d(var(--par-boat-x,0px),var(--par-boat-y,0px),0);will-change:transform}
 @keyframes drift{to{transform:translate(-47%,-57%) rotate(.7deg)}}
 .weather{transition:opacity 1.4s;opacity:0;background:linear-gradient(#1b304466,#3049547a)}
 [data-leaf='1'] .moon{mask-image:radial-gradient(circle at 32% 32%,transparent 54%,#000 55%)}
@@ -99,11 +99,24 @@ h2{font-weight:400;font-size:32px;letter-spacing:.1em;margin:14px 0 24px}
 /* 月下江城。江岸、薄云和花枝分开定位，避免窄屏裁掉城楼。 */
 .moon{background:#fff1c6 url('../assets/image/portal-moon.webp') center/cover;width:min(12vw,20vh);box-shadow:0 0 28px #ffefbf80,0 0 95px #ffd78e69,0 0 165px #ffeaae44}
 .haze,.city,.plum{position:absolute;background:center/100% 100% no-repeat}
-.haze{background-image:url('../assets/image/portal-haze.webp');width:61%;height:16%;top:24%;left:39%;opacity:.55;animation:mist 27s ease-in-out infinite alternate}
+.haze{background-image:url('../assets/image/portal-haze.webp');width:61%;height:16%;top:24%;left:39%;opacity:.55;animation:mist 27s ease-in-out infinite alternate;transition:opacity 1.3s,filter 1.3s}
 @keyframes mist{from{transform:translateX(-8%)}to{transform:translateX(9%)}}
-.city{background-image:url('../assets/image/portal-city.webp');width:24%;height:21%;right:-3%;bottom:40.5%;mask-image:linear-gradient(transparent 40%,black 51%,black 71%,transparent 100%);opacity:.88}
-.plum{background-image:url('../assets/image/portal-blossoms.webp');width:min(27vw,44vh);aspect-ratio:1;right:-9%;top:4%;transform:rotate(-20deg);transform-origin:top right;transition:opacity 1.2s;opacity:.93}
+.city{background-image:url('../assets/image/portal-city.webp');width:24%;height:21%;right:-3%;bottom:40.5%;mask-image:linear-gradient(transparent 40%,black 51%,black 71%,transparent 100%);opacity:.88;transform:translate3d(var(--par-city-x,0px),var(--par-city-y,0px),0);will-change:transform;transition:filter 1.3s}
+.plum{background-image:url('../assets/image/portal-blossoms.webp');width:min(27vw,44vh);aspect-ratio:1;right:-9%;top:4%;transform:rotate(-20deg);transform-origin:top right;transition:opacity 1.2s,filter 1.2s,transform 1.2s;opacity:.93}
 [data-leaf='2'] .plum{opacity:.45}
+/* 两幕季节气象：第一幕暖金春夜，第二幕冷月清秋。 */
+.painting:before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;mix-blend-mode:screen;transform:translate3d(var(--par-light-x,0px),var(--par-light-y,0px),0) scale(1.025);transition:opacity 1.4s,background 1.4s;will-change:transform}
+[data-leaf='0'] .painting:before{opacity:1;background:radial-gradient(ellipse 42% 52% at 73% 48%,#f6bd691f,transparent 70%),linear-gradient(102deg,transparent 28%,#dd97490b 61%,transparent 91%)}
+[data-leaf='1'] .painting:before{opacity:1;background:radial-gradient(ellipse 38% 48% at 73% 32%,#b8d9dd1f,transparent 68%),linear-gradient(0deg,#1e354029,transparent 48%)}
+[data-leaf='0'] .plum{animation:plumSway 6.8s ease-in-out infinite alternate}
+[data-leaf='0'] .haze{opacity:.68;filter:sepia(.42) saturate(1.08) brightness(1.12)}
+[data-leaf='0'] .moon{animation:moonBreath 6s ease-in-out infinite alternate}
+[data-leaf='1'] .plum{opacity:.24;filter:saturate(.35) hue-rotate(165deg) brightness(.72);transform:rotate(-16.5deg) scale(.96)}
+[data-leaf='1'] .haze{opacity:.7;filter:saturate(.38) hue-rotate(156deg) brightness(.8)}
+[data-leaf='1'] .city{filter:saturate(.54) hue-rotate(155deg) brightness(.7)}
+[data-leaf='1'] .moon{box-shadow:0 0 24px #c6e2e466,0 0 88px #a8ced658,0 0 150px #b9d8db33}
+@keyframes plumSway{from{transform:rotate(-21deg) translate3d(0,-2px,0)}to{transform:rotate(-18.4deg) translate3d(-4px,3px,0)}}
+@keyframes moonBreath{to{box-shadow:0 0 34px #ffefbf96,0 0 112px #ffd78e78,0 0 190px #ffeaae55}}
 .tools{text-shadow:0 1px 6px #021012}.tools button{text-shadow:inherit}
 #verse small{gap:9px}#verse small svg{margin-left:9px;width:1em;height:1em}#tune{padding-right:16px;border-right:1px solid #ccab7169;line-height:1}
 .pager span{background:#c1aa7e55}.pager span:after{content:'';display:block;width:var(--progress,25%);height:1px;background:#f9d495;transition:width .55s}
