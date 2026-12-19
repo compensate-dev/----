@@ -2,10 +2,8 @@
 (() => {
   const q = selector => document.querySelector(selector);
   const hall = q('.ink-hall');
-  const track = q('.ink-track');
-  const strip = q('.ink-strip');
   const detail = q('.ink-detail');
-  const zoom = q('.ink-zoom');
+  const resetZoom = window.createInkZoom(detail);
   const desk = q('.workshop');
   const heading = q('.studyhead');
   const home = q('.study-lobby');
@@ -44,94 +42,21 @@
   ].map(([image,title,tune,focus,comment,tip]) => ({
     src:`../assets/image/calligraphy-${image}.png`,title,tune,focus,comment,tip
   }));
+  works.push(...window.inkCollection.filter(work=>
+    ['src','title','tune','focus','comment','tip'].every(key=>work[key]?.trim())
+  ));
   const wrap = i => (i % works.length + works.length) % works.length;
   const number = n => String(n).padStart(2,'0');
-  let current = 0, sample = 0, step = 1, offset = 0, goal = 0, frame = 0, lastTime = 0;
-  let drag, suppressClick = false, lastView;
-  const reduced = matchMedia('(prefers-reduced-motion:reduce)');
-  const mounts = [];
-
-  // 只保留视窗附近的七轴。越过一轴时复用最远的画框，长时间浏览也不增加节点。
-  function paint() {
-    const center = Math.round(offset);
-    for (let i = center - 3; i <= center + 3; i++) {
-      const el = mounts[((i % 7) + 7) % 7];
-      const n = wrap(i), work = works[n];
-      if (el.index !== n) {
-        el.index = n;
-        el.querySelector('img').src = work.src;
-        el.querySelector('strong').textContent = work.title;
-        el.querySelector('small').textContent = work.tune;
-        el.querySelector('b').textContent = number(n+1);
-        el.setAttribute('aria-label',`赏析《${work.tune}》${work.title}，${work.focus}`);
-        el.dataset.silk = n % 3;
-      }
-      const diff = i - offset, distance = Math.min(1,Math.abs(diff));
-      el.style.transform = `translate3d(calc(-50% + ${diff*step}px),-50%,0) scale(${1-.12*distance})`;
-      el.style.opacity = 1 - .24*distance;
-      el.tabIndex = i === center ? 0 : -1;
-    }
-    current = wrap(center);
-    const counter = q('.ink-number');
-    const value = `${number(current+1)}　/　${works.length}`;
-    if (counter.textContent !== value) counter.textContent = value;
-  }
-  function animate(time) {
-    frame = 0;
-    const delta = Math.max(0,time-lastTime);
-    lastTime = time;
-    offset += (goal-offset)*(1-Math.exp(-delta/74));
-    if (Math.abs(goal-offset)<.002 || reduced.matches || drag) offset = goal;
-    paint();
-    if (offset!==goal) frame=requestAnimationFrame(animate);
-    else lastTime=0;
-  }
-  function move(target) {
-    goal=target;
-    if (!frame) {
-      lastTime=performance.now();
-      frame=requestAnimationFrame(animate);
-    }
-  }
-  function mountGallery() {
-    if (!mounts.length) {
-      for(let i=0;i<7;i++) {
-        const mount = document.createElement('button');
-        mount.type='button';
-        mount.className='ink-mount';
-        mount.innerHTML='<span class="ink-paper"><img alt="" draggable="false"><span class="ink-colophon"><b></b><strong></strong><small></small></span></span>';
-        mount.onclick=event=>{
-          if (!suppressClick || event.detail===0) inspect(mount.index);
-        };
-        mounts.push(mount);
-        strip.append(mount);
-      }
-      new ResizeObserver(()=>{
-        if (!hall.hidden) measure();
-      }).observe(track);
-    }
-    measure();
-  }
-  function measure() {
-    step=mounts[0].offsetWidth + Math.min(56,Math.max(18,track.clientWidth*.038));
-    paint();
-  }
+  let current=0, sample=0, lastView;
+  const gallery=window.createInkGallery(hall,works,inspect);
   function showSample() {
     const work=works[sample];
     q('#brush').dataset.focus=work.focus;
     q('.ink-example img').src=work.src;
     q('.ink-example span').textContent=`《${work.tune}》${work.title}　·　${work.focus}`;
   }
-  function setZoom(on) {
-    zoom.setAttribute('aria-pressed',String(on));
-    zoom.setAttribute('aria-label',on?'还原墨迹':'放大墨迹');
-    q('.ink-zoom-hint').textContent=on?'－ 轻点还原':'＋ 轻点放大';
-    q('.ink-view').scrollTop=0;
-  }
   function inspect(n) {
     current=wrap(n);
-    offset=goal=current;
-    if(!hall.hidden)paint();
     const work=works[current];
     q('.ink-zoom img').src=work.src;
     q('.ink-zoom img').alt=`${work.tune}·${work.title} 书法习帖`;
@@ -141,16 +66,12 @@
     q('.ink-tip').textContent=work.tip;
     q('.ink-comment').textContent=work.comment;
     if(!detail.open)detail.showModal();
-    setZoom(false);
+    resetZoom();
     detail.scrollTop=q('.ink-notes').scrollTop=0;
   }
-  zoom.onclick=e=>{
-    const img=q('.ink-zoom img'), box=img.getBoundingClientRect();
-    const ratio=e.detail ? Math.max(0,Math.min(1,(e.clientY-box.top)/box.height)) : .5;
-    setZoom(zoom.getAttribute('aria-pressed')!=='true');
-    const view=q('.ink-view');
-    view.scrollTop=ratio*img.offsetHeight-view.clientHeight/2;
-  };
+  detail.addEventListener('close',()=>{
+    if(!hall.hidden && !detail.open)gallery.select(current);
+  });
   q('.ink-close').onclick=()=>detail.close();
   q('.ink-example').onclick=()=>inspect(sample);
   q('.ink-notes a').onclick=()=>{
@@ -159,59 +80,16 @@
     showSample();
     detail.close();
   };
-  q('.ink-heading a').onclick=()=>{ sample=current; showSample(); };
-  for(const area of [hall,detail]){
-    const advance=dir=>area===detail?inspect(current+dir):move(Math.round(goal)+dir);
-    area.querySelector('.ink-prev').onclick=()=>advance(-1);
-    area.querySelector('.ink-next').onclick=()=>advance(1);
-    area.addEventListener('keydown',e=>{
-      if(e.altKey||e.ctrlKey||e.metaKey)return;
-      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-        e.preventDefault();
-        if (e.target.closest('.ink-mount')) track.focus({preventScroll:true});
-        advance(e.key==='ArrowLeft'?-1:1);
-      }else if(e.key==='Enter' && e.target===track)inspect(current);
-    });
-  }
-  let wheelAt=-Infinity, wheelDirection=0, wheelTravel=0;
-  track.addEventListener('wheel',e=>{
-    if(e.ctrlKey)return;
-    const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
-    if(!delta)return;
-    e.preventDefault();
-    const now=performance.now();
-    const direction=Math.sign(delta);
-    const fresh=now-wheelAt>180 || direction!==wheelDirection;
-    wheelTravel+=Math.abs(delta)*(e.deltaMode===1?32:e.deltaMode===2?step:1);
-    if(fresh || wheelTravel>=Math.min(step*.65,120)){
-      move(Math.round(goal)+direction);
-      wheelTravel=0;
+  q('.ink-heading a').onclick=()=>{ sample=gallery.current; showSample(); };
+  q('.ink-detail .ink-prev').onclick=()=>inspect(current-1);
+  q('.ink-detail .ink-next').onclick=()=>inspect(current+1);
+  detail.addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault();
+      inspect(current+(e.key==='ArrowLeft'?-1:1));
     }
-    wheelAt=now;
-    wheelDirection=direction;
-  },{passive:false});
-  track.onpointerdown=e=>{
-    if(!e.isPrimary || e.button!==0)return;
-    suppressClick=false;
-    drag={id:e.pointerId,x:e.clientX,origin:offset};
-  };
-  track.onpointermove=e=>{
-    if(e.pointerId!==drag?.id)return;
-    const dx=e.clientX-drag.x;
-    if(!suppressClick && Math.abs(dx)<6)return;
-    if(!suppressClick)track.setPointerCapture(e.pointerId);
-    suppressClick=true;
-    move(drag.origin-dx/step);
-  };
-  track.onlostpointercapture=track.onpointercancel=track.onpointerup=e=>{
-    if(e.pointerId!==drag?.id)return;
-    if(suppressClick){
-      const dx=drag.x-e.clientX;
-      move(Math.round(goal+(Math.abs(dx)>25 ? .23*Math.sign(dx):0)));
-    }
-    drag=null;
-  };
-  track.onpointerleave=()=>{if(!suppressClick)drag=null};
+  });
 
   const routes=new Map(Object.entries({brush:'brush','brush/grade':'grade',write:'write','作词':'write',voice:'voice',library:'voice',practice:'home',home:'home'}));
   function route() {
@@ -220,6 +98,7 @@
     const recite=new URLSearchParams(location.search).has('recite');
     const view=routes.get(hash) || (recite?'voice':'home');
     if(lastView===view)return;
+    const lastRouteWasGrade=lastView==='grade';
     window.ciStudio.leave();
     for (const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
     // close 事件在下一帧才触发，先把共用的练习区从吟诵弹窗移回书案。
@@ -233,10 +112,11 @@
     desk.hidden=heading.hidden=!['grade','write'].includes(view);
     nav.href='#home';
     nav.textContent=view==='home'?'词学书斋':'← 返回书斋';
-    document.title=`${({home:'词学书斋',brush:'墨迹长廊',grade:'书法评鉴',write:'填词写作',voice:'吟诵书架'})[view]}｜一梦江愁`;
+    document.title=`${({home:'词学书斋',brush:'墨迹回廊',grade:'书法评鉴',write:'填词写作',voice:'吟诵书架'})[view]}｜一梦江愁`;
     document.querySelector('meta[name=theme-color]').content=view==='voice'?'#682b30':'#f2ecd9';
     if(view==='voice')window.dispatchEvent(new Event('ci:voice'));
-    if(view==='brush')mountGallery();
+    if(view==='brush')gallery.enter(lastRouteWasGrade ? sample : gallery.current);
+    else gallery.leave();
     if(!desk.hidden){
       heading.querySelector('h1').textContent=view==='write'?'填词写作':'书法评鉴';
       heading.querySelector('a').hidden=view==='write';
