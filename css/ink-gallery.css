@@ -181,7 +181,9 @@
 }
 .ink-directions kbd:last-child { margin-right:.25em }
 .ink-intro canvas { position:absolute; inset:0; width:100%; height:100% }
-.ink-hall:has(.ink-intro:not(.is-dispersing)) .ink-navigation:not(:focus-within,:hover) { opacity:.24 }
+.ink-hall:has(.ink-intro:not(.is-dispersing)) .ink-navigation:not(:focus-within,:hover) { opacity:.74 }
+.ink-hall:has(.ink-intro:not(.is-dispersing)) .ink-navigation p { opacity:0 }
+.ink-navigation p { transition:opacity .4s }
 .ink-intro.is-dispersing::before { opacity:0 }
 .ink-intro.is-dispersing :is(.ink-kicker,.ink-directions,.ink-brushmark b) { opacity:0; transition:opacity .56s }
 .ink-intro.is-dispersing .ink-brushmark b { transition-delay:.4s }
@@ -192,7 +194,8 @@
   .ink-kicker,.ink-directions { animation:ink-arrival .45s .12s ease-out backwards }
 }
 @media (prefers-reduced-motion:reduce) {
-  .ink-intro.is-dispersing { animation:ink-arrival .4s ease-in reverse both }
+  @keyframes ink-fade-out { to { opacity:0 } }
+  .ink-intro.is-dispersing { animation:ink-fade-out .4s ease-in both }
 }
 @media (max-width:760px),(max-aspect-ratio:1/1) {
   .ink-intro { --ink-size:min(18.5vw,15svh) }

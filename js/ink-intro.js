@@ -20,8 +20,11 @@ window.showInkIntro = function (hall, flat, reduce) {
     clearTimeout(timer);
     cancelAnimationFrame(frame);
     layer.remove();
+    // 回廊还会保留关闭回调；退出后立即释放高分辨率画布。
+    layer.replaceChildren();
   }
   function dissolve(){
+    if(!layer.clientWidth || !layer.clientHeight){close();return;}
     layer.classList.add('is-dispersing');
     if(reduce.matches){
       timer=setTimeout(close,450);
