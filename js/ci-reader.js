@@ -38,7 +38,9 @@
     const paper = get('.ci-manuscript');
     let index, trigger, timer, touch, closing = false;
 
-    function unfold() {
+    const recital = window.createCiRecital(dialog, poem, () => fold(1, true));
+
+    function unfold(autoplay) {
       const book = books[index];
       paper.style.setProperty('--wash', book.color);
       const picture = get('.ci-painting');
@@ -55,18 +57,17 @@
       ).filter(Boolean);
       poem.style.setProperty('--columns', lines.length);
       poem.style.setProperty('--longest', Math.max(...lines.map(line => line.length)));
-      poem.replaceChildren(...lines.map(line => {
-        const span = document.createElement('span');
-        span.textContent = line;
-        return span;
-      }));
+      recital.load(lines, autoplay);
       // 从合卷状态开始过渡，首次 showModal 时也能看见双轴分开。
       paper.getBoundingClientRect();
       dialog.classList.add('ci-unfolded');
     }
 
-    function fold(step = 0) {
+    function fold(step = 0, autoplay = false) {
       if (closing || !dialog.open) return;
+      recital.stop();
+      recital.bar.inert = true;
+      poem.inert = true;
       closing = !step;
       index = (index + step + books.length) % books.length;
       clearTimeout(timer);
@@ -75,7 +76,7 @@
         if (closing) dialog.close();
         else {
           trigger = onChange(index);
-          unfold();
+          unfold(autoplay);
         }
       };
       if (reduced.matches) finish();
@@ -90,12 +91,20 @@
     };
     dialog.onclose = () => {
       clearTimeout(timer);
+      recital.stop();
       document.documentElement.classList.remove('ci-reading');
       if (trigger?.isConnected) trigger.focus({preventScroll:true});
       trigger = touch = null;
     };
+    window.addEventListener('pagehide', () => {
+      if (!dialog.open) return;
+      clearTimeout(timer);
+      recital.stop();
+      dialog.close();
+    });
     dialog.onkeydown = event => {
       if (event.altKey || event.metaKey || event.ctrlKey) return;
+      if (event.target.matches('select')) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         fold();
@@ -107,7 +116,7 @@
       if (!event.repeat) fold(event.key === 'ArrowRight' ? 1 : -1);
     };
     dialog.ontouchstart = event => {
-      touch = event.touches.length === 1 ? event.touches[0] : null;
+      touch = event.touches.length === 1 && !recital.bar.contains(event.target) ? event.touches[0] : null;
     };
     dialog.ontouchend = event => {
       if (!touch) return;
@@ -116,14 +125,17 @@
       if (Math.abs(dx) > Math.max(50, 2 * Math.abs(end.clientY - touch.clientY))) fold(dx < 0 ? 1 : -1);
       touch = null;
     };
-    return (i, source) => {
+    return (i, source, autoplay = false) => {
       if (dialog.open) return;
       index = i;
       trigger = source;
       closing = false;
       document.documentElement.classList.add('ci-reading');
+      document.getElementById('playback')?.pause();
+      window.speechSynthesis?.cancel();
       dialog.showModal();
-      unfold();
+      unfold(autoplay);
+      recital.play.focus({preventScroll:true});
     };
   };
 })();

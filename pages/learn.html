@@ -4,6 +4,8 @@
 <link rel="stylesheet" href="../css/halls.css">
 <link rel="stylesheet" href="../css/ci-shelf.css">
 <link rel="stylesheet" href="../css/ci-reader.css">
+<link rel="stylesheet" href="../css/ci-recital.css">
+<script defer src="../js/ci-recital.js"></script>
 <script defer src="../js/ci-reader.js"></script>
 <script defer src="../js/ci-shelf.js"></script>
 <script defer src="../js/studio.js"></script><script defer src="../js/mode.js"></script></head>
@@ -24,12 +26,16 @@
     <div aria-live="polite" aria-atomic="true">
       <h2></h2>
       <span class="ci-roman" aria-hidden="true"></span>
-      <p></p>
+      <p id="ci-excerpt"></p>
     </div>
     <button class="ci-forward" type="button" aria-label="下一阕"><svg viewBox="0 0 48 18" aria-hidden="true"><path d="M2 9h43L34 2m11 7-11 7"/></svg></button>
   </div>
   <div class="ci-foot">
     <span><span class="ci-keys">←　→　选词　　↵　展卷</span><span class="ci-touch">左右滑动选词，轻触展卷</span></span>
+    <button type="button" class="ci-read-aloud" aria-haspopup="dialog" aria-describedby="ci-excerpt">
+      <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-12v16m4-13v10m4-7v4"/></svg>
+      朗读本阕
+    </button>
     <a href="#practice">入斋习词 <svg viewBox="0 0 14 22" aria-hidden="true"><path d="M7 1v18l-5-6m5 6 5-6"/></svg></a>
   </div>
 </section>

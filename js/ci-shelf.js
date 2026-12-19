@@ -145,6 +145,8 @@
     };
   });
   const openReader = window.createCiReader({books, makeCover, onChange: index => select(index)});
+  const recital = shelf.querySelector('.ci-read-aloud');
+  recital.addEventListener('click', () => openReader(selected, recital, true));
 
   function layout() {
     const h = row.clientHeight;

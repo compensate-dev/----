@@ -156,13 +156,21 @@ dialog.ci-reader {
   line-height: 1.85;
   letter-spacing: .15em;
 }
-.ci-stanzas span {
-  display: block;
+.studio .ci-stanzas button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  position: relative;
+  writing-mode: inherit;
+  white-space: nowrap;
+  letter-spacing: inherit;
+  text-align: start;
+  text-shadow: inherit;
   border-right: 1px solid #e7cfa12b;
   padding-block: .05em;
   padding-inline-start: .4em;
 }
-.ci-stanzas span:first-child { color: var(--gold) }
+.ci-reader[data-recital=idle] .ci-stanzas button:first-child { color: var(--gold) }
 .ci-sign {
   align-self: flex-end;
   font: clamp(14px,1.3vw,26px)/1 Kai,serif;

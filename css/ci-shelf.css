@@ -356,16 +356,45 @@
 .ci-foot {
   margin: 0 4%;
   padding: 6px 0 max(2svh,env(safe-area-inset-bottom));
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   color: #f3dbbde0;
   font-size: 14px;
   letter-spacing: .1em;
 }
-.ci-foot a { display: inline-flex; align-items: center; min-height: 42px; gap: 10px; font-size: 16px }
+.ci-foot a { justify-self: end; display: inline-flex; align-items: center; min-height: 42px; gap: 10px; font-size: 16px }
 .ci-foot a:hover { color: #ffdb9f }
 .ci-foot svg { width: 13px }
+.ci-foot .ci-read-aloud {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75em;
+  min-height: 44px;
+  padding: .45em 1.45em;
+  color: #ffe1ac;
+  font: 400 clamp(16px,1.2vw,21px)/1.4 Kai,KaiTi,serif;
+  letter-spacing: .14em;
+  white-space: nowrap;
+  border: 1px solid #efc284a6;
+  background: linear-gradient(105deg,#ffd8891f,#ffedc00a),#25130f38;
+  box-shadow: inset 0 0 0 3px #26150c26,0 4px 14px #1d090b24;
+  transition: background-color .25s,border-color .25s,color .25s;
+}
+.ci-read-aloud svg {
+  width: 1.45em;
+  height: 1.25em;
+  color: var(--gold);
+  stroke-linecap: round;
+  stroke-width: 1.8;
+  filter: drop-shadow(0 0 4px #eebe6c55);
+}
+.ci-foot .ci-read-aloud:is(:hover,:focus-visible) {
+  color: #fff1cf;
+  background-color: #e4a64f26;
+  border-color: var(--gold);
+}
 .ci-touch { display: none }
 @media (pointer:coarse),(max-width:760px) {
   .ci-keys { display: none }
@@ -386,8 +415,13 @@
   .ci-caption h2 { font-size: clamp(37px,10vw,50px) }
   .ci-caption p { font-size: clamp(14px,4vw,18px); letter-spacing: .05em; text-wrap: balance }
   .ci-roman { font-size: 10px; letter-spacing: .16em }
-  .ci-foot { font-size: 12px; letter-spacing: .04em }
+  .ci-foot { font-size: 12px; letter-spacing: .04em; grid-template-columns: 1fr auto }
+  .ci-foot .ci-read-aloud { grid-column: 1/-1; grid-row: 1; justify-self: center }
   .ci-foot a { font-size: 15px }
+}
+@media (max-width:620px) and (max-height:705px) {
+  .ci-foot > span { display: none }
+  .ci-foot .ci-read-aloud { grid-column: 1; justify-self: start; padding-inline: 1em }
 }
 @media (min-width:961px) and (min-aspect-ratio: 2/1) {
   .ci-shelf:not([hidden]) { --book: 28vw }
