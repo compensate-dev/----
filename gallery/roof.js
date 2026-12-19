@@ -50,7 +50,7 @@ export function tiledRoof(material,wood,distant=false){
       }
       // 勾头端盖：用同心台阶剖面转出阳圈、凹地与中央乳钉。
       const rings=distant?[[.059,.018],[0,.018]]:[[.059,-.009],[.061,.022],[.053,.031],[.045,.03],[.041,.022],[.014,.022],[.009,.031],[0,.032]];
-      grid(rings.length,distant?7:15,s<0,(j,k)=>{
+      grid(rings.length,distant?7:15,s>0,(j,k)=>{
         const [r,out]=rings[j],angle=k*Math.PI/(distant?3:7);
         const h=r*Math.sin(angle),w=r*Math.cos(angle);
         return [s*(edge+out),height(edge,z0)+h,z0+w,w*3,h*3,[.75,.94,1.24,1.18,.69,.82,1.09,1.12][j]];
@@ -75,7 +75,7 @@ export function tiledRoof(material,wood,distant=false){
   const ridge=[[-.152,-.09],[-.152,-.042],[-.106,-.01],[-.094,.074],
     [-.106,.097],[-.082,.135],[-.042,.158],[0,.163],[.042,.158],[.082,.135],
     [.106,.097],[.094,.074],[.106,-.01],[.152,-.042],[.152,-.09]];
-  grid(2,ridge.length,false,(j,k)=>{
+  grid(2,ridge.length,true,(j,k)=>{
     const [x,h]=ridge[k],z=j?half:-half;
     return [x,4.98+h,z,k*.08,z,1.08];
   });

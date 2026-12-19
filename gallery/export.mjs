@@ -6,20 +6,19 @@ import {runInNewContext} from 'node:vm';
 
 const fromHere=name=>new URL(name,import.meta.url);
 const read=name=>readFile(fromHere(name),'utf8');
-const [collection,study,template]=await Promise.all([
-  read('../js/ink-collection.js'),read('../js/study.js'),read('viewer.html')
+const [shelf,collection,template]=await Promise.all([
+  read('../js/ci-shelf.js'),read('../js/ink-collection.js'),read('viewer.html')
 ]);
-const sandbox={window:{}};
+// 只初始化词库与展签，不启动书架界面。离线版无须解析页面脚本或另存一份词题。
+const sandbox={window:{addEventListener(){}}};
+runInNewContext(shelf,sandbox);
 runInNewContext(collection,sandbox);
-const works=sandbox.window.inkCollection.map(({title,style,edition,preview})=>({title,style,edition,src:preview}));
-// 从书斋同一份有序数据取出其余习帖，避免单文件和漫游展位顺序分叉。
-const entries=study.slice(study.indexOf('const studies ='),study.indexOf('const collection='));
-for(const [,image,title] of entries.matchAll(/\['((?:flight|added)-\d+)','([^']+)'/g)){
-  works.push({title,src:`../assets/image/calligraphy-${image}.png`});
-}
-if(works.length!==20)throw new Error('习帖清单变化，请核对展位数');
+const works=sandbox.window.inkCollection.map(({poemTitle,style,preview,src})=>({
+  poemTitle,style,preview,src:preview||src
+}));
+if(works.length!==20 || works.some(w=>!w.poemTitle || !w.style))throw new Error('请核对展位与书帖题签');
 const sources=['column-grain.jpg','rough_plaster_broken-rough.webp','courtyard-flagstone.jpg',
-  'hall-paper.jpg','hall-linen.jpg','hall-rock.jpg','hall-beam.jpg','hall-timber.jpg','hall-ebony.jpg','maple-pair.webp'];
+  'hall-paper.jpg','hall-linen.jpg','hall-rock.jpg','hall-moonbeam.jpg','hall-timber.jpg','hall-lattice.jpg','maple-pair.webp'];
 const files=[...sources.map(n=>'../assets/image/'+n),...works.map(w=>w.src)];
 const images=Object.fromEntries(await Promise.all(files.map(async path=>{
   const type=path.split('.').pop().replace('jpg','jpeg');

@@ -1,20 +1,17 @@
 // 入廊题签只在漫游首帧后出现；所有特效均在独立的短时图层上绘制。
-window.showInkIntro = function (hall, flat, reduce) {
+window.showInkIntro = function (hall, reduce) {
   const layer=document.createElement('div');
   layer.className='ink-intro';
   const touch=matchMedia('(pointer:coarse)').matches;
-  const guidance=flat
-    ? (touch ? ['滑动换帖','轻点赏析'] : ['方向键换帖','拖动浏览','点帖赏析'])
-    : (touch ? ['上下滑动行走','左右滑动转身','轻点赏析']
-      : ['<kbd>W</kbd><kbd>S</kbd> 行走','拖动鼠标转身','点帖赏析']);
+  const guidance=touch ? ['上下滑动行走','左右滑动转身','轻点赏析']
+    : ['<kbd>W</kbd><kbd>S</kbd> 行走','拖动鼠标转身','点帖赏析'];
   layer.innerHTML=`
     <div class="ink-prologue">
       <div class="ink-kicker" aria-hidden="true">李煜词句习帖</div>
-      <div class="ink-brushmark" aria-hidden="true"><span></span><b>重光</b></div>
+      <div class="ink-brushmark" aria-hidden="true"><span>墨色回廊</span><b>重光</b></div>
       <div class="ink-directions" role="status">${guidance.map(s=>`<span>${s}</span>`).join('')}</div>
     </div>`;
   const title=layer.querySelector('.ink-brushmark span');
-  title.textContent=hall.querySelector('#ink-title').textContent;
   let frame, timer;
   function close(){
     clearTimeout(timer);

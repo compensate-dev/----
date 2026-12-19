@@ -74,9 +74,7 @@ export function enclosure(panel,wallMat){
 }
 
 // 每四间合为一个裁剪单元。静态木石用实例矩阵；灯、挂轴、每间独立投影的地面仍可单独运动。
-export function instanceBays(panel,bays,world,pickables,taper,radius){
-  const sources=panel.children.filter(o=>o.isMesh && o.name!=='青石铺墁' && o.name!=='石灰墙身与窗洞'
-    && o.castShadow && !o.morphTargetInfluences);
+export function instanceBays(sources,bays,world,pickables,taper,radius){
   for(const source of sources){
     const far=source.userData.distant;
     if(far)taper(far,radius);

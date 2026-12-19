@@ -95,8 +95,8 @@ export function sunbeams(room,gl,scene,invalidate){
   for(const [file,materials] of [
     ['courtyard-flagstone',[room.floorMat]],
     ['hall-timber',[material('美人靠与挂落')]],
-    ['hall-beam',[material('栗色木构')]],
-    ['hall-ebony',[material('槛窗与挂落')]],
+    ['hall-moonbeam',[material('栗色木构')]],
+    ['hall-lattice',[material('槛窗与挂落')]],
     ['hall-rock',[material('青石柱础'),material('青石勒脚'),room.world.getObjectByName('苔石').material]]
   ]){
     loader.load(`../assets/image/${file}.jpg`,tex=>{

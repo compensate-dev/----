@@ -95,10 +95,13 @@
   outline-offset:-3px;
 }
 .ink-label { display:flex; gap:.65em; align-items:baseline; color:#362e24; line-height:1.25; text-align:left }
-.ink-mount .ink-label { position:absolute; top:105%; left:0; width:max-content; font-size:clamp(14px,2.3svh,28px) }
+.ink-mount .ink-label { position:absolute; top:105%; left:0; width:100%; font-size:clamp(14px,min(2.1svh,1.52vw),26px) }
 .ink-label b { font:normal .75em Georgia,serif; color:#915c39; padding-right:.65em; border-right:1px solid #90644080 }
-.ink-label strong { font-weight:normal; letter-spacing:.1em }
-.ink-label small { display:block; margin:.25em 0 0; color:#655340; font-size:.8em; letter-spacing:.025em }
+.ink-label > span { min-width:0 }
+.ink-label strong { display:block; font-weight:normal; letter-spacing:.015em; line-height:1.42 }
+.ink-label strong span { display:inline-block; white-space:nowrap }
+.ink-label strong span:first-child { margin-left:-.45em }
+.ink-label small { display:block; margin:.32em 0 0; color:#765537; font-size:.82em; letter-spacing:.1em }
 @media (hover:hover) {
   .ink-hall:not(.approaching) :is(.ink-mount,.ink-tile):hover .ink-paper {
     translate:0 -5px;
@@ -124,7 +127,7 @@
 .ink-sign span::before { content:""; display:inline-block; width:2.3em; height:1px; background:currentColor; margin-right:1em; vertical-align:middle }
 .studio .ink-sign h1 { margin-left:-.05em; font:normal clamp(52px,min(7.1vw,11.6svh),154px)/1 Hong,Kai,serif; letter-spacing:.013em; color:#183b34 }
 .ink-sign b { transform:rotate(4deg); font-size:clamp(13px,1.35vw,23px) }
-/* 漫游时题签移到开场，保留原来的语义标题与总览题签。 */
+/* 总览保留页标题，平面展厅与三维漫游只保留语义标题。 */
 .ink-hall:not(.is-grid) .ink-sign {
   position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
 }
@@ -234,9 +237,12 @@
 .is-grid .ink-sign h1 { font-size:clamp(46px,5.2vw,84px) }
 .ink-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5svh clamp(22px,3vw,64px) }
 .ink-tile .ink-paper { height:auto; aspect-ratio: .76 }
-.ink-tile .ink-label { margin-top:1em; font-size:clamp(17px,1.4vw,28px) }
+.ink-tile { display:flex; flex-direction:column; container-type:inline-size }
+.ink-tile .ink-label { margin-top:1em; font-size:clamp(16px,1.3vw,27px); width:100% }
+.ink-tile .ink-label strong span { display:block }
 .ink-tile[aria-current] strong { color:#a03122 }
-.ink-tile[aria-current] strong::after { content:'◆'; font-size:.55em; margin-left:.7em; vertical-align:middle }
+.ink-tile[aria-current] .ink-label b { color:#a03122; border-color:currentColor }
+.ink-tile[aria-current] small::after { content:'◆'; color:#a03122; font-size:.65em; margin-left:.7em; vertical-align:middle }
 @media (max-width:980px) {
   .ink-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .ink-navigation { gap:10px }
@@ -260,6 +266,15 @@
   .ink-mount .ink-label { font-size:clamp(14px,2.1svh,21px) }
   .ink-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px 6vw }
   .ink-tile .ink-label { font-size:16px; margin-top:12px }
+}
+@media (max-width:460px) {
+  .ink-label { gap:.5em }
+  .ink-label b { padding-right:.5em }
+  .ink-tile .ink-label { font-size:clamp(14px,3.95vw,17px) }
+}
+/* 最窄展签为七字首句、书名号和左侧展位编号留足空间。 */
+@container (max-width: 166px) {
+  .ink-tile .ink-label { font-size:min(16px,9.65cqi) }
 }
 @media (max-width:390px) {
   .ink-modes svg { display:none }
@@ -335,12 +350,16 @@
 .is-walking:not(.is-grid) .ink-current-work {
   display:inline-block; padding:0 12px 0 0; font:normal clamp(20px,2vw,34px)/1.4 Kai,serif;
 }
-.is-walking:not(.is-grid) .ink-current-work:not([data-edition=""])::before {
-  content:attr(data-edition); display:block; position:absolute; bottom:100%;
+.is-walking:not(.is-grid) .ink-current-work[data-script]::before {
+  content:attr(data-script); display:block; position:absolute; bottom:100%;
   left:50%; transform:translateX(-50%); color:#ffe0a5;
   font:normal 15px/1.6 Kai,serif; letter-spacing:.12em; text-shadow:0 1px 4px #1a0b03;
 }
-.ink-detail .ink-focus { letter-spacing:.08em; color:#875330 }
+.studio .ink-detail #ink-work-title {
+  font-size:clamp(22px,min(3.15vw,4.8svh),38px);
+  line-height:1.4; letter-spacing:.01em; text-wrap:balance; margin-left:-.44em;
+}
+.ink-detail .ink-focus { letter-spacing:.1em; color:#875330 }
 .ink-versions:not([hidden]) {
   display:flex; flex-wrap:wrap; align-items:center; gap:.3em .55em;
   margin:.7em 0 0; padding:.5em 0; width:100%; font-size:15px;

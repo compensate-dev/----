@@ -35,6 +35,7 @@ export function projectPaving(mesh,bay){
 // 采样同一张照片的明暗，R 存起伏，G 存粗糙度。石缝比被踩磨的石面更粗糙。
 export function photoFinish(tex,materials,kind,anisotropy){
   const paving=kind==='courtyard-flagstone',rock=kind==='hall-rock';
+  const beam=kind==='hall-moonbeam',lattice=kind==='hall-lattice';
   const {width,height}=tex.image;
   const canvas=document.createElement('canvas');
   canvas.width=width;
@@ -45,6 +46,13 @@ export function photoFinish(tex,materials,kind,anisotropy){
   const rg=new Uint8ClampedArray(width*height*2);
   for(let i=0,j=0;i<rgba.length;i+=4,j+=2){
     const value=.299*rgba[i]+.587*rgba[i+1]+.114*rgba[i+2];
+    if(beam||lattice){
+      // 两张木料的明度中点分别约为 88、61；沿同一组暗孔做微凹和较粗糙的哑面。
+      const grain=(value-(beam?88:61))*(beam?2.4:4.1);
+      rg[j]=127+grain;
+      rg[j+1]=211-grain*.46;
+      continue;
+    }
     const surface=paving?T.MathUtils.smoothstep(value,52,197):rock?T.MathUtils.smoothstep(value,5,125):value/160;
     rg[j]=paving?25+surface*159+value*.15:rock?45+surface*154:68+surface*125;
     rg[j+1]=paving?235-86*surface:rock?238-41*surface:208-46*surface;
@@ -55,10 +63,12 @@ export function photoFinish(tex,materials,kind,anisotropy){
   for(const map of [tex,relief]){
     map.channel=paving?1:0;
     // 木构几何沿 V 轴展开，横纹照片和起伏图一起转向，深木纵纹直接使用。
-    if(kind==='hall-beam'){
+    if(beam){
       map.center.set(.5,.5);
       map.rotation=Math.PI/2;
-      map.repeat.set(1.05,.64);
+      map.repeat.set(1.24,.68);
+    }else if(lattice){
+      map.repeat.set(.87,1.3);
     }
     map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
     map.magFilter=T.LinearFilter;
@@ -81,10 +91,10 @@ export function photoFinish(tex,materials,kind,anisotropy){
       mat.roughness=1;
     }else{
       // 校正木色与已有彩色顶点相乘的暗化，保留深浅木料的区别。
-      if(kind==='hall-ebony')mat.color.setRGB(13.5,16,18);
-      else if(kind==='hall-beam')mat.color.setRGB(3.2,5.1,6.7);
+      if(lattice)mat.color.setRGB(9.6,10.7,11.4);
+      else if(beam)mat.color.setRGB(4.9,4.35,3.24);
       else mat.color.multiply(new T.Color(5.4,11.8,16.8));
-      mat.bumpScale=kind==='hall-ebony'?.0011:.0018;
+      mat.bumpScale=lattice?.00066:beam?.00105:.0018;
     }
     mat.needsUpdate=true;
   }

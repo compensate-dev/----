@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 const span = 4.6;
 const end = -span / 2;
+const lampX = 1.39;
 const chestnut = 0x794032, walnut = 0x512b21;
 const bronze = 0xc18b51, celadon = 0x427670, brass = 0xf4ca89;
 
@@ -162,7 +163,7 @@ function beamPainting() {
 export function buildBay() {
   const group = new THREE.Group();
   group.name = '画廊 · 梁架';
-  const timber = [], shafts = [], bases = [], paint = [], metal = [], silk = [];
+  const timber = [], corbels = [], shafts = [], bases = [], paint = [], metal = [], silk = [];
   // 柱脚到柱头是刚体，环形平面只收斜开间，不能压扁柱身和覆盆。
   let post;
   const color = new THREE.Color();
@@ -186,7 +187,7 @@ export function buildBay() {
       // 柱根、梁下、斗栱深处的遮蔽，以及宫灯向相邻木作反射的微暖色。
       const contact = 0.48 * Math.exp(-py * 6) + 0.27 * Math.exp(-Math.abs(py - 3.78) * 10)
         + 0.24 * Math.exp(-Math.abs(px - 2.32) * 5 - dz * 3);
-      const warmth = 0.7 * Math.exp(-((px - 1.56) ** 2 + (py - 2.69) ** 2 + dz ** 2) * 2);
+      const warmth = 0.7 * Math.exp(-((px - lampX) ** 2 + (py - 2.69) ** 2 + dz ** 2) * 2);
       rgb[3 * i] = color.r * (1 - contact + warmth);
       rgb[3 * i + 1] = color.g * (1 - contact + warmth * 0.52);
       rgb[3 * i + 2] = color.b * (1 - contact + warmth * 0.2);
@@ -225,9 +226,33 @@ export function buildBay() {
     add(batch, g, tint, x, y, z);
   }
 
-  // 雀替下缘沿云头回卷，沿同一轮廓镶一条窄铜边。
+  // 月梁：整根梁从剖面放样，梁背平承平棊，梁腹起拱，梁肩与灯座处留平。
+  function moonBeam(){
+    const halfLength=2.165,steps=24,flatStart=halfLength*7/12;
+    const side=[[.162,3.701],[.17,3.693],[.17,3.289],[.18,3.283],
+      [.185,3.275],[.185,3.261],[.178,3.254],[.178,3.225],[.166,3.213],[.155,3.211]];
+    const section=[...side,...side.slice().reverse().map(([z,y])=>[-z,y])];
+    const profile=new THREE.Shape(section.map(([z,y])=>new THREE.Vector2(-z,y)));
+    const g=new THREE.ExtrudeGeometry(profile,{depth:halfLength*2,steps,bevelEnabled:false});
+    g.translate(0,0,-halfLength).rotateY(Math.PI/2);
+    const {position:p,uv,normal:n}=g.attributes;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      // 只削出梁腹下缘。纹理按原木料投影，不随弓形轮廓一同弯曲。
+      const rise=.077*Math.max(0,1-(x/flatStart)**2)**2;
+      const h=y+(y<3.3?rise:0);
+      p.setY(i,h);
+      const face=Math.abs(n.getZ(i))>.7;
+      uv.setXY(i,(face?h-3.45:z)*1.6,(Math.abs(n.getX(i))>.7?h-3.45:x)*.42);
+    }
+    g.computeVertexNormals();
+    add(timber,g,0x663628,0,0,end);
+  }
+
+  // 牛腿状云头雀替。出挑止于吊盘之外，铜线与两层木雕分别归入金属、细木作批次。
   function corbel(side) {
     const x = side * 2.32;
+    const reach = .72;
     const profile = new THREE.Shape();
     profile.moveTo(0, 0);
     profile.lineTo(1.18, 0);
@@ -239,17 +264,21 @@ export function buildBay() {
     profile.quadraticCurveTo(0.24, -0.66, 0, -0.69);
     profile.closePath();
     for (const [depth, scale, tint, batch] of [
-      [0.15, 1, walnut, timber], [0.158, 0.93, bronze, metal], [0.166, 0.87, chestnut, timber]
+      [0.15, 1, walnut, corbels], [0.158, 0.93, bronze, metal], [0.166, 0.87, chestnut, corbels]
     ]) {
       const g = new THREE.ExtrudeGeometry(profile, {depth:depth-.004, bevelSize:.002,bevelThickness:.002,bevelSegments:1,curveSegments:5});
       g.translate(0,0,.002);
-      g.scale(scale, scale*.76, 1);
-      const {position:p,uv}=g.attributes;
-      for(let i=0;i<p.count;i++)uv.setXY(i,p.getY(i)*1.6,p.getX(i)*.42);
+      g.scale(scale*reach, scale*.76, 1);
+      const {position:p,uv,normal:n}=g.attributes;
+      for(let i=0;i<p.count;i++){
+        // 立面取木高、底面取进深，消除弧底沿挤出方向拉成色带的问题。
+        const cross=Math.abs(n.getZ(i))>.7?p.getY(i):p.getZ(i)-depth/2;
+        uv.setXY(i,cross*1.6,(Math.abs(n.getX(i))>.76?p.getY(i):p.getX(i))*.42);
+      }
       if (side > 0) g.rotateY(Math.PI);
       add(batch, g, tint, x, 3.211, end + side * depth / 2);
     }
-    const rosette = x - side * 0.48;
+    const rosette = x - side * 0.48 * reach;
     for (const face of [-1, 1]) {
       block(metal, bronze, rosette, 3.109, end + face * 0.085, .109,.109,.012,Math.PI/4);
       block(paint, celadon, rosette, 3.109, end + face * 0.093, .082,.082,.01,Math.PI/4);
@@ -355,7 +384,7 @@ export function buildBay() {
   }
 
   function lantern() {
-    const x = 1.56, z = end, y = 2.69;
+    const x = lampX, z = end, y = 2.69;
     const ring = (batch, tint, offset, a, b, h) => round(batch, tint, x, y + offset, z, a, b, h, 8);
     // 吊盘嵌入梁底，两道穿环以赭色绳索相连。
     ring(paint, 0x743225, .402, .006, .006, .176);
@@ -438,8 +467,7 @@ export function buildBay() {
   for (let i = -3; i <= 3; i++) {
     block(timber, chestnut, 0, 3.746, i * span / 8, 4.58, 0.086, 0.074);
   }
-  block(timber, walnut, 0, 3.494, end, 4.33, 0.414, 0.34);
-  block(timber, chestnut, 0, 3.249, end, 4.33, 0.076, 0.371);
+  moonBeam();
   for(const s of [-1,1]){
     // 梁肩抵住纵枋的内皮；端部缩成短榫，明榫头仅露出一厘米。
     block(timber,chestnut,s*2.32,3.316,end,.31,.054,.285);
@@ -456,7 +484,7 @@ export function buildBay() {
   }
   for (const side of [-1, 1]) {
     column(side);
-    round(metal, bronze, side * 1.56, 3.211, end, .038, .024, .021, 8);
+    round(metal, bronze, side * lampX, 3.211, end, .038, .024, .021, 8);
   }
 
   function merge(name, parts, material, parent = group) {
@@ -480,6 +508,7 @@ export function buildBay() {
     return [202 + 36 * speck, 82 + 143 * tarnish, 249 - 116 * tarnish];
   });
   merge('栗色木构', timber, railingMaterial());
+  merge('牛腿与雀替', corbels, new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,color:0xc2b5a7}));
   merge('青石柱础', bases, new THREE.MeshStandardMaterial({vertexColors:true,roughness:.87}));
   merge('木纹圆柱', shafts, new THREE.MeshStandardMaterial({
     color:0x713929, vertexColors:true, roughness:.74, metalness:0, bumpScale:.0014
@@ -494,7 +523,7 @@ export function buildBay() {
   // 灯盘留在梁上。只建一盏灯的局部模型，所有开间共用几何和材质。
   const lamp = new THREE.Group();
   lamp.name = '宫灯';
-  lamp.position.set(1.56, 3.185, end);
+  lamp.position.set(lampX, 3.185, end);
   timber.length = paint.length = metal.length = 0;
   lantern();
   merge('灯骨', timber, group.getObjectByName('栗色木构').material, lamp);
@@ -524,7 +553,7 @@ export function buildBay() {
     mesh.geometry.morphAttributes.position = bend;
     mesh.updateMorphTargets();
   }
-  for (const child of lamp.children) child.geometry.translate(-1.56, -3.185, -end);
+  for (const child of lamp.children) child.geometry.translate(-lampX, -3.185, -end);
   group.add(lamp);
   return group;
 }

@@ -64,12 +64,14 @@ function painting(work,index,image) {
     ctx.strokeRect(x-5,y-5,iw+10,ih+10);
     ctx.imageSmoothingQuality='high';
     ctx.drawImage(image,x,y,iw,ih);
-    // 题签只落在下端锦地，同词异帖以书体和版本区分。
-    const label=[work.title,work.style,work.edition].filter(Boolean).join(' · ');
-    ctx.textAlign='center';ctx.font='29px Kai,serif';ctx.fillStyle='#fff1d5';
-    ctx.fillText(`${String(index+1).padStart(2,'0')}　${label}`,w/2,990,550);
+    // 题签落在下端锦地，字号分主次，全文与总览共用同一份展签。
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='30px Kai,KaiTi,STKaiti,serif';ctx.fillStyle='#fff1d5';
+    ctx.fillText(work.poemTitle,w/2,965,536);
+    ctx.font='21px Kai,KaiTi,STKaiti,serif';ctx.fillStyle='#ffe0ac';
+    ctx.fillText(work.style,w/2,995);
     // 后到的装裱纹理也在此画布叠加；给原作留出永久镂空，避免宣纸乘色污染金字。
-    if(work.style){
+    if(work.preview){
       ctx.beginPath();
       ctx.rect(0,0,w,h);
       ctx.rect(x,y,iw,ih);
@@ -247,7 +249,7 @@ export function interior(works,images,gl,maple) {
     return {number:i,group,art,lamps,dust};
   });
   panel.add(...fixed);
-  instanceBays(panel,bays,world,pickables,taper,radius);
+  instanceBays(fixed,bays,world,pickables,taper,radius);
   const earth=new T.Mesh(new T.RingGeometry(radius+2.42,57,100).rotateX(-Math.PI/2),
     new T.MeshStandardMaterial({color:0x52503a,roughness:1}));
   earth.position.y=-.449;

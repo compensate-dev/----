@@ -91,9 +91,10 @@ function joineryDetails(frame,bar){
     const p=[],uv=[],idx=[];
     let length=0;
     const count=points.length;
-    for(let i=0;i<count;i++){
-      const [z,y]=points[i];
-      const a=points[i?i-1:closed?count-1:0],b=points[i+1<count?i+1:closed?0:i];
+    // 闭合压线在起点留一道 UV 缝，不把最后一条窗梃反向拉满整圈木纹。
+    for(let i=0;i<count+(closed?1:0);i++){
+      const [z,y]=points[i%count];
+      const a=points[i?i-1:closed?count-1:0],b=points[i+1<count?i+1:closed?(i+1)%count:i];
       if(i)length+=Math.hypot(z-a[0],y-a[1]);
       const back=new T.Vector2(z-a[0],y-a[1]).normalize();
       const next=new T.Vector2(b[0]-z,b[1]-y).normalize();
@@ -103,8 +104,8 @@ function joineryDetails(frame,bar){
         const [dx,d]=section[k];
         p.push(x+dx,y+tangent.x*d*scale,z-tangent.y*d*scale);
         uv.push(k*r*.9,length*.42);
-        if(i||closed){
-          const u=((i+count-1)%count)*8,v=i*8,j=(k+1)%8;
+        if(i){
+          const u=(i-1)*8,v=i*8,j=(k+1)%8;
           idx.push(u+k,u+j,v+k,u+j,v+j,v+k);
         }
       }
@@ -173,9 +174,9 @@ function joineryDetails(frame,bar){
 // 两侧槛窗让开正中的习帖；纸背使用低强度漫透光，木棂单独投影。
 export function traditional(panel){
   const wood=finish('wood'),stone=finish('stone');
-  const joinery=new T.MeshStandardMaterial({vertexColors:true});
-  joinery.roughness=.86;
-  joinery.color.setHex(0xc2b5a7);
+  // 将牛腿木雕转入窗棂所在的深木批次；铜嵌边仍跟随各自的金属材质。
+  const brackets=panel.getObjectByName('牛腿与雀替');
+  const joinery=brackets.material;
   wood.color.setHex(0xe1d5c9);
   wood.bumpScale=.00135;
   const lantern=panel.getObjectByName('八角灯纱');
@@ -291,10 +292,12 @@ export function traditional(panel){
   }
   const join=parts=>mergeGeometries(parts.map(g=>g.index?g.toNonIndexed():g));
   const plinth=new T.Mesh(join(base),stone);
-  const lattice=new T.Mesh(join(frame),joinery);
+  const carved=brackets.geometry;
+  brackets.geometry=join([...frame,carved]);
+  carved.dispose();
   const windows=new T.Mesh(join(paper),gauze);
   plinth.name='青石勒脚';
-  lattice.name='槛窗与挂落';
+  brackets.name='槛窗与挂落';
   windows.name='透光窗纸';
-  panel.add(surface,plinth,lattice,windows);
+  panel.add(surface,plinth,windows);
 }

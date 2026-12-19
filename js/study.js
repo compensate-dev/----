@@ -8,65 +8,20 @@
   const heading = q('.studyhead');
   const home = q('.study-lobby');
   const nav = q('.hallbar [aria-current]');
-  const studies = [
-    ['flight-05','春花秋月','虞美人','行气与疏密',
-      '几行小字纵向排布，行与行之间留着整齐的白。细看「春花秋月」，四字笔画多少不同，落在一行里却有相近的分量。',
-      '先用淡铅笔标出每行的中轴。连写「春花秋月」，让「月」稍窄一些，再退开看四个字的重心。'],
-    ['added-03','水长东','相见欢','提按与舒展',
-      '这列字在狭长的纸面上起伏。「水」的左右两笔向外舒开，和上面较紧凑的字形成对照，行末因而有了余韵。',
-      '单练「水」字。先立稳中间的竖钩，再向两边铺开撇捺；捺脚稍按，向右缓缓提锋。'],
-    ['added-06','四十年来','破阵子','方圆与重心',
-      '开头的「四」围合，「十」却只用横竖两笔撑开空间。一密一疏，字形换了，纵向的重心依然相接。',
-      '写两遍「四十」。第一遍刻意放慢，找出「四」的中心；第二遍让「十」的竖画从这条中线上落下。'],
-    ['flight-11','晚来风','相见欢','两行相让',
-      '两列字并置，长笔偶尔探进列间，又给邻字留下余地。把视线放在两行之间，白处也有宽窄变化。',
-      '先只临右列，再补左列。写到向外伸展的笔画时，看看对面有没有长笔相迎，让其中一笔收短。'],
-    ['added-08','五更寒','浪淘沙令','收放与转折',
-      '从「五」到「更」，横画之间的空白逐渐收窄。到「寒」字，宝盖下的笔画聚拢，撇捺又向两边舒开。',
-      '把「五更寒」写进三个等高的格子。先找准「五」的上下两横，再看「更」的撇从哪里穿出，最后给「寒」字下方的两点留出余地。'],
-    ['flight-04','小楼昨夜','虞美人','中宫与外势',
-      '「小」两侧的点画间隔开阔，接到笔画繁密的「楼」，一行字忽然收紧。左右两列的墨色彼此呼应。',
-      '试写「小楼」。「小」的中竖定好方向，再落两旁的点；「楼」的木旁略窄，右半边收在同一重心周围。'],
-    ['added-09','无限江山','浪淘沙令','疏密与呼应',
-      '「限」字左右紧凑，接着的「江」「山」笔画渐少。尤其是「山」的几笔，把上面密密的字势轻轻放开。',
-      '单临「江山」。写「江」时，把三点水的末笔向右上提，接住「工」的起笔。再把「山」的中竖对准上一字的重心。'],
-    ['flight-07','何时了','虞美人','轻重与节拍',
-      '「春花秋月何时了」连成一线，字身时宽时窄。末尾的「了」笔画很少，曲线的长短就格外显眼。',
-      '连临「何时了」三次。每次只改变「了」的收笔长度，比较哪一遍与前两个字衔接最自然。'],
-    ['flight-08','朱颜改','虞美人','密处留白',
-      '「朱」的撇捺向两侧展开，到了「颜」，笔画多了，字的外轮廓却没有随之胀大。细看两字之间的留白，能看出这一收一放。',
-      '先写「朱」定下这一行的宽度。写到「颜」时，把左右两部分靠拢，留出横画间的细白；「改」的末捺再舒展开。'],
-    ['flight-14','故国不堪','虞美人','字距与连势',
-      '两行行书的落笔有轻重变化。相邻的字很少完全粘连，笔锋离纸的地方，仍能看出下一笔的去向。',
-      '取「故国不堪」四字。每写完一字，笔尖在空中顺势移到下一字的起点，让字断开，动作连着走。']
-  ].map(([image,title,tune,focus,comment,tip]) => ({
-    src:`../assets/image/calligraphy-${image}.png`,title,tune,focus,comment,tip
-  }));
-  const collection=window.inkCollection.filter(work=>
-    ['src','title','tune','focus','comment','tip'].every(key=>work[key]?.trim())
-  );
-  const works=[...collection,...studies];
-  // 题签沿用书帖原词牌，按摘句从书架正文定位同词牌下的具体一阕。
-  const shelfTunes={浪淘沙:'浪淘沙令',忆江南:'望江南'};
-  for(const work of works){
-    const tune=shelfTunes[work.tune] || work.tune;
-    const poem=window.ciBooks.find(book=>book.tune===tune && book.text.includes(work.title));
-    work.poemTitle=`《${work.tune}·${poem?.name || work.title}》`;
-  }
+  const works=window.inkCollection;
   const versions=q('.ink-versions');
-  const byline=work=>[work.style,work.edition].filter(Boolean).join(' · ');
   function showVersions(work) {
-    const peers=collection.filter(item=>item.tune===work.tune && item.title===work.title);
-    versions.hidden=!work.style || peers.length<2;
+    const peers=works.filter(item=>item.poemTitle===work.poemTitle);
+    versions.hidden=peers.length<2;
     if(versions.hidden)return;
-    const group=`${work.tune}·${work.title}`;
+    const group=work.poemTitle;
     if(versions.dataset.group!==group){
       versions.dataset.group=group;
       versions.replaceChildren(...peers.map(item=>{
         const button=document.createElement('button');
         button.type='button';
-        button.textContent=item.edition==='细笔'?'细笔行草':item.edition || item.style;
-        button.setAttribute('aria-label',byline(item));
+        const label=`${number(works.indexOf(item)+1)} ${item.style}`;
+        button.textContent=label;
         button.onclick=()=>inspect(works.indexOf(item));
         return button;
       }));
@@ -79,7 +34,7 @@
   const gallery=window.createInkGallery(hall,works,inspect);
   function showSample() {
     const work=works[sample];
-    const subject=[`《${work.tune}》${work.title}`,byline(work),work.focus].filter(Boolean).join(' · ');
+    const subject=[work.poemTitle,work.style,work.focus].join(' · ');
     q('#brush').dataset.focus=subject;
     q('.ink-example img').src=work.preview || work.src;
     q('.ink-example span').textContent=subject;
@@ -88,10 +43,10 @@
     current=wrap(n);
     const work=works[current];
     q('.ink-zoom img').src=work.src;
-    q('.ink-zoom img').alt=`《${work.tune}·${work.title}》${byline(work) || '书法习帖'}`;
-    q('.ink-index').textContent=`习帖　${number(current+1)} / ${works.length}　·　《${work.tune}》`;
-    q('#ink-work-title').textContent=work.title;
-    q('.ink-focus').textContent=[byline(work),work.focus].filter(Boolean).join('　｜　');
+    q('.ink-zoom img').alt=`${work.poemTitle}，${work.style}`;
+    q('.ink-index').textContent=`习帖　${number(current+1)} / ${works.length}　·　${work.focus}`;
+    q('#ink-work-title').textContent=work.poemTitle;
+    q('.ink-focus').textContent=work.style;
     showVersions(work);
     q('.ink-tip').textContent=work.tip;
     q('.ink-comment').textContent=work.comment;
@@ -142,7 +97,7 @@
     desk.hidden=heading.hidden=!['grade','write'].includes(view);
     nav.href='#home';
     nav.textContent=view==='home'?'词学书斋':'← 返回书斋';
-    document.title=`${({home:'词学书斋',brush:'墨迹回廊',grade:'书法评鉴',write:'填词写作',voice:'吟诵书架'})[view]}｜一梦江愁`;
+    document.title=`${({home:'词学书斋',brush:'书法展厅',grade:'书法评鉴',write:'填词写作',voice:'吟诵书架'})[view]}｜一梦江愁`;
     document.querySelector('meta[name=theme-color]').content=view==='voice'?'#682b30':'#f2ecd9';
     if(view==='voice')window.dispatchEvent(new Event('ci:voice'));
     if(view==='brush')gallery.enter(lastRouteWasGrade ? sample : gallery.current);

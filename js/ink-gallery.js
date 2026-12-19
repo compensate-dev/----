@@ -18,9 +18,11 @@ window.createInkGallery = function (hall, works, inspect) {
     dismissIntro=null;
   }
   function beginIntro(){
-    if(!introPending || hall.hidden || gridMode || loading || (!walk && !unavailable))return;
+    // 只在三维场景就绪且确实切入漫游时落款，平面回退、观庭、总览均不播放。
+    if(!introPending || !walk || unavailable || loading || gridMode || hall.hidden ||
+      !hall.classList.contains('is-walking') || hall.matches('.is-garden,.architecture-only'))return;
     introPending=false;
-    dismissIntro=window.showInkIntro(hall,unavailable,reduce);
+    dismissIntro=window.showInkIntro(hall,reduce);
   }
   function inspectWork(index){
     endIntro();
@@ -57,6 +59,7 @@ window.createInkGallery = function (hall, works, inspect) {
     if(unavailable || loading || walk || gridMode || hall.hidden)return;
     if(location.protocol==='file:' || !window.WebGL2RenderingContext){
       unavailable=true;
+      endIntro();
       hint.textContent=location.protocol==='file:'?'平面展览 · 前往在线回廊':'平面展览 · 点开赏析';
       if(location.protocol==='file:'){
         const link=document.createElement('a');
@@ -72,17 +75,17 @@ window.createInkGallery = function (hall, works, inspect) {
     function fail(error){
       if(unavailable)return;
       unavailable=true;
+      endIntro();
       console.warn('三维回廊未能载入',error);
       loading=false;
       notice.hidden=true;
-      hall.classList.remove('is-walking');
+      hall.classList.remove('is-walking','is-garden');
       gardenButton.hidden=true;
       hint.textContent=originalHint;
       const old=walk;
       walk=null;
       setTimeout(()=>old?.dispose(),0);
       select(current);
-      beginIntro();
     }
     const script=document.createElement('script');
     script.src='../js/ink-build/hall.js';
@@ -125,9 +128,10 @@ window.createInkGallery = function (hall, works, inspect) {
     el.type='button';
     el.className=inGrid?'ink-tile':'ink-mount';
     el.innerHTML='<span class="ink-paper"><img alt="" draggable="false"></span>'+
-      '<span class="ink-label"><b></b><span><strong></strong><small></small></span></span>';
-    const item={el, image:el.querySelector('img'), title:el.querySelector('strong'),
-      tune:el.querySelector('small'), number:el.querySelector('b')};
+      '<span class="ink-label"><b></b><span><strong><span></span><span></span></strong><small></small></span></span>';
+    const [tune,firstLine]=el.querySelectorAll('strong span');
+    const item={el, image:el.querySelector('img'), tune, firstLine,
+      script:el.querySelector('small'), number:el.querySelector('b')};
     el.onclick=e=>{
       if (transition || (!inGrid && moved && e.detail)) return;
       open(item);
@@ -140,11 +144,13 @@ window.createInkGallery = function (hall, works, inspect) {
     item.index=n;
     item.el.dataset.index=n;
     item.el.dataset.paper=n%5;
-    item.title.textContent=work.title;
-    const medium=[work.style,work.edition].filter(Boolean).join(' · ');
-    item.tune.textContent=medium || `《${work.tune}》`;
+    // 题签只在词牌与首句之间折行，避免拆开「春花秋月」「林花」等词组。
+    const split=work.poemTitle.indexOf('·')+1;
+    item.tune.textContent=work.poemTitle.slice(0,split);
+    item.firstLine.textContent=work.poemTitle.slice(split);
+    item.script.textContent=work.style;
     item.number.textContent=number(n);
-    item.el.setAttribute('aria-label',`赏析《${work.tune}》${work.title}，${medium || work.focus}`);
+    item.el.setAttribute('aria-label',`赏析${work.poemTitle}，${work.style}，第${n+1}幅`);
     item.image.src=work.preview || work.src;
   }
   function updateCurrent(n) {
@@ -154,9 +160,8 @@ window.createInkGallery = function (hall, works, inspect) {
     const work=works[current];
     const title=work.poemTitle;
     if(activeTitle.textContent!==title)activeTitle.textContent=title;
-    const edition=[work.style,work.edition].filter(Boolean).join(' · ');
-    if(activeTitle.dataset.edition!==edition)activeTitle.dataset.edition=edition;
-    const label=`赏析${title} ${edition || work.focus}`;
+    if(activeTitle.dataset.script!==work.style)activeTitle.dataset.script=work.style;
+    const label=`赏析${title}，${work.style}，第${current+1}幅`;
     if(activeTitle.getAttribute('aria-label')!==label)activeTitle.setAttribute('aria-label',label);
     if(gridMode){
       grid.querySelector('[aria-current]')?.removeAttribute('aria-current');
@@ -265,6 +270,7 @@ window.createInkGallery = function (hall, works, inspect) {
       });
     }
     gridMode=toGrid;
+    find('#ink-title').textContent=gridMode?'书法总览':'书法展厅';
     hall.classList.toggle('is-grid',gridMode);
     modes(gridMode?'grid':'walk');
     track.hidden=find('.ink-navigation').hidden=gridMode;
@@ -277,8 +283,13 @@ window.createInkGallery = function (hall, works, inspect) {
   }
   controls.forEach(btn=>btn.onclick=()=>{
     const mode=btn.dataset.mode;
+    const entering=mode==='walk' && (gridMode || hall.classList.contains('is-garden'));
     switchMode(mode==='grid');
     if(!gridMode && walk && !loading)walk.viewGarden(mode==='garden');
+    if(entering && !unavailable){
+      introPending=true;
+      beginIntro();
+    }
   });
   const advance=dir=>{
     if(walk && !loading)return walk.advance(dir);
