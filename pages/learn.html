@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="../css/ci-shelf.css">
 <link rel="stylesheet" href="../css/ci-reader.css">
 <link rel="stylesheet" href="../css/ci-recital.css">
+<link rel="stylesheet" href="../css/ci-library.css">
 <script defer src="../js/ci-recital.js"></script>
 <script defer src="../js/ci-reader.js"></script>
 <script defer src="../js/ci-shelf.js"></script>
@@ -14,31 +15,59 @@
 <main>
 <section class="ci-shelf" aria-label="李煜词集" hidden>
   <div class="ci-horizon" aria-hidden="true"></div>
+  <div class="ci-landscape" aria-hidden="true">
+    <div class="ci-luna"></div>
+    <div class="ci-peaks"></div>
+    <div class="ci-spray"></div>
+  </div>
   <div class="ci-directory">
-    <div class="ci-ruler" aria-hidden="true"><span></span><i></i></div>
+    <button type="button" class="ci-catalogue" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h16v18H3zM7 3v18m4-14h5m-5 4h5M1 7h4m-4 5h4m-4 5h4"/></svg>词集总目
+    </button>
     <nav aria-label="按意象选词" class="ci-topics"></nav>
+    <div class="ci-ruler" aria-hidden="true"><span></span><i></i></div>
   </div>
   <div class="ci-stage" role="group" aria-label="李煜词集书架，左右方向键选词，回车展卷">
     <div class="ci-row"></div>
+    <button class="ci-back" type="button" aria-label="上一阕"><svg viewBox="0 0 48 18" aria-hidden="true"><path d="M2 9h43L34 2m11 7-11 7"/></svg></button>
+    <button class="ci-forward" type="button" aria-label="下一阕"><svg viewBox="0 0 48 18" aria-hidden="true"><path d="M2 9h43L34 2m11 7-11 7"/></svg></button>
   </div>
   <div class="ci-caption">
-    <button class="ci-back" type="button" aria-label="上一阕"><svg viewBox="0 0 48 18" aria-hidden="true"><path d="M2 9h43L34 2m11 7-11 7"/></svg></button>
     <div aria-live="polite" aria-atomic="true">
-      <h2></h2>
-      <span class="ci-roman" aria-hidden="true"></span>
+      <h2></h2><span class="ci-roman" aria-hidden="true"></span>
       <p id="ci-excerpt"></p>
     </div>
-    <button class="ci-forward" type="button" aria-label="下一阕"><svg viewBox="0 0 48 18" aria-hidden="true"><path d="M2 9h43L34 2m11 7-11 7"/></svg></button>
   </div>
   <div class="ci-foot">
     <span><span class="ci-keys">←　→　选词　　↵　展卷</span><span class="ci-touch">左右滑动选词，轻触展卷</span></span>
+    <div class="ci-actions">
     <button type="button" class="ci-read-aloud" aria-haspopup="dialog" aria-describedby="ci-excerpt">
       <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-12v16m4-13v10m4-7v4"/></svg>
       朗读本阕
     </button>
+    <button class="ci-train" type="button" aria-haspopup="dialog" aria-describedby="ci-excerpt">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>
+      吟诵练习 <span>AI 评分</span>
+    </button>
+    </div>
     <a href="#practice">入斋习词 <svg viewBox="0 0 14 22" aria-hidden="true"><path d="M7 1v18l-5-6m5 6 5-6"/></svg></a>
   </div>
 </section>
+<dialog class="ci-index" aria-labelledby="ci-index-title">
+  <header><h2 id="ci-index-title">词集总目</h2><button type="button" class="ci-dismiss" aria-label="关闭总目">×</button></header>
+  <label class="ci-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" placeholder="搜词牌、意象或词句" aria-label="搜词牌、意象或词句" autofocus>
+    <output></output>
+  </label>
+  <div class="ci-results"></div>
+</dialog>
+<dialog class="ci-rehearsal" aria-labelledby="ci-rehearsal-title">
+  <header>
+    <h2 id="ci-rehearsal-title">吟诵练习</h2>
+    <span>南唐　·　李煜</span>
+    <button type="button" class="ci-dismiss" aria-label="关闭吟诵练习" autofocus>×</button>
+  </header>
+</dialog>
 <section class="studyhead" id="practice"><small>南唐　·　李煜</small><h1>词学书斋</h1><p>一笔临春水，一阕寄平生。</p><a class="ci-return" href="#library">返回书架 ↑</a></section>
 <div class="workshop"><nav id="lessons" aria-label="选择练习">
 <button data-kind="brush" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 15 19 2q4-2 2 2L11 17ZM8 15q-5-1-5 5l-2 2q10 0 10-5"/></svg>书法评鉴</button>
@@ -48,7 +77,14 @@
 <div id="brush"><div class="row"><h2>呈帖问字</h2><small>墨迹一纸　·　以字会心</small></div>
 <label id="drop"><input id="photo" type="file" accept="image/jpeg,image/png,image/webp"><span><svg viewBox="0 0 48 48"><path d="M4 16V5h11m18 0h11v11M4 32v11h11m18 0h11V32M14 24h20m-10-10v20"/></svg>上传书法作品<small>点选或拖入照片 · JPG / PNG / WebP</small></span><img hidden id="preview" alt="待评阅的书法作品"></label>
 <div class="row"><small>确认评阅后，压缩照片将发送给视觉 AI。</small><button id="remove" hidden>移除照片</button></div></div><div id="write" hidden><div class="row"><h2>倚声填词</h2><select id="form" aria-label="选择题式"><option>虞美人 · 上片</option><option>相见欢 · 上片</option><option>自由写作</option></select></div><p id="prompt"></p><textarea id="draft" maxlength="480" aria-label="习作" placeholder="在此落笔，写下你的词句……"></textarea><p id="count"></p></div>
-<div id="voice" hidden><div class="row"><h2>依词吟诵</h2><select id="poem" aria-label="选择朗读篇目"></select></div><p id="lines"></p><div class="tools"><button id="listen">听范读</button><button id="record">开始录音</button><label class="import">导入录音<input type="file" id="audioFile" accept="audio/*"></label></div><p id="meter" role="status">录制或导入 2 至 90 秒的朗读。</p><audio id="playback" controls hidden></audio><small>录音仅在本机分析，AI 根据节奏和音量点评，不判读音。</small></div>
+<div id="voice" hidden>
+  <div class="row"><h2>依词吟诵</h2><select id="poem" aria-label="选择朗读篇目"></select></div>
+  <p id="lines"></p>
+  <div class="ci-monitor"><div id="voiceBars" aria-hidden="true"></div><span id="voiceClock">00:00</span></div>
+  <div class="tools"><button id="listen">听范读</button><button id="record">开始录音</button><label class="import">导入录音<input type="file" id="audioFile" aria-label="导入录音" accept="audio/*"></label></div>
+  <p id="meter" role="status">录制或导入 2 至 90 秒的朗读。</p><audio id="playback" controls hidden></audio>
+  <small>录音留在本机。评分只发送词文与节奏、音量数据，不判读音。</small>
+</div>
 <div class="submit"><button id="review">请李煜评阅　⟶</button><a href="ci.html">词作精读 ↗</a></div><p id="notice" role="status"></p></section>
 <aside><div class="teacher"><small>南唐后主　／　AI 陪练</small><h2>李煜批笺 <b>重光</b></h2></div><div id="feedback" aria-live="polite"></div></aside></div></div></main>
 </body></html>

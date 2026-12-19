@@ -8,7 +8,7 @@
       (digits[n % 10 - 1] || '');
   };
 
-  window.createCiReader = ({books, makeCover, onChange}) => {
+  window.createCiReader = ({books, makeCover, onChange, onPractice}) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'ci-reader';
     dialog.setAttribute('aria-labelledby', 'ci-reader-title');
@@ -27,13 +27,14 @@
       <div class="ci-rods" aria-hidden="true"><i></i><i></i></div>
       <div class="ci-reader-bar">
         <button type="button" class="ci-return" autofocus>合卷 <kbd>Esc</kbd></button>
+        <button type="button" class="ci-imitate" aria-haspopup="dialog">吟诵练习</button>
         <button type="button" aria-label="上一首"><svg viewBox="0 0 32 14" aria-hidden="true"><path d="M31 7H1l8-6"/></svg></button>
         <span class="ci-progress" aria-live="polite" aria-atomic="true"></span>
         <button type="button" aria-label="下一首"><svg viewBox="0 0 32 14" aria-hidden="true"><path d="M1 7h30l-8-6"/></svg></button>
       </div>`;
     document.body.append(dialog);
     const get = selector => dialog.querySelector(selector);
-    const [back, prev, next] = dialog.querySelectorAll('.ci-reader-bar button');
+    const [back, imitate, prev, next] = dialog.querySelectorAll('.ci-reader-bar button');
     const poem = get('.ci-stanzas');
     const paper = get('.ci-manuscript');
     let index, trigger, timer, touch, closing = false;
@@ -83,6 +84,11 @@
       else timer = setTimeout(finish, 350);
     }
     back.onclick = () => fold();
+    imitate.onclick = () => {
+      if (!dialog.classList.contains('ci-unfolded')) return;
+      recital.stop();
+      onPractice(index);
+    };
     prev.onclick = () => fold(-1);
     next.onclick = () => fold(1);
     dialog.oncancel = event => {

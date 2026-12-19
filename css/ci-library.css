@@ -1,0 +1,445 @@
+/* 月下藏书：远山、月轮浮在书脊之后，书架下缘过渡至乌木案面。 */
+#library {
+  --bar: clamp(60px, 9svh, 92px);
+  --gilt: #f3d499;
+}
+#library .hallbar { border-bottom: 1px solid #ffe1ac28 }
+#library .hallbar nav a[aria-current] { position: relative }
+#library .hallbar nav a[aria-current]::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: #f3d499;
+  box-shadow: 0 0 9px #eeab65;
+}
+#library .ci-shelf {
+  --book: clamp(238px,min(44svh,30vw),620px);
+  --sides: 4vw;
+  grid-template-rows: minmax(74px,.85fr) auto minmax(126px,1fr) auto;
+  background-image: linear-gradient(180deg,#100b10aa,#2a101124 46%,#190e0b50 69%,#100909de);
+}
+.ci-shelf .ci-horizon { opacity: .23; mask-image: linear-gradient(#0008,black 37%,transparent 76%) }
+.ci-shelf::before { background: radial-gradient(ellipse at 50% 40%, #facd8838,transparent 61%),linear-gradient(90deg,#12080754,transparent 32% 68%,#12080754) }
+.ci-landscape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ci-luna {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(1.18 * var(--book));
+  aspect-ratio: 1;
+  translate: -50% -53%;
+  border-radius: 50%;
+  background: url('../assets/image/portal-moon.webp') center/contain no-repeat,
+              radial-gradient(circle at 50% 5%,#ffebbd,#c98755 78%);
+  box-shadow: 0 0 50px #fed39147, 0 0 125px #eaad6438;
+  opacity: .8;
+}
+.ci-luna::before,.ci-luna::after {
+  content: '';
+  position: absolute;
+  inset: -4%;
+  border: 1px solid #ffdf985f;
+  border-radius: inherit;
+}
+.ci-luna::after { inset: -5%; border-color: #ffe2a126 }
+.ci-peaks {
+  position: absolute;
+  inset: 9% -3% 27%;
+  background: url('../assets/image/mtn-range-mist-a.png') left bottom / 77% 85% no-repeat,
+              url('../assets/image/mtn-peak-dense-a.png') right bottom / 63% 90% no-repeat;
+  opacity: .67;
+  mix-blend-mode: multiply;
+  mask-image: linear-gradient(transparent,#000 44% 79%, transparent);
+}
+.ci-spray {
+  position: absolute;
+  inset: 10% 0 auto;
+  height: 40%;
+  background: url('../assets/image/portal-plum.webp') right -6vw top -1vw / min(42vw,620px) auto no-repeat,
+              url('../assets/image/portal-bamboo.webp') left -6vw top 0 / min(34vw,500px) auto no-repeat;
+  opacity: .43;
+  filter: brightness(.52) saturate(.7);
+  mask-image: linear-gradient(transparent 0%,#0008 32%, black 65%,transparent);
+}
+.ci-shelf .ci-directory {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: stretch;
+  width: auto;
+  margin: 0 var(--sides);
+  padding: 0;
+  z-index: 1;
+  text-shadow: 0 2px 9px #21100b;
+}
+.ci-shelf .ci-topics { width: auto; margin: 0; border: 0; gap: clamp(12px,2.5vw,50px) }
+.ci-shelf .ci-topics button {
+  border: none;
+  letter-spacing: .18em;
+  padding: 10px 0;
+  font-size: clamp(16px,1.35vw,23px);
+  color: #ffedd7d9;
+  text-shadow: 0 2px 5px #1f0f09;
+}
+.ci-shelf .ci-topics button:is(:hover,[aria-pressed=true]) {
+  color: #ffda8d;
+  background: none;
+}
+.ci-shelf .ci-topics button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 2px;
+  height: 2px;
+  background: linear-gradient(90deg,transparent,#edbe76 25%,#fff3c8,#edbe76 75%,transparent);
+  transform: scaleX(0);
+  transition: transform .36s;
+}
+.ci-topics button[aria-pressed=true]::after { transform: scaleX(1.18) }
+.ci-shelf .ci-ruler {
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: min(12vw,174px);
+  margin: 0;
+  text-align: right;
+  justify-self: end;
+  font-size: 13px;
+}
+.ci-shelf .ci-catalogue {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  color: #f2d6a4;
+  font-size: clamp(15px,1.16vw,20px);
+  letter-spacing: .12em;
+  min-height: 44px;
+}
+.ci-catalogue svg,.ci-search svg,.ci-actions svg {
+  width: 1.22em;
+  height: 1.22em;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  stroke-width: 1.5;
+}
+.ci-shelf .ci-catalogue:hover { color: #fff0bd }
+.ci-shelf .ci-stage { padding-top: clamp(32px,6svh,82px) }
+.ci-stage .ci-volume[aria-pressed=false] .ci-spine {
+  box-shadow: inset 3px 0 5px #ffc99533,inset -4px 0 6px #12070459,0 5px 10px #160a08bb;
+}
+.ci-stage .ci-volume .ci-spine::after {
+  background: linear-gradient(90deg,#0f0506a1,#fff4cf0f 14%,transparent 45%,#14090345 90%,#14090399),
+              rgb(18 8 7 / var(--shade,0));
+  transition: background-color .35s;
+}
+.ci-stage .ci-volume:hover .ci-spine::after { background-color: transparent }
+.ci-stage .ci-volume[aria-pressed=true] .ci-block {
+  transform: translateZ(calc(var(--thick) * -.5)) translateY(-1%) rotateZ(1.8deg) rotateY(-9deg);
+}
+.ci-volume[aria-pressed=true] .ci-block .ci-cover {
+  box-shadow: -12px 13px 27px #140709aa, 1px 0 3px #f6d39977,inset -4px 0 7px #10080261;
+}
+.ci-shelf .ci-stage::before {
+  height: 16px;
+  z-index: 24;
+  bottom: -8px;
+  background: linear-gradient(180deg,#2b150e,#926139 15%,#dbad6c 20%,#774526 25%,#4f2918 42%,#20100d 78%,#985c37 85%,#381a12 91%,#140908);
+  box-shadow: 0 8px 15px #120808ad,0 16px 55px #180b09b3;
+}
+.ci-shelf .ci-stage::after {
+  inset: -25% 0 0;
+  height: auto;
+  z-index: 23;
+  background: linear-gradient(90deg,#130b09ac,transparent 15% 85%,#130b09ac),linear-gradient(transparent 86%, #160c084f);
+  mask-image: linear-gradient(transparent,black 30%);
+}
+.ci-stage :is(.ci-back,.ci-forward) {
+  position: absolute;
+  top: 52%;
+  z-index: 25;
+  width: clamp(44px,4vw,64px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  translate: 0 -50%;
+  border-radius: 50%;
+  color: #ffe3ac;
+  border: 1px solid #edc7907d;
+  background: #1e110ec9;
+  box-shadow: 0 5px 18px #14080059;
+  transition: background-color .3s,scale .3s;
+}
+.ci-stage .ci-back { left: var(--sides) }
+.ci-stage .ci-forward { right: var(--sides) }
+.ci-stage :is(.ci-back,.ci-forward):hover { color:#fff1ce; background:#673621; scale:1.07 }
+.ci-stage button>svg { fill:none; stroke:currentColor; width:55%; stroke-width:2 }
+.ci-shelf .ci-caption {
+  display: block;
+  position: relative;
+  margin: 20px 4% 6px;
+  text-align: center;
+}
+.ci-shelf .ci-caption h2 {
+  display: inline-block;
+  font-size: clamp(44px,min(4.7vw,7svh),82px);
+  letter-spacing: .09em;
+  vertical-align: middle;
+}
+.ci-caption .ci-roman {
+  display: inline-block;
+  margin-left: .8em;
+  padding-left: 1em;
+  border-left: 1px solid #dab27573;
+  vertical-align: middle;
+  font: clamp(14px,1.15vw,20px)/1.35 Kai,serif;
+  letter-spacing: .09em;
+}
+.ci-shelf .ci-caption p {
+  color: #f6dcb7;
+  font-size: clamp(16px,1.45vw,25px);
+  letter-spacing: .18em;
+  margin: .26em auto;
+  text-wrap: balance;
+}
+.ci-shelf .ci-foot {
+  padding: 7px 0 max(4svh,env(safe-area-inset-bottom));
+  grid-template-columns: 1fr auto 1fr;
+  gap: 14px;
+}
+.ci-actions { display: flex; align-items: stretch; justify-content: center; gap: 16px }
+.ci-actions .ci-train,.ci-actions .ci-read-aloud {
+  padding: .6em 1.36em;
+  font-size: clamp(17px,1.25vw,21px);
+  font-family: Kai,serif;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  display: inline-flex;
+  gap: .58em;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  white-space: nowrap;
+}
+.ci-actions .ci-train {
+  border: 1px solid #f9dcac;
+  outline: 1px solid #94572869;
+  outline-offset: -4px;
+  background: linear-gradient(110deg,#ffe5b4,#eac089 64%,#f8d9a7);
+  color: #48251a;
+  box-shadow: 0 3px 14px #12080855;
+}
+.ci-actions .ci-train:hover { color:#692511; filter: brightness(1.09) }
+.ci-actions .ci-train span {
+  border-left: 1px solid #69321b66;
+  padding-left: .75em;
+  font: .82em/1.15 Kai,serif;
+  letter-spacing: .03em;
+}
+.ci-actions .ci-train svg { width: 1.16em }
+.ci-reader .ci-reader-bar .ci-imitate { background:#321c16a8; color:var(--gold); margin-right:1em }
+
+/* 总目与练习共用同一张暖宣纸，浮在当前选中的篇目上。 */
+html:has(:is(.ci-rehearsal,.ci-index)[open]) { overflow: hidden }
+.ci-rehearsal,.ci-index {
+  color: #233e37;
+  background: linear-gradient(#fff9e9e8,#f9efdde6), url('../assets/image/portal-paper.webp') center/460px;
+  border: 1px solid #c79b60;
+  outline: 1px solid #97653559;
+  outline-offset: -7px;
+  padding: 0;
+  width: min(1100px,94vw);
+  max-width: none;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  box-shadow: 0 32px 98px #0d0505a6;
+  scrollbar-color: #a5865b transparent;
+  scrollbar-width: thin;
+}
+.ci-rehearsal::backdrop,.ci-index::backdrop { background:#130b0ac2; backdrop-filter: blur(7px) }
+.ci-rehearsal>header,.ci-index>header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px clamp(20px,3vw,40px);
+  background: linear-gradient(90deg,#21382f,#204338d4),url('../assets/image/ink-mountain.jpg') center 56%/cover;
+  color: #fff5dd;
+  border-bottom: 2px solid #c69963;
+}
+.studio :is(.ci-index,.ci-rehearsal)>header h2 { font-size: clamp(29px,2.6vw,40px) }
+.ci-rehearsal header span { font: 15px Kai,serif; color:#ffe2a4; letter-spacing:.1em }
+.studio .ci-dismiss {
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  font: 30px/1 Georgia,serif;
+  color: #ffebc5;
+}
+.studio .ci-dismiss:hover { color:white; background:#fff2 }
+.ci-index { width: min(620px,94vw); overflow: hidden }
+.ci-index[open] { display: flex; flex-direction: column }
+.ci-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #85633e;
+  padding: 14px 0 8px;
+  margin: 0 5%;
+  border-bottom: 1px solid #ae9365;
+}
+.ci-search input { color: #29463b; font: 18px Kai,serif; flex:1; min-width:0; padding: 8px 0; background:transparent; border:0 }
+.ci-search output { font-size:15px; white-space:nowrap }
+.ci-results { height: min(56dvh,540px); overflow:auto; padding: 6px 4% 18px; scrollbar-width: thin }
+.ci-results button {
+  display: grid;
+  width:100%;
+  grid-template-columns: 2.6em 5.4em 1fr auto;
+  text-align: left;
+  align-items: center;
+  min-height: 54px;
+  padding: 5px 2%;
+  border-bottom: 1px solid var(--rule);
+  font-size: clamp(15px,2vw,18px);
+}
+.ci-results button:is(:hover,[aria-pressed=true]) { background:#a72f2010; color: #913223 }
+.ci-index-num,.ci-index-theme { color: #946236; font-size: .84em }
+.ci-index-num { font-family: Georgia,serif }
+.ci-index-name { font-size: 1.12em }
+.ci-index-line { margin-right: .65em; color:#564936 }
+.ci-no-result { display:block; text-align:center; padding-top:42px }
+.ci-rehearsal .desk { grid-template-columns: minmax(0,1.5fr) minmax(300px,1fr) }
+.ci-rehearsal .practice,.ci-rehearsal .desk aside { padding: clamp(22px,2.2vw,36px) }
+.ci-rehearsal .teacher { margin:0 0 22px }
+.ci-rehearsal .teacher h2 { font-size: 32px }
+.ci-rehearsal .submit a { display:none }
+#voice .row { gap: 14px; justify-content:space-between }
+#voice h2 { font-size: clamp(25px,2.1vw,34px); white-space: nowrap }
+#voice #poem { max-width: 65%; text-overflow: ellipsis; padding:8px; color:#7b3627; background:#fff8e889 }
+#voice #lines {
+  margin: 16px 0 8px;
+  padding: 12px 0;
+  line-height: 1.64;
+  font-size: clamp(17px,min(1.5vw,2.6svh),24px);
+  letter-spacing: .09em;
+  color:#2e443c;
+  background: repeating-linear-gradient(transparent 0 calc(1.64em - 1px),#b59b683b calc(1.64em - 1px) 1.64em) 0 12px;
+}
+.ci-monitor { display:flex; gap:16px; height:32px; align-items:center; margin:8px auto 14px }
+#voiceBars { display:flex; flex:1; height: 100%; align-items:center; gap:2px; min-width:0; color:#996d38 }
+#voiceBars:empty { background:repeating-linear-gradient(90deg,#aa83579c 0 2px,transparent 2px 7px) left center/100% 3px no-repeat }
+#voiceBars i { flex:1; max-height:100%; min-height:2px; background:currentColor; border-radius:1px }
+#voiceClock { font: 15px Georgia,serif; color:#933525; letter-spacing:.05em }
+#voice .tools { gap:clamp(10px,2vw,24px); flex-wrap:nowrap }
+#voice :is(#listen,.import) { color:#754626; min-height:42px; display:grid; place-items:center; padding:0 .3em; border-bottom:1px solid #bf9c6b }
+#voice #record { padding:.55em 1.25em; white-space:nowrap; background:#234a40; outline:1px solid #e7cd9077; outline-offset:-4px }
+#voice:has(#listen:disabled) #record { background: #933123 }
+#voice #meter { margin:12px 0 4px; text-align:center; color:#684527 }
+#voice #playback { height:38px; margin:8px 0 }
+#voice small { display: block; text-align:center; font-size:14px; line-height:1.5 }
+#voice .ci-online {
+  margin: 12px 0 0;
+  padding: 7px 10px;
+  font-size: 14px;
+  text-align:center;
+  background:#9462360d;
+  color:#67492b;
+}
+#voice .ci-online a { color:#8f3023; border-bottom:1px solid; white-space:nowrap }
+.practice:has(#voice:not([hidden])) .submit { margin-top:14px; padding-top:14px }
+.ci-rehearsal #review { width: 100%; outline:1px solid #ffdca680; outline-offset:-4px }
+.ci-rehearsal #feedback strong { display:inline-block; font-size:45px }
+.ci-marks { display:flex; gap:10px; margin:18px auto; color:#36544a }
+.ci-marks span { flex:1; text-align:center; border-block:1px solid #c79e6d88; padding:9px 0; font-size:16px }
+.ci-marks b { display:block; font:26px/1.3 Georgia,serif; color:#933525 }
+@media (max-width: 960px) {
+  #library .ci-shelf { --book:min(42svh,44vw) }
+  .ci-shelf .ci-directory { grid-template-columns: 1fr auto; row-gap: 4px; margin: 0 5%; padding-top: 4px }
+  .ci-shelf .ci-ruler { width:132px }
+  .ci-shelf .ci-topics { order:3; grid-column:1/-1; gap:0; width:100% }
+  .ci-shelf .ci-topics button { font-size:17px; letter-spacing:.08em }
+  .ci-shelf .ci-topics button[aria-pressed=true]::after { transform:scaleX(.78) }
+  .ci-shelf .ci-foot { grid-template-columns:1fr auto; gap:6px; padding-bottom:max(1.5svh,env(safe-area-inset-bottom)) }
+  .ci-shelf .ci-actions { grid-column:1/-1; grid-row:1; justify-self:center }
+  .ci-shelf .ci-foot a { grid-column:2; font-size:15px }
+  .ci-shelf .ci-foot>span { font-size:13px }
+  .ci-shelf .ci-stage { padding-top: 36px }
+  .ci-luna { top:47% }
+}
+@media (max-width: 800px) {
+  .ci-rehearsal .desk { grid-template-columns:1fr }
+  .ci-rehearsal .desk aside { border-top:1px solid var(--rule) }
+  .ci-rehearsal .teacher { padding:17px 20px }
+  .ci-rehearsal .teacher small { font-size:12px }
+  .ci-rehearsal .teacher h2 { font-size:27px; margin-top:2px }
+}
+@media (max-width:620px) {
+  #library .ci-shelf { --book:min(38svh,77vw); grid-template-rows:minmax(94px,1fr) auto minmax(112px,1fr) auto }
+  .ci-stage .ci-back { left:2.5vw }
+  .ci-stage .ci-forward { right:2.5vw }
+  .ci-shelf .ci-topics button { font-size:clamp(14px,4vw,18px); letter-spacing:.04em }
+  .ci-shelf .ci-caption h2 { font-size: clamp(38px,10vw,51px) }
+  .ci-caption .ci-roman { font-size:13px; padding-left:.7em; margin-left:.45em }
+  .ci-shelf .ci-caption p { font-size:clamp(15px,4vw,18px); letter-spacing:.05em }
+  .ci-shelf .ci-actions { width:100%; gap:10px }
+  .ci-actions .ci-train,.ci-actions .ci-read-aloud { flex:auto; padding: .62em .5em; gap:.45em; font-size:clamp(14px,3.9vw,17px); min-height:45px }
+  .ci-actions .ci-train span { padding-left:.5em }
+  .ci-shelf .ci-foot>span { font-size:12px }
+  .ci-shelf .ci-foot { padding-top: 4px }
+  .ci-reader .ci-reader-bar { gap:6px }
+  .ci-reader .ci-reader-bar button { min-width:36px; padding:0 7px; letter-spacing:0; font-size:15px }
+  .ci-reader .ci-reader-bar .ci-imitate { margin-right: auto }
+  .ci-reader-bar .ci-return { margin-right:0 }
+  .ci-reader .ci-progress { font-size:12px; letter-spacing:0 }
+  .ci-rehearsal>header,.ci-index>header { padding:6px 12px 6px 20px; gap:12px }
+  .ci-rehearsal .practice,.ci-rehearsal .desk aside { padding:18px 16px }
+  #voice #poem { font-size:15px; padding:7px 4px; min-width:0; max-width:62% }
+  #voice .tools { font-size:15px; gap:9px }
+  #voice #record { font-size:16px; padding:.7em .82em }
+  #voice #lines { letter-spacing:.04em; font-size:clamp(16px,4.5vw,21px); margin:8px 0 }
+  #voice #meter { font-size:15px }
+  #voice small { font-size:13px }
+  .ci-results button { grid-template-columns:2em 4.9em 1fr auto; font-size:14px }
+  .ci-index-name { font-size:1.04em }
+}
+@media (max-height: 620px) and (orientation:landscape) {
+  #library .ci-shelf { --bar:48px; --book:min(42svh,30vw); grid-template-rows:52px auto minmax(92px,1fr) auto }
+  .ci-shelf .ci-directory { grid-template-columns: auto 1fr; column-gap:4vw }
+  .ci-shelf .ci-topics { grid-column:2 }
+  .ci-shelf .ci-ruler,.ci-shelf .ci-foot>span { display:none }
+  .ci-shelf .ci-stage { padding-top:17px }
+  .ci-shelf .ci-caption h2 { font-size:34px }
+  .ci-shelf .ci-caption p { font-size:15px }
+  .ci-shelf .ci-foot { display:flex; justify-content:space-between; padding:4px 0 10px }
+  .ci-shelf .ci-actions { width:auto }
+  .ci-actions .ci-train,.ci-actions .ci-read-aloud { min-height:40px; padding: .42em 1em; font-size:15px }
+}
+@media (max-height:730px) and (min-height:621px) and (max-width:960px) {
+  #library .ci-shelf { --book:min(36svh,72vw); grid-template-rows:minmax(90px,1fr) auto minmax(100px,1fr) auto }
+  .ci-shelf .ci-stage { padding-top:26px }
+  .ci-shelf .ci-foot { padding:4px 0 max(6px,env(safe-area-inset-bottom)); gap:0 }
+  .ci-shelf .ci-foot a { min-height:34px }
+  .ci-shelf .ci-caption { margin-top:15px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  :is(.ci-rehearsal,.ci-index)[open] { animation: ci-folio-in .4s cubic-bezier(.2,.75,.23,1) both }
+  .ci-spray { animation: ci-wind 17s ease-in-out alternate infinite }
+  .ci-luna { animation: ci-lift 1.4s ease-out both }
+}
+@keyframes ci-folio-in { from { opacity:0; transform:translateY(16px) scale(.98) } }
+@keyframes ci-wind { to { transform:translateY(4px) scale(1.018) } }
+@keyframes ci-lift { from { opacity:0; transform:translateY(12%) } }

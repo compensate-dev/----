@@ -76,6 +76,7 @@
     '多少泪，断脸复横颐。\n心事莫将和泪说，\n凤笙休向泪时吹，\n肠断更无疑。',
     'scene-975',47,'#604339','#735339');
 
+  window.ciBooks = books;
   const shelf = document.querySelector('.ci-shelf');
   const row = shelf.querySelector('.ci-row');
   const caption = shelf.querySelector('.ci-caption');
@@ -144,9 +145,100 @@
       width: [.138,.16,.196,.146,.127,.146,.186,.143][i % 8]
     };
   });
-  const openReader = window.createCiReader({books, makeCover, onChange: index => select(index)});
+  const rehearsal = document.querySelector('.ci-rehearsal');
+  const desk = document.querySelector('.workshop .desk');
+  const workshop = desk.parentNode;
+  const choice = document.getElementById('poem');
+  const fromFile = location.protocol === 'file:';
+  let online;
+  if (fromFile) {
+    const hint = document.createElement('p');
+    hint.className = 'ci-online';
+    online = document.createElement('a');
+    online.target = '_blank';
+    online.rel = 'noopener';
+    online.textContent = '打开本阕 AI 评分版 ↗';
+    hint.append('当前为本地练习，仅显示节奏数据。',online);
+    document.querySelector('#voice .row').after(hint);
+  }
+  function updateLink() {
+    if (online) online.href = `http://localhost:53422/pages/learn.html?recite=${Number(choice.value)}`;
+  }
+  const readerIsOpen = () => !!document.querySelector('.ci-reader[open]');
+  const openReader = window.createCiReader({books, makeCover, onChange: index => select(index), onPractice: practice});
   const recital = shelf.querySelector('.ci-read-aloud');
   recital.addEventListener('click', () => openReader(selected, recital, true));
+  shelf.querySelector('.ci-train').onclick = () => practice(selected);
+
+  // 同一张练习笺既能放在书斋，也能从书架或正在看的词卷中取出。
+  function practice(i) {
+    window.ciStudio.open(i);
+    updateLink();
+    rehearsal.append(desk);
+    rehearsal.showModal();
+    rehearsal.scrollTop = 0;
+  }
+  rehearsal.onclose = () => {
+    window.ciStudio.close();
+    workshop.append(desk);
+    if (!readerIsOpen()) select(Number(choice.value));
+  };
+  choice.addEventListener('change', () => {
+    updateLink();
+    if (!readerIsOpen()) select(Number(choice.value));
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    updateLink();
+    const value = new URLSearchParams(location.search).get('recite');
+    if (!fromFile && value !== null && /^\d{1,2}$/.test(value) && books[Number(value)]) {
+      select(Number(value));
+      practice(selected);
+    }
+  }, {once:true});
+
+  const catalogue = document.querySelector('.ci-index');
+  const query = catalogue.querySelector('input');
+  const results = catalogue.querySelector('.ci-results');
+  function listBooks() {
+    const keyword = query.value.replace(/[\s，。？！、·]/g, '').toLowerCase();
+    const matches = [];
+    books.forEach((book,i) => {
+      const search = [book.theme,book.tune,book.text,book.roman].join('').replace(/[\s，。？！、·]/g, '').toLowerCase();
+      if (!search.includes(keyword)) return;
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.setAttribute('aria-pressed', i === selected);
+      item.append(piece('ci-index-num', number(i+1)), piece('ci-index-name',book.tune),
+        piece('ci-index-line', book.name), piece('ci-index-theme',book.theme));
+      item.onclick = () => {
+        catalogue.close();
+        select(i, true);
+      };
+      matches.push(item);
+    });
+    catalogue.querySelector('output').textContent = `${matches.length} 阕`;
+    results.replaceChildren(...matches);
+    if (!matches.length) results.append(piece('ci-no-result','未寻得此句，试试「春花」或「明月」。'));
+    results.scrollTop = 0;
+  }
+  query.oninput = listBooks;
+  query.onkeydown = e => {
+    if (e.key === 'Enter' && !e.isComposing) results.querySelector('button')?.click();
+  };
+  shelf.querySelector('.ci-catalogue').onclick = () => {
+    query.value = '';
+    listBooks();
+    catalogue.showModal();
+    results.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'});
+  };
+  for (const sheet of [catalogue,rehearsal]) {
+    sheet.querySelector('.ci-dismiss').onclick = () => sheet.close();
+    sheet.addEventListener('click', e => {
+      const rect = sheet.getBoundingClientRect();
+      if (e.target === sheet && (e.clientX < rect.left || e.clientX > rect.right ||
+          e.clientY < rect.top || e.clientY > rect.bottom)) sheet.close();
+    });
+  }
 
   function layout() {
     const h = row.clientHeight;
@@ -168,6 +260,7 @@
         button.style.setProperty('--thick', `${spineWidth}px`);
         button.style.setProperty('--face', `${front}px`);
         button.style.setProperty('--height', `${height * 100}%`);
+        button.style.setProperty('--shade', Math.min(.55, offset * .052));
         button.style.zIndex = books.length - offset;
       }
     }
@@ -177,6 +270,7 @@
     selected = wrap(i);
     const book = books[selected];
     shelf.style.setProperty('--tone', book.color);
+    document.querySelector('meta[name=theme-color]').content = book.color;
     shelf.querySelector('.ci-horizon').style.backgroundImage = `url("${book.image}")`;
     ruler.querySelector('span').textContent = `${number(selected + 1)}  /  ${books.length}`;
     ruler.style.setProperty('--position', `${selected / (books.length - 1) * 100}%`);
@@ -189,7 +283,7 @@
     });
     layout();
     caption.querySelector('h2').textContent = book.tune;
-    caption.querySelector('.ci-roman').textContent = book.roman;
+    caption.querySelector('.ci-roman').textContent = `南唐　·　李煜`;
     const lines = book.text.split('\n');
     caption.querySelector('p').textContent = lines[0].endsWith('。')
       ? lines[0] : lines.slice(0,2).join('');
@@ -216,7 +310,7 @@
 
   const stage = shelf.querySelector('.ci-stage');
   stage.addEventListener('pointerdown', e => {
-    if (!e.isPrimary || e.button !== 0) return;
+    if (!e.isPrimary || e.button !== 0 || e.target.closest('.ci-back,.ci-forward')) return;
     gesture = {x:e.clientX,y:e.clientY,id:e.pointerId};
   });
   stage.addEventListener('pointermove', e => {

@@ -5,16 +5,25 @@ const courses = {
   write:['意象、措辞、章法','选眼前一件小物入词。若写离别，试着不说愁，只写人走后留下的景象。'],
   voice:['时长、停连、强弱','先将词句轻读一遍。在换意处留一口气，录下第二遍，听听句尾有没有收住。']
 };
-let kind='brush', request, recording, report='', trackURL, recordTimer, soundVersion=0;
+let kind='brush', request, recording, take, demo, recordTimer, clockTimer, soundVersion=0;
+const books=window.ciBooks;
 const previous=new Map();
 function add(tag,text){const el=document.createElement(tag); el.textContent=text; $('feedback').append(el);return el;}
+function cancelReview(){
+  request?.abort();
+  request=null;
+  $('review').disabled=false;
+  $('notice').textContent='';
+}
 function reset(){
-  request?.abort(); request=null; $('review').disabled=false; $('notice').textContent='';
+  cancelReview();
+  if(kind==='voice' && take?.result){showReview(take.result);return}
   $('feedback').replaceChildren(); add('h3','斋中小引');add('p',courses[kind][1]);add('small','评阅三项　'+courses[kind][0]);
 }
 function choose(name){
-  if(kind==='voice' && name!==kind){stopRecording();window.speechSynthesis?.cancel();$('playback').pause()}
+  if(kind==='voice' && name!==kind)closeVoice();
   kind=name;
+  $('review').textContent=kind==='voice'?(location.protocol==='file:'?'查看节奏分析':'AI 评分'):'请李煜评阅　⟶';
   document.querySelectorAll('[data-kind]').forEach(b=>{const on=b.dataset.kind===kind;b.setAttribute('aria-pressed',on);$(b.dataset.kind).hidden=!on});reset();
 }
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>choose(b.dataset.kind));
@@ -42,21 +51,93 @@ $('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault
 const patterns=['七、五、七、九字','六、三、九字','不限字数'];
 function count(){reset();$('prompt').textContent=patterns[$('form').selectedIndex]+'　·　以标点或换行分句';$('count').textContent='各句字数　'+($('draft').value.split(/[，。！？、；,.!?;\n]+/).map(x=>x.match(/\p{Script=Han}/gu)?.length).filter(Boolean).join(' · ')||'待落笔');}
 $('draft').oninput=$('form').onchange=count;count();
-const verses={'虞美人':'春花秋月何时了？往事知多少。\n小楼昨夜又东风，\n故国不堪回首月明中。','相见欢':'无言独上西楼，月如钩。\n寂寞梧桐深院锁清秋。','浪淘沙令':'帘外雨潺潺，春意阑珊。\n罗衾不耐五更寒。\n梦里不知身是客，一晌贪欢。','清平乐':'别来春半，触目柔肠断。\n砌下落梅如雪乱，拂了一身还满。'};
-for(const name of Object.keys(verses))$('poem').add(new Option(name));
-function discard(){soundVersion++;report='';reset();$('playback').pause();$('playback').hidden=true;URL.revokeObjectURL(trackURL);window.speechSynthesis?.cancel()}
-$('poem').onchange=()=>{discard();$('lines').textContent=verses[$('poem').value];$('meter').textContent='录制或导入 2 至 90 秒的朗读。'};$('poem').onchange();
+// 以书架下标区别同一词牌下的不同作品，整阕共用一份正文。
+books.forEach(({tune,name},i)=>$('poem').add(new Option(`${tune}·${name}`,String(i))));
+const clock=seconds=>[Math.floor(seconds/60),Math.floor(seconds%60)].map(n=>String(n).padStart(2,'0')).join(':');
+function stopDemo(){
+  if(!demo)return;
+  demo=null;
+  window.speechSynthesis?.cancel();
+  $('listen').textContent='听范读';
+}
+function setPhase(phase){
+  $('voice').dataset.phase=phase;
+  $('record').disabled=phase==='permission'||phase==='analyzing';
+  $('record').textContent=phase==='recording'?'结束录音':take?'重新录音':'开始录音';
+  for(const id of ['poem','audioFile','listen'])$(id).disabled=phase!=='idle';
+  $('review').disabled=phase!=='idle'||!!request;
+  $('playback').hidden=phase!=='idle'||!take;
+}
+function idle(message){
+  setPhase('idle');
+  $('voiceClock').textContent=clock(take?.length||0);
+  $('meter').textContent=message||take?.summary||'录制或导入 2 至 90 秒的吟诵。';
+}
+function stopRecording(){
+  clearTimeout(recordTimer);
+  clearInterval(clockTimer);
+  const active=recording;
+  recording=null;
+  active?.stop();
+}
+function closeVoice(){
+  // 在用户允许麦克风、解码或提交期间离开时，旧回调均不能修改新练习。
+  soundVersion++;
+  stopRecording();
+  stopDemo();
+  $('playback').pause();
+  cancelReview();
+  idle();
+}
+function changeBook(index){
+  closeVoice();
+  if(take)URL.revokeObjectURL(take.url);
+  take=null;
+  $('playback').removeAttribute('src');
+  $('voiceBars').replaceChildren();
+  $('poem').value=String(index);
+  $('lines').textContent=books[index].text;
+  idle();
+  reset();
+}
+$('poem').onchange=()=>changeBook($('poem').value);
+changeBook(Math.max(0,books.findIndex(book=>book.name==='春花秋月何时了')));
+window.ciStudio={
+  open(index){
+    if(!books[index])return;
+    if(kind!=='voice')choose('voice');
+    if($('poem').value!==String(index))changeBook(index);
+  },
+  close(){if(kind==='voice')closeVoice()}
+};
+$('playback').onplay=stopDemo;
 $('listen').onclick=()=>{
-  if(!window.speechSynthesis){$('meter').textContent='本机暂不支持语音示范。';return}
-  speechSynthesis.cancel();$('playback').pause();const u=new SpeechSynthesisUtterance($('lines').textContent);u.lang='zh-CN';u.rate=.78;u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')$('meter').textContent='本机未能播放中文语音。'};speechSynthesis.speak(u);
+  if(demo){stopDemo();return}
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){$('meter').textContent='本机暂不支持语音示范。';return}
+  $('playback').pause();
+  const utterance=new SpeechSynthesisUtterance($('lines').textContent);
+  utterance.lang='zh-CN';
+  utterance.rate=.78;
+  utterance.onend=utterance.onerror=e=>{
+    if(demo!==utterance)return;
+    demo=null;
+    $('listen').textContent='听范读';
+    if(e.error&&!['canceled','interrupted'].includes(e.error))$('meter').textContent='本机未能播放中文语音。';
+  };
+  demo=utterance;
+  $('listen').textContent='停止范读';
+  speechSynthesis.speak(utterance);
 };
 // 用 50 毫秒音量窗估计气口，剔除录音前后空白，不上传音频。
 async function analyze(blob){
-  discard();const version=soundVersion;$('meter').textContent='正在分析停连…';
+  closeVoice();
+  const id=soundVersion;
+  setPhase('analyzing');
+  $('meter').textContent='正在分析停连…';
   try{
     if(blob.size>16*1024*1024)throw Error('请选用小于 16 MB 的录音。');
     const ctx=new OfflineAudioContext(1,1,16000),buf=await ctx.decodeAudioData(await blob.arrayBuffer());
-    if(version!==soundVersion)return;
+    if(id!==soundVersion)return;
     if(buf.duration<2||buf.duration>90.5)throw Error('录音需在 2 至 90 秒之间。');
     const a=buf.getChannelData(0), levels=[];
     for(let i=0;i+800<=a.length;i+=800){let sum=0;for(let k=i;k<i+800;k++)sum+=a[k]*a[k];levels.push(Math.sqrt(sum/800))}
@@ -67,42 +148,170 @@ async function analyze(blob){
     for(let i=start;i<=end;i++){if(!voiced[i])gap++;else{if(gap>=5)pauses.push(((i-gap-start)/20).toFixed(2)+'秒处停'+gap/20+'秒');gap=0}}
     const duration=(end-start+1)/20;
     const envelope=Array.from({length:8},(_,i)=>{const step=(end-start+1)/8,part=levels.slice(Math.floor(start+i*step),Math.floor(start+(i+1)*step));return Math.round(part.reduce((s,v)=>s+v,0)/part.length/peak*100)});
-    report=`篇目《${$('poem').value}》节选：${$('lines').textContent}。首尾去静音后${duration}秒，有声${spoken/20}秒，停顿${pauses.length}次：${pauses.slice(0,12).join('，')}。前后八段相对音量${envelope.join('、')}。`;
-    $('meter').textContent=`朗读 ${duration} 秒　·　停顿 ${pauses.length} 次`;
-    trackURL=URL.createObjectURL(blob);$('playback').src=trackURL;$('playback').hidden=false;
-  }catch(e){if(version===soundVersion)$('meter').textContent=e.name==='Error'?e.message:'无法解码，请换用 WAV 或 MP3 录音。'}
+    const report=`篇目《${$('poem').selectedOptions[0].text}》全文：${$('lines').textContent}。首尾去静音后${duration}秒，有声${spoken/20}秒，停顿${pauses.length}次：${pauses.slice(0,12).join('，')}。前后八段相对音量（峰值为100）${envelope.join('、')}。`;
+    const bars=Array.from({length:48},(_,i)=>{
+      const step=levels.length/48;
+      const values=levels.slice(Math.floor(i*step),Math.ceil((i+1)*step));
+      const bar=document.createElement('i');
+      bar.style.height=`${Math.max(3,Math.round(Math.max(...values)/peak*100))}%`;
+      return bar;
+    });
+    const url=URL.createObjectURL(blob);
+    if(take)URL.revokeObjectURL(take.url);
+    take={url,report,length:buf.duration,duration,spoken:spoken/20,pauses:pauses.length,
+      range:Math.max(...envelope)-Math.min(...envelope),
+      summary:`吟诵 ${duration} 秒　·　停顿 ${pauses.length} 次`};
+    $('voiceBars').replaceChildren(...bars);
+    $('playback').src=url;
+    idle();
+    reset();
+  }catch(e){
+    if(id!==soundVersion)return;
+    idle((e.name==='Error'?e.message:'无法解码，请换用 WAV 或 MP3 录音。')+(take?' 已保留上次录音。':''));
+  }
 }
 $('audioFile').onchange=e=>{if(e.target.files[0])analyze(e.target.files[0]);e.target.value=''};
-function stopRecording(){clearTimeout(recordTimer);if(recording?.state==='recording')recording.stop();recording?.stream.getTracks().forEach(t=>t.stop())}
+// 直接保存单声道 PCM，避免部分浏览器能录 WebM，却不能解码同一段录音。
+function wave(chunks,rate){
+  const size=chunks.reduce((n,part)=>n+part.byteLength,0);
+  const header=new DataView(new ArrayBuffer(44));
+  const text=(offset,s)=>[...s].forEach((c,i)=>header.setUint8(offset+i,c.charCodeAt(0)));
+  text(0,'RIFF');text(8,'WAVEfmt ');text(36,'data');
+  for(const [offset,n] of [[4,size+36],[16,16],[24,rate],[28,rate*2],[40,size]])header.setUint32(offset,n,true);
+  for(const [offset,n] of [[20,1],[22,1],[32,2],[34,16]])header.setUint16(offset,n,true);
+  return new Blob([header,...chunks],{type:'audio/wav'});
+}
 $('record').onclick=async()=>{
-  if(recording?.state==='recording'){stopRecording();return}
-  let stream;$('record').disabled=true;
+  if(recording){setPhase('analyzing');stopRecording();return}
+  closeVoice();
+  const id=soundVersion;
+  let stream,ctx;
+  setPhase('permission');
+  $('meter').textContent='请允许使用麦克风，或导入已有录音。';
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:true});if(kind!=='voice'){stream.getTracks().forEach(t=>t.stop());return}
-    const rec=new MediaRecorder(stream),chunks=[];recording=rec;discard();rec.ondataavailable=e=>chunks.push(e.data);
-    rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearTimeout(recordTimer);$('record').textContent='重新录音';for(const id of ['poem','audioFile','listen'])$(id).disabled=false;analyze(new Blob(chunks,{type:rec.mimeType}))};
-    rec.start();for(const id of ['poem','audioFile','listen'])$(id).disabled=true;$('record').textContent='结束录音';$('meter').textContent='正在录音 · 90 秒后自动结束';recordTimer=setTimeout(stopRecording,90000);
-  }catch{stream?.getTracks().forEach(t=>t.stop());$('meter').textContent='麦克风不可用，请允许录音或导入音频。'}finally{$('record').disabled=false}
+    ctx=new AudioContext({sampleRate:16000});
+    const started=ctx.resume();
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    await started;
+    if(id!==soundVersion){stream.getTracks().forEach(t=>t.stop());ctx.close();return}
+    const input=ctx.createMediaStreamSource(stream);
+    const processor=ctx.createScriptProcessor(2048,1,1);
+    const chunks=[], bars=$('voiceBars'), oldBars=[...bars.children];
+    bars.replaceChildren(...Array.from({length:48},()=>document.createElement('i')));
+    processor.onaudioprocess=e=>{
+      if(id!==soundVersion)return;
+      const samples=e.inputBuffer.getChannelData(0);
+      const pcm=new Int16Array(samples.length);
+      let peak=0;
+      for(let i=0;i<samples.length;i++){
+        peak=Math.max(peak,Math.abs(samples[i]));
+        pcm[i]=Math.round(Math.min(1,Math.max(-1,samples[i]))*32767);
+      }
+      chunks.push(pcm);
+      const next=bars.firstElementChild;
+      next.style.height=`${Math.min(100,Math.round(peak*165))}%`;
+      bars.append(next);
+    };
+    input.connect(processor);
+    // 输出缓冲区保持静音，避免麦克风回授。
+    processor.connect(ctx.destination);
+    recording={stop(){
+      processor.onaudioprocess=null;
+      input.disconnect();processor.disconnect();
+      stream.getTracks().forEach(t=>t.stop());
+      ctx.close();
+      bars.replaceChildren(...oldBars);
+      if(id===soundVersion)analyze(wave(chunks,ctx.sampleRate));
+    }};
+    stream.getAudioTracks()[0].onended=()=>{if(id===soundVersion)stopRecording()};
+    setPhase('recording');
+    $('meter').textContent='正在录音 · 90 秒后自动结束';
+    $('voiceClock').textContent='00:00';
+    const start=performance.now();
+    clockTimer=setInterval(()=>$('voiceClock').textContent=clock((performance.now()-start)/1000),250);
+    recordTimer=setTimeout(stopRecording,90000);
+  }catch{
+    stream?.getTracks().forEach(t=>t.stop());
+    if(ctx && ctx.state!=='closed')ctx.close();
+    if(id===soundVersion)idle('麦克风不可用，请允许录音或导入音频。');
+  }
 };
-window.addEventListener('pagehide',()=>{stopRecording();window.speechSynthesis?.cancel()});
+window.addEventListener('pagehide',()=>{if(kind==='voice')closeVoice()});
 choose(location.hash==='#作词'||location.hash==='#write'?'write':location.hash==='#voice'?'voice':'brush');
+
+function showReview(result){
+  const {scores,comment,next,prior,local}=result;
+  $('feedback').replaceChildren();
+  if(local)add('h3','本地节奏参考 · 非 AI 评分');
+  else{
+    add('strong',Math.round(scores.reduce((a,b)=>a+b)/3)+' 分');
+    if(prior!==undefined)add('small',`　上次 ${prior} 分`);
+  }
+  const marks=add('div','');
+  marks.className='ci-marks';
+  const labels=local?['时长','停顿','音量差']:courses[kind][0].split('、');
+  labels.forEach((label,i)=>{
+    const item=document.createElement('span'),value=document.createElement('b');
+    value.textContent=scores[i];
+    item.append(label,value);
+    marks.append(item);
+  });
+  add('p',comment);
+  add('h3','再练一遍');
+  add('p',next);
+}
+
+// 离线只列实测值；本地指标不参与历史 AI 分数比较。
+function localReview(){
+  const {duration,pauses,range,spoken}=take;
+  const first=$('lines').textContent.split(/[，。！？；\n]+/).slice(0,2).join(' / ');
+  return {
+    local:true,scores:[`${duration}秒`,`${pauses}次`,`${range}%`],
+    comment:`去掉首尾静音后，有声约 ${spoken} 秒。停顿按至少 0.25 秒计；音量差是八段平均音量的最大差值占峰值的比例。`,
+    next:`试读「${first}」，在斜线处${pauses?'换一口气，再让后半句自然收轻。':'稍停半拍，再续下句。'}`
+  };
+}
+
 $('review').onclick=async()=>{
   const controller=new AbortController();request=controller;const timer=setTimeout(()=>controller.abort(),48000);
   try{
-    let message=report;
+    let message=take?.report;
     if(kind==='brush'){if(!photo)throw Error('请先上传书法照片。');message='请评阅照片里的书法。'}
     if(kind==='write'){
       if(($('draft').value.match(/\p{Script=Han}/gu)||[]).length<4)throw Error('请先写下至少四个汉字。');
       message=`${$('form').value}，${$('prompt').textContent}。${$('count').textContent}。习作：${$('draft').value}`;
     }
     if(!message)throw Error('请先完成录音或导入一段朗读。');
+    if(kind==='voice' && location.protocol==='file:'){
+      take.result=localReview();
+      showReview(take.result);
+      return;
+    }
     $('review').disabled=true;$('notice').textContent='李煜正在细读这份练习…';
     const response=await fetch('/api/guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'studio',kind,message,image:kind==='brush'?photo:undefined,page:'learn'}),signal:controller.signal});
     const data=await response.json();if(request!==controller)return;
-    if(!response.ok||data.action!=='studio'||!data.scores)throw Error(data.error||'未获得有效评阅，请调整习作后重试。');
-    const score=Math.round(data.scores.reduce((a,b)=>a+b)/3),key=kind+({brush:{value:'墨迹'},write:$('form'),voice:$('poem')})[kind].value;
-    $('feedback').replaceChildren();add('strong',score+' 分');if(previous.has(key))add('small','　上次 '+previous.get(key)+' 分');previous.set(key,score);
-    add('h3',courses[kind][0].split('、').map((s,i)=>s+' '+data.scores[i]).join('　'));add('p',data.comment);add('h3','再练一遍');add('p',data.next);
-    $('notice').textContent='已收到 AI 批笺';if(innerWidth<800)$('feedback').scrollIntoView({block:'center'});
-  }catch(e){if(request===controller)$('notice').textContent=e.name==='Error'?e.message:'AI 评阅暂时不可用，练习仍在，请稍后重试。'}finally{clearTimeout(timer);if(request===controller){$('review').disabled=false;request=null}}
+    if(!response.ok||data.action!=='studio'||!Array.isArray(data.scores)||data.scores.length!==3||
+      !data.scores.every(n=>Number.isInteger(n)&&n>=0&&n<=100)||![data.comment,data.next].every(s=>typeof s==='string'&&s.trim()))
+      throw Error(data.error||'未获得有效评阅，请调整习作后重试。');
+    const key=kind+(kind==='brush'?'墨迹':kind==='voice'?$('poem').value:$('form').value);
+    const result={scores:data.scores,comment:data.comment,next:data.next,prior:previous.get(key)};
+    previous.set(key,Math.round(data.scores.reduce((a,b)=>a+b)/3));
+    if(kind==='voice')take.result=result;
+    showReview(result);
+    $('notice').textContent='已收到 AI 批笺';
+  }catch(e){
+    if(request!==controller)return;
+    if(kind==='voice' && take){
+      if(!take.result)take.result=localReview();
+      showReview(take.result);
+      $('notice').textContent=take.result.local?'AI 评分暂不可用，已显示本地实测数据，可稍后重试。':'AI 评分暂不可用，已保留上次批笺。';
+    }else $('notice').textContent=e.name==='Error'?e.message:'AI 评阅暂时不可用，练习仍在，请稍后重试。';
+  }finally{
+    clearTimeout(timer);
+    if(request===controller){
+      $('review').disabled=false;
+      request=null;
+      if(innerWidth<800 && $('feedback').querySelector('.ci-marks'))$('feedback').scrollIntoView({block:'center'});
+    }
+  }
 };
