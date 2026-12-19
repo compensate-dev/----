@@ -28,6 +28,7 @@ find('.prev').onclick = find('.backward').onclick = () => turn(-1);
 find('.next').onclick = find('.forward').onclick = () => turn(1);
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+  if (!dialog.open && !coverVisible) return;
   if (dialog.open && find('#read').hidden) return;
   if (event.key === 'ArrowLeft') turn(-1);
   if (event.key === 'ArrowRight') turn(1);
@@ -108,12 +109,13 @@ window.addEventListener('pageshow', () => {
 });
 
 // 水面反光、疏雨与落梅共用一层画布。切到后台或选择减少动态效果时停止绘制。
-const canvas = find('canvas');
+const canvas = find('.painting canvas');
 const context = canvas.getContext('2d');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const motes = Array.from({length:180}, () => ({x:Math.random(), y:Math.random(), speed:Math.random(), size:Math.random()}));
 const scene = find('.scene');
 const painting = find('.painting');
+let coverVisible = true;
 let parTargetX = 0, parTargetY = 0, parX = 0, parY = 0;
 let frame, last = 0;
 function resize() {
@@ -395,8 +397,13 @@ function updateMotion() {
   if (reduced.matches) {
     resetParallax();
   }
-  if (!document.hidden && !dialog.open && !reduced.matches) frame = requestAnimationFrame(draw);
+  if (coverVisible && !document.hidden && !dialog.open && !reduced.matches) frame = requestAnimationFrame(draw);
 }
+
+new IntersectionObserver(([entry]) => {
+  coverVisible = entry.isIntersecting;
+  updateMotion();
+}).observe(painting);
 
 scene.addEventListener('pointermove', event => {
   if (reduced.matches || dialog.open) return;

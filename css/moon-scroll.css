@@ -1,0 +1,372 @@
+@font-face {
+  font-family: MoonBrush;
+  src: url('../assets/font/zhongqi-zhimang-calligraphy.ttf') format('truetype');
+  font-display: swap;
+}
+
+/* 首屏自成一幅，绝对定位的山水仍以一屏为界。 */
+main { display: block; flex: 1 0 auto }
+.portal-cover {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.portal-cover #doors { margin-bottom: max(5svh, 40px) }
+.unfold-scroll {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 104px;
+  height: max(5svh, 40px);
+  font-size: 14px;
+  color: #dfc291;
+  letter-spacing: .25em;
+}
+.unfold-scroll svg { width: 22px; height: 12px; transition: transform .4s }
+.unfold-scroll:hover svg { transform: translateY(3px) }
+
+/* 由江面进入月中。滚动长度仅在脚本就绪后启用。 */
+.moon-scroll {
+  position: relative;
+  background: #06171c;
+  color: #fff2d5;
+  --gold: #e8c58c;
+}
+.moon-scroll.is-ready { height: 450svh }
+.moon-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: #04141b;
+  --axis-y: 53%;
+  --diameter: 0px;
+  --finish: 0;
+  --birth: 0;
+  --open: 0;
+  --pass: 0;
+}
+.moon-landscape, .moon-valley, .moon-shore, .moon-aperture, .moon-aperture::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.moon-landscape { z-index: -1 }
+.moon-valley {
+  background:
+    linear-gradient(#07191b, #08182185 13%, #06152221 48%, #05151b36 68%, #031019 96%),
+    radial-gradient(ellipse at 50% 48%, #0c28336e, #04151eaa 85%),
+    url('../assets/image/portal-night.webp') 100% 0 / 178% 112% no-repeat;
+  transform: scale(calc(1 + var(--birth) * .045));
+  transform-origin: 50% 64%;
+}
+.moon-shore {
+  background: url('../assets/image/portal-river.webp') center 65% / 110% 61% no-repeat;
+  mix-blend-mode: multiply;
+  opacity: .95;
+  mask-image: linear-gradient(transparent 20%, #000 44%, #000 68%, transparent 81%);
+}
+.moon-mist {
+  position: absolute;
+  left: -10%;
+  width: 120%;
+  top: 44%;
+  height: 22%;
+  background: url('../assets/image/portal-haze.webp') center / cover;
+  opacity: .32;
+  transform: translateX(calc(var(--pass) * 8%));
+}
+.moon-skiff {
+  position: absolute;
+  width: clamp(106px, 15vw, 30svh);
+  top: 73%;
+  left: 50%;
+  transform: translate(calc(-50% + var(--pass) * 16vw), -55%);
+  filter: contrast(1.18) sepia(.35);
+  mask-image: linear-gradient(#000 55%, transparent 90%);
+  opacity: calc(1 - var(--pass));
+}
+.moon-geese {
+  position: absolute;
+  width: min(17vw, 30svh);
+  height: auto;
+  top: 34%;
+  left: 12%;
+  fill: #cbb489;
+  stroke: none;
+  opacity: .68;
+  transform: translate(calc(var(--pass) * 9vw), calc(var(--pass) * -14svh));
+}
+
+/* 月面与画中月共用一道边界；图像在遮罩后独立取景，不随月径被拉伸。 */
+.moon-light, .moon-disc, .moon-rim {
+  position: absolute;
+  left: 50%;
+  top: var(--axis-y);
+  width: var(--diameter);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.moon-light {
+  opacity: calc(var(--birth) * (1 - var(--open)));
+  background: radial-gradient(closest-side, #ffdea878, #f6c97333 48%, transparent);
+  transform: translate(-50%,-50%) scale(2.5);
+}
+.moon-disc {
+  background: #ffe8b5 url('../assets/image/portal-moon.webp') center / cover;
+  box-shadow: 0 0 28px #ffda8959, 0 0 86px #ffcf804a;
+  opacity: calc(var(--birth) * (1 - var(--open)));
+}
+.moon-aperture {
+  --aperture: 0px;
+  --feather: 1px;
+  background: #06141b;
+  mask-image: radial-gradient(circle at 50% var(--axis-y),
+    #000 calc(var(--aperture) - var(--feather)), transparent var(--aperture));
+  visibility: hidden;
+}
+.moon-view {
+  display: block;
+  position: absolute;
+  max-width: none;
+  height: auto;
+  filter: sepia(.13) saturate(1.12);
+  mask-image: linear-gradient(to right, transparent, #000 17%),
+              linear-gradient(to top, transparent, #000 19%);
+  mask-composite: intersect;
+}
+.moon-aperture::after {
+  content: '';
+  background:
+    linear-gradient(0deg, #04131b 0%, #05151cc4 9%, transparent 41%, transparent 79%, #06151bb8),
+    linear-gradient(90deg,#06151b 3%,#06151bee 14%,#06151bca 27%,#06151b0d 58%,transparent);
+  opacity: var(--finish);
+}
+.moon-rim {
+  width: calc(var(--diameter) + 24px);
+  opacity: calc(var(--birth) * (1 - var(--finish)));
+}
+.moon-rim svg { width: 100%; height: 100%; overflow: visible; color: #f5d59a }
+.moon-rim circle { vector-effect: non-scaling-stroke; stroke-width: .85; opacity: .75 }
+.moon-rim circle + circle { opacity: .36; stroke-dasharray: 1 3 }
+.moon-rim path { stroke: none; fill: currentColor }
+
+/* 题签、落款和四阕题字。 */
+.moon-heading {
+  position: absolute;
+  inset: max(3.5%, env(safe-area-inset-top)) var(--edge) auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-shadow: 0 2px 8px #051519;
+}
+.moon-heading h2, .moon-heading a { display: flex; align-items: center; gap: .8em }
+.moon-heading h2 { font-size: clamp(18px,1.55vw,26px); letter-spacing: .22em; margin: 0 }
+.moon-heading .seal { font-size: .65em }
+.moon-heading a { font-size: 15px; letter-spacing: .16em; min-height: 44px }
+.moon-heading svg { width: 26px; height: 26px; stroke-width: 1; color: var(--gold) }
+.moon-verse {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  width: max-content;
+  max-width: 100%;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  text-shadow: 0 2px 12px #031416b8;
+  font-size: clamp(17px,min(1.65vw,3.2svh),30px);
+  letter-spacing: .15em;
+  line-height: 1.75;
+}
+.moon-prologue, .moon-ending { padding-inline: 26px }
+.moon-ending { padding-left: 0 }
+.moon-verse:not(.moon-prologue) { visibility: hidden }
+.moon-verse p, .moon-verse h3 { margin: 0 }
+.moon-verse h3 {
+  position: relative;
+  display: inline-block;
+  margin: .08em 0 .12em;
+  font: 400 clamp(52px,min(9vw,14svh),168px)/1.25 MoonBrush, Portal, KaiTi, serif;
+  letter-spacing: .065em;
+  color: #fff0cc;
+}
+.moon-verse .seal {
+  position: absolute;
+  left: 100%;
+  top: 46%;
+  font: 400 clamp(12px, .16em, 21px)/1 Portal, KaiTi, serif;
+  text-shadow: none;
+}
+.moon-byline {
+  display: flex;
+  gap: 1.4em;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(14px, .78em, 22px);
+  letter-spacing: .32em;
+  color: var(--gold);
+}
+.moon-byline::before, .moon-byline::after {
+  content: '';
+  width: 3.2em;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.moon-byline::after { transform: scaleX(-1) }
+.moon-farewell { top: 74% }
+.moon-farewell h3 { font-size: clamp(46px,min(6.6vw,10svh),112px) }
+.moon-window { top: 75% }
+.moon-window h3 { font-size: clamp(38px,min(5.2vw,8.4svh),96px) }
+.moon-ending { top: 48%; left: 8%; text-align: left; transform: translateY(-50%) }
+.moon-ending h3 { font-size: min(7.6vw,13svh) }
+.moon-ending .moon-byline { justify-content: start; gap: 1em }
+.moon-ending .moon-byline::before { display: none }
+.moon-ending .moon-byline::after { width: 5.2em }
+.moon-ending a {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: 1.4em;
+  font-size: clamp(16px, .84em, 23px);
+  color: var(--gold);
+  padding: .55em .1em;
+  margin-top: min(3svh, 32px);
+  border-bottom: 1px solid #ddb578a6;
+  min-height: 44px;
+}
+.moon-ending a svg { width: 3em; height: 1em; transition: transform .35s }
+.moon-ending a:hover svg { transform: translateX(6px) }
+
+/* 四枚月相同时是选章器，金色进度线随卷展开。 */
+.moon-index {
+  display: none;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(4%, env(safe-area-inset-bottom));
+  width: min(60vw, 778px);
+  justify-content: space-between;
+  --dot: 16px;
+  --tab: 64px;
+}
+.is-ready .moon-index { display: flex }
+.moon-index::before {
+  content: '';
+  position: absolute;
+  height: 1px;
+  left: calc(var(--tab) / 2);
+  right: calc(var(--tab) / 2);
+  top: 12px;
+  background: linear-gradient(90deg,var(--gold) var(--read,0%),#c7ae794d var(--read,0%));
+}
+.moon-index button {
+  width: var(--tab);
+  letter-spacing: .23em;
+  font-size: clamp(15px,1.18vw,20px);
+  color: #c0bcab;
+  text-shadow: 0 1px 5px #051619;
+  transition: color .25s;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: calc(12px - var(--dot) / 2);
+}
+.moon-index i {
+  position: relative;
+  width: var(--dot);
+  height: var(--dot);
+  color: #e5c28c;
+  border: 1px solid;
+  border-radius: 50%;
+  background: #091923;
+  box-shadow: 0 0 0 6px #07171d;
+}
+.moon-index i::before, .moon-index i::after { content: ''; position: absolute; border-radius: 50% }
+.moon-index i::before { inset: 0; background: currentColor }
+.moon-index button:nth-child(1) i::before { background: none; box-shadow: inset -4px -1px }
+.moon-index button:nth-child(2) i::before { clip-path: inset(0 0 0 50%) }
+.moon-index button:nth-child(3) i::before { clip-path: ellipse(43% 52% at 58% 50%) }
+.moon-index button:is([aria-current],:hover) { color: #ffe1a5 }
+.moon-index button:is([aria-current],:hover) i::after {
+  inset: -6px;
+  border: 1px solid #edc686b3;
+  box-shadow: 0 0 14px #ffbf6447, inset 0 0 8px #ffd38047;
+}
+.moon-prompt {
+  position: absolute;
+  writing-mode: vertical-rl;
+  right: var(--edge);
+  top: 68%;
+  color: #dbc49c;
+  letter-spacing: .35em;
+  font-size: 14px;
+  opacity: calc(1 - var(--pass));
+}
+.moon-prompt::after { content: ''; position: absolute; left: 50%; top: calc(100% + 9px); width: 1px; height: 7svh; background: linear-gradient(#f3ca84,transparent) }
+.moon-scroll:not(.is-ready) :is(.moon-prologue,.moon-prompt) { display: none }
+.moon-scroll:not(.is-ready) .moon-ending { visibility: visible }
+
+@media (max-aspect-ratio: 1/1) {
+  .moon-ending { text-align: center; top: 69%; left: 50%; padding-left: 26px; transform: translate(-50%,-50%) }
+  .moon-ending h3 { font-size: min(13vw,9svh) }
+  .moon-ending .moon-byline { display: none }
+  .moon-ending a { margin-top: 1.4svh }
+  .moon-aperture::after {
+    background: linear-gradient(#06151bd4, transparent 14%, transparent 37%, #06151be8 62%, #04131b 96%);
+  }
+  .moon-view { mask-image: linear-gradient(to top, transparent, #000 20%) }
+}
+@media (max-width: 740px) {
+  .moon-heading { top: max(2.5%,env(safe-area-inset-top)) }
+  .moon-heading a { font-size: 14px; gap: .55em }
+  .moon-heading svg { width: 23px; height: 23px }
+  .moon-valley { background-size: auto,auto,230% 112%; background-position: center,center,90% top }
+  .moon-shore { background-size: 149% 39% }
+  .moon-verse { font-size: clamp(14px,4.3vw,20px); letter-spacing: .07em }
+  .moon-prologue { padding-inline: min(6vw,24px) }
+  .moon-prologue h3 { margin-block: .18em; font-size: min(17vw,12svh) }
+  .moon-byline { gap: .9em }
+  .moon-byline::before, .moon-byline::after { width: 2.4em }
+  .moon-farewell h3 { font-size: min(14vw,9svh) }
+  .moon-farewell p:last-child { font-size: min(4.45vw,21px); letter-spacing: .05em }
+  .moon-window h3 { font-size: min(10.5vw,8svh); margin-block: .2em }
+  .moon-index { width: 89%; --tab: 52px; bottom: max(3%,env(safe-area-inset-bottom)) }
+  .moon-index button { font-size: 14px }
+  .moon-prompt { font-size: 12px; top: 62% }
+  .moon-geese { top: 39%; width: 26vw; left: 6% }
+  .moon-skiff { width: 32vw }
+}
+@media (max-aspect-ratio: 2/3) {
+  .moon-window { top: 71% }
+}
+@media (min-aspect-ratio: 2/3) and (max-height: 780px) {
+  .moon-window h3 { font-size: min(7svh,6.5vw); margin-block: .06em }
+  .moon-window .moon-byline { display: none }
+}
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 5/4) {
+  .moon-ending { left: 6% }
+  .moon-ending h3 { font-size: 6.6vw }
+}
+@media (max-height: 560px) {
+  .moon-heading { top: 1.5% }
+  .moon-heading h2 { font-size: 16px }
+  .moon-index { bottom: 1.5%; --dot: 12px }
+  .moon-index button { font-size: 13px; gap: 7px; min-height: 42px }
+  .moon-verse { font-size: min(4svh, 17px); line-height: 1.45 }
+  .moon-verse h3 { margin: 0; line-height: 1.18 }
+  .moon-verse .moon-byline, .moon-prompt { display: none }
+  .moon-farewell, .moon-window { top: 73% }
+  .moon-farewell p:last-child { font-size: min(4svh, 16px) }
+  .moon-ending a { margin-top: 1svh; padding-block: .2em }
+}

@@ -16,7 +16,10 @@
   <link rel="preload" as="image" href="assets/image/portal-night.webp">
   <link rel="preload" as="font" type="font/ttf" href="assets/font/portal-kai.ttf" crossorigin>
   <link rel="stylesheet" href="css/portal.css">
+  <link rel="stylesheet" href="css/moon-scroll.css">
   <script src="js/portal.js" defer></script><script src="js/entrance.js" defer></script>
+  <script src="js/moon-current.js" defer></script>
+  <script src="js/moon-scroll.js" defer></script>
 </head>
 <body>
   <div id="dedication" hidden><div><p>梦里不知身是客，</p><p>一晌贪欢。</p><small>李煜　·　浪淘沙令</small></div><button type="button">跳过序章　⟶</button></div>
@@ -26,6 +29,8 @@
     <symbol id="arrow" viewBox="0 0 54 16"><path d="M1 8h50L40 2m11 6-7 5"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 4v14q5-1 10 2 5-3 10-2V4q-5-1-10 2v14M5 8l4 .8m-4 3 4 .8M15 9l4-1m-4 5 4-1"/></symbol>
   </svg>
+  <main>
+  <div class="portal-cover" id="cover">
   <header>
     <a class="brand" href="index.html" aria-current="page"><span class="seal">南唐</span>李煜词境</a>
     <div class="tools">
@@ -34,7 +39,6 @@
     </div>
     <audio preload="none" src="assets/audio/background-music.mp3" loop></audio>
   </header>
-  <main>
     <section class="scene" aria-label="李煜词选">
       <div class="painting" aria-hidden="true">
         <div class="mountains"></div><div class="moon"></div>
@@ -74,6 +78,76 @@
         <span class="enter"><svg aria-hidden="true"><use href="#arrow"/></svg></span>
       </a>
     </nav>
+    <a class="unfold-scroll" href="#moon-scroll">展卷
+      <svg viewBox="0 0 32 12" aria-hidden="true"><path d="M1 1l15 8L31 1M12 3l4 2 4-2"/></svg>
+    </a>
+  </div>
+
+  <section class="moon-scroll" id="moon-scroll" aria-label="故国月明 · 李煜词境长卷">
+    <div class="moon-stage">
+      <div class="moon-landscape" aria-hidden="true">
+        <div class="moon-valley"></div>
+        <div class="moon-shore"></div>
+        <div class="moon-mist"></div>
+        <img class="moon-skiff" src="assets/image/portal-boat.webp" alt="">
+        <svg class="moon-geese" viewBox="0 0 260 110">
+          <use href="#bird" transform="translate(10 82) rotate(-10) scale(.53)"/>
+          <use href="#bird" transform="translate(68 52) rotate(-2) scale(.85)"/>
+          <use href="#bird" transform="translate(124 65) rotate(-4) scale(.45)"/>
+          <use href="#bird" transform="translate(157 26) rotate(6) scale(.64)"/>
+          <use href="#bird" transform="translate(220 14) rotate(11) scale(.32)"/>
+        </svg>
+        <canvas class="moon-current"></canvas>
+        <div class="moon-light"></div>
+        <div class="moon-disc"></div>
+        <div class="moon-aperture">
+          <img class="moon-view" src="assets/image/scene-978.jpg" loading="lazy" alt="">
+        </div>
+        <div class="moon-rim">
+          <svg viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="99.6"/>
+            <circle cx="100" cy="100" r="95"/>
+            <path d="M100 -6l2 6-2 6-2-6zM100 194l2 6-2 6-2-6zM-5 100l5-2 5 2-5 2zM195 100l5-2 5 2-5 2z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="moon-heading">
+        <h2><span class="seal" aria-hidden="true">词境</span>故国月明</h2>
+        <a href="#cover">回卷首<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12"/><path d="M8 13l5-5 5 5m-5-5v10"/></svg></a>
+      </div>
+
+      <div class="moon-verse moon-prologue">
+        <p class="moon-byline">李煜 · 破阵子</p>
+        <h3>金陵旧梦<span class="seal" aria-hidden="true">南唐</span></h3>
+        <p>四十年来家国，三千里地山河。</p>
+      </div>
+      <div class="moon-verse moon-farewell">
+        <p class="moon-byline">李煜 · 破阵子</p>
+        <h3>一别江南</h3>
+        <p>最是仓皇辞庙日，教坊犹奏别离歌。</p>
+      </div>
+      <div class="moon-verse moon-window">
+        <p class="moon-byline">李煜 · 虞美人</p>
+        <h3>小楼昨夜又东风</h3>
+        <p>故国不堪回首月明中。</p>
+      </div>
+      <div class="moon-verse moon-ending">
+        <p class="moon-byline">李煜 · 虞美人</p>
+        <h3>一江春水<span class="seal" aria-hidden="true">重光</span></h3>
+        <p>问君能有几多愁？<br>恰似一江春水向东流。</p>
+        <a href="pages/story.html">走近李煜<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+
+      <div class="moon-index" role="group" aria-label="长卷选章">
+        <button type="button" aria-label="第一章 金陵旧梦"><i></i>金陵</button>
+        <button type="button" aria-label="第二章 一别江南"><i></i>辞庙</button>
+        <button type="button" aria-label="第三章 小楼昨夜又东风"><i></i>望月</button>
+        <button type="button" aria-label="第四章 一江春水"><i></i>春水</button>
+      </div>
+      <span class="moon-prompt" aria-hidden="true">向下展卷</span>
+    </div>
+  </section>
   </main>
 
   <dialog aria-labelledby="heading">
