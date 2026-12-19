@@ -163,6 +163,8 @@ export function buildBay() {
   const group = new THREE.Group();
   group.name = '画廊 · 梁架';
   const timber = [], shafts = [], bases = [], paint = [], metal = [], silk = [];
+  // 柱脚到柱头是刚体，环形平面只收斜开间，不能压扁柱身和覆盆。
+  let post;
   const color = new THREE.Color();
   function add(batch, geometry, tint, x, y, z, painted = false) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry;
@@ -191,6 +193,7 @@ export function buildBay() {
     }
     g.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
     g.translate(x, y, z);
+    if(post!==undefined)g.userData.post=post;
     batch.push(g);
   }
 
@@ -203,12 +206,10 @@ export function buildBay() {
       // 按实际长度展开纹理，细枋与宽梁具有相同的木纹密度。
       for (let i = 0; i < uv.count; i++) {
         const px = position.getX(i), py = position.getY(i), pz = position.getZ(i);
-        const top = Math.abs(normal.getY(i)) > 0.7;
-        const along = w > d ? px : pz;
-        const across = w > d ? pz : px;
-        if (top) uv.setXY(i, across * 1.6, along * 0.42);
-        else if (h > Math.max(w, d)) uv.setXY(i, (px + pz) * 1.6, py * 0.42);
-        else uv.setXY(i, py * 1.6, (along + across) * 0.42);
+        const top = Math.abs(normal.getY(i)) > .7;
+        const vertical=h>Math.max(w,d);
+        const cross=vertical?(Math.abs(normal.getX(i))>.7?pz:px):top?(w>d?pz:px):py;
+        uv.setXY(i, cross*1.6, (vertical?py:w>d?px:pz)*.42);
       }
     }
     if (angle) g.rotateZ(angle);
@@ -240,66 +241,116 @@ export function buildBay() {
     for (const [depth, scale, tint, batch] of [
       [0.15, 1, walnut, timber], [0.158, 0.93, bronze, metal], [0.166, 0.87, chestnut, timber]
     ]) {
-      const g = new THREE.ExtrudeGeometry(profile, {depth, bevelEnabled:false, curveSegments:6});
-      g.scale(scale, scale, 1);
+      const g = new THREE.ExtrudeGeometry(profile, {depth:depth-.004, bevelSize:.002,bevelThickness:.002,bevelSegments:1,curveSegments:5});
+      g.translate(0,0,.002);
+      g.scale(scale, scale*.76, 1);
+      const {position:p,uv}=g.attributes;
+      for(let i=0;i<p.count;i++)uv.setXY(i,p.getY(i)*1.6,p.getX(i)*.42);
       if (side > 0) g.rotateY(Math.PI);
-      add(batch, g, tint, x, 3.265, end + side * depth / 2);
+      add(batch, g, tint, x, 3.211, end + side * depth / 2);
     }
-    const rosette = x - side * 0.3;
+    const rosette = x - side * 0.48;
     for (const face of [-1, 1]) {
-      block(metal, bronze, rosette, 3.075, end + face * 0.085, 0.17, 0.17, 0.012, Math.PI / 4);
-      block(paint, celadon, rosette, 3.075, end + face * 0.093, 0.125, 0.125, 0.01, Math.PI / 4);
-      block(metal, brass, rosette, 3.075, end + face * 0.101, 0.058, 0.058, 0.01, Math.PI / 4);
+      block(metal, bronze, rosette, 3.109, end + face * 0.085, .109,.109,.012,Math.PI/4);
+      block(paint, celadon, rosette, 3.109, end + face * 0.093, .082,.082,.01,Math.PI/4);
+      block(metal, brass, rosette, 3.109, end + face * 0.101, .038,.038,.01,Math.PI/4);
+    }
+  }
+
+  // 一攒柱头铺作：栌斗底座、斗耳、顺檐栱、两端散斗。单位均为米。
+  // 斗耳分开留出卯口；栱身坐在槽底，中心留肩承接横向的梁头。
+  function bracket(x) {
+    function seat(z,y,width,height,slot,tint){
+      const core=height*.72;
+      const g=new THREE.CylinderGeometry(width/Math.SQRT2,width*.69/Math.SQRT2,core,4,1,false,Math.PI/4);
+      const {position:p,uv}=g.attributes;
+      for(let i=0;i<p.count;i++)uv.setXY(i,(p.getY(i)+.11)*1.6,(p.getX(i)+p.getZ(i))*.42);
+      add(timber,g,tint,x,y+core/2,z);
+      const ear=(width-slot)/2;
+      for(const s of [-1,1])block(timber,tint,x+s*(slot+ear)/2,y+(height+core)/2,z,ear,height-core,width);
+      return y+core;
+    }
+    const bottom=seat(end,2.948,.352,.15,.154,walnut);
+    const top=3.19;
+    const profile=new THREE.Shape();
+    profile.moveTo(-.547,top);
+    profile.lineTo(-.547,top-.041);
+    profile.lineTo(-.49,top-.047);
+    profile.bezierCurveTo(-.423,top-.048,-.417,bottom+.028,-.309,bottom+.025);
+    profile.lineTo(-.231,bottom+.025); profile.lineTo(-.201,bottom);
+    profile.lineTo(.201,bottom);profile.lineTo(.231,bottom+.025);profile.lineTo(.309,bottom+.025);
+    profile.bezierCurveTo(.417,bottom+.028,.423,top-.048,.49,top-.047);
+    profile.lineTo(.547,top-.041);profile.lineTo(.547,top);profile.closePath();
+    const arm=new THREE.ExtrudeGeometry(profile,{depth:.145,curveSegments:5,bevelSegments:1,bevelThickness:.004,bevelSize:.003});
+    const {position:p,uv}=arm.attributes;
+    for(let i=0;i<p.count;i++)uv.setXY(i,(p.getY(i)-3)*1.6,p.getX(i)*.42);
+    arm.translate(0,0,-.0725).rotateY(Math.PI/2);
+    add(timber,arm,chestnut,x,0,end);
+    for(const dir of [-1,1]){
+      const z=end+dir*.429;
+      seat(z,3.193,.211,.1417,.142,walnut);
+      block(timber,chestnut,x,3.319,z,.142,.048,.192);
+    }
+    // 中间的短枕木与散斗齐平，柱顶的荷载不落在两侧悬臂上。
+    block(timber,walnut,x,3.268,end,.298,.15,.299);
+    for(const s of [-1,1]){
+      const pin=new THREE.CylinderGeometry(.017,.017,.013,8).rotateZ(Math.PI/2);
+      add(timber,pin,0x986342,x+s*.077,3.122,end);
     }
   }
 
   function column(side) {
     const x = side * 2.32;
+    post=x;
     // 用一条石工剖面转出压边、阴线与覆盆，避免各层柱础间的穿插。
-    block(bases, 0x928e84, x, 0.045, end, 0.49, 0.09, 0.49);
+    const foot=new RoundedBoxGeometry(.514,.09,.514,1,.012);
+    const fp=foot.attributes.position;
+    for(let i=0;i<fp.count;i++){
+      const a=fp.getX(i),b=fp.getY(i),c=fp.getZ(i);
+      const chip=Math.max(0,1-Math.hypot(a+side*.245,c-.242,b-.04)/.08);
+      fp.setXYZ(i,a+side*chip*.009,b-chip*.005,c-chip*.004);
+      foot.attributes.uv.setXY(i,(a+c)*1.2,(Math.abs(foot.attributes.normal.getY(i))>.7?c:b)*1.2);
+    }
+    foot.computeVertexNormals();
+    add(bases,foot,0x928e84,x,.045,end);
     const base = new THREE.LatheGeometry([
-      [.239,.087], [.24,.099], [.237,.108], [.217,.113], [.212,.12],
+      [.239,.09], [.24,.099], [.237,.108], [.217,.113], [.212,.12],
       [.225,.128], [.223,.14], [.215,.153], [.193,.169], [.17,.18],
       [.165,.19], [.172,.196], [.183,.198], [.185,.208], [.181,.221],
-      [.173,.23], [.159,.23]
-    ].map(([r,h]) => new THREE.Vector2(r,h)), 28);
+      [.173,.23], [.16,.23]
+    ].map(([r,h]) => new THREE.Vector2(r,h)), 36);
     // 石础的覆盆按弧长展开，细小凹槽沿真实高度取样。
     const {position,uv}=base.attributes;
     for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2,position.getY(i)*1.85);
     add(bases, base, 0xaaa394, x, 0, end);
-    round(shafts, 0xffffff, x, 1.715, end, 0.144, 0.166, 2.98, 64);
-    for (const [y, radius] of [[0.295, 0.17], [2.862, 0.151], [3.07, 0.153]]) {
+    const shaft=new THREE.LatheGeometry([[.164,.23],[.166,.237],[.166,.36],[.165,.82],
+      [.162,1.37],[.158,1.94],[.151,2.54],[.147,2.85],[.146,2.948],[0,2.948]]
+      .map(([r,h])=>new THREE.Vector2(r,h)),48);
+    const sp=shaft.attributes.position;
+    for(let i=0;i<sp.count;i++)shaft.attributes.uv.setY(i,(sp.getY(i)-.23)/2.718);
+    add(shafts,shaft,0xffffff,x,0,end);
+    for (const [y, radius] of [[0.295, 0.17], [2.886, 0.151]]) {
       round(timber, walnut, x, y, end, radius, radius, 0.09, 24);
       for (const dy of [-0.042, 0.042]) {
         round(metal, bronze, x, y + dy, end, radius + 0.003, radius + 0.003, 0.012, 24);
       }
     }
+    post=undefined;
     corbel(side);
-    // 坐斗、栱臂、散斗逐级出跳，承接横梁和纵枋。
-    for (let i = 0; i < 3; i++) {
-      const y = 3.16 + i * 0.152, reach = 0.24 + i * 0.14;
-      const cx = x - side * 0.08 * i;
-      block(timber, walnut, cx, y, end, 0.33 + i * 0.14, 0.075, 0.33 + i * 0.14);
-      block(timber, chestnut, cx, y + 0.073, end, reach * 2, 0.095, 0.22);
-      block(timber, chestnut, cx, y + 0.073, end, 0.22, 0.095, reach * 2);
-      for (const [dx, dz] of [[0, reach], [0, -reach], [-side * reach, 0]]) {
-        block(paint, celadon, cx + dx, y + 0.11, end + dz, 0.155, 0.079, 0.155);
-        block(metal, bronze, cx + dx, y + 0.15, end + dz, 0.171, 0.016, 0.171);
-      }
-    }
-    const rail = side * 2.33;
-    block(timber, walnut, rail, 3.48, 0, 0.31, 0.36, span);
+    bracket(x);
+    const rail = x;
+    block(timber, walnut, rail, 3.522, 0, .31, .358, span);
     const band = new THREE.PlaneGeometry(3.91, .174, 12, 1).rotateY(-side * Math.PI / 2);
-    add(paint, band, 0xcfc4ac, side * 2.172, 3.48, 0, true);
-    block(timber, chestnut, rail, 3.13, 0, 0.15, 0.094, span);
-    block(metal, bronze, rail, 3.16, 0, 0.16, 0.015, span);
-    for (let i = -5; i <= 5; i++) {
-      const z = i * 0.36;
-      const lattice = new THREE.BoxGeometry(0.054, 0.165, 0.165).rotateX(Math.PI / 4);
-      add(timber, lattice, chestnut, rail, 3.223, z);
-      const jewel = new THREE.BoxGeometry(0.058, 0.093, 0.093).rotateX(Math.PI / 4);
-      add(paint, jewel, celadon, rail, 3.223, z);
-      block(timber, walnut, rail, 3.232, z + 0.18, 0.08, 0.21, 0.032);
+    add(paint, band, 0xcfc4ac, side * 2.163, 3.52, 0, true);
+    block(timber, chestnut, rail, 3.102, 0, .136, .09, span-1.094);
+    block(timber, walnut, rail, 3.316, 0, .142, .054, span-1.094);
+    for (let i = -4; i <= 4; i++) {
+      const z=i*.35;
+      for(const s of [-1,1]){
+        const strut=new THREE.BoxGeometry(.048,.026,.183).rotateX(s*.88);
+        add(timber,strut,chestnut,rail,3.218,z+s*.06);
+      }
+      block(timber, walnut, rail, 3.218, z+.175,.074,.142,.032);
     }
   }
 
@@ -387,12 +438,18 @@ export function buildBay() {
   for (let i = -3; i <= 3; i++) {
     block(timber, chestnut, 0, 3.746, i * span / 8, 4.58, 0.086, 0.074);
   }
-  block(timber, walnut, 0, 3.494, end, 4.84, 0.414, 0.34);
-  block(timber, chestnut, 0, 3.257, end, 4.61, 0.084, 0.371);
+  block(timber, walnut, 0, 3.494, end, 4.33, 0.414, 0.34);
+  block(timber, chestnut, 0, 3.249, end, 4.33, 0.076, 0.371);
+  for(const s of [-1,1]){
+    // 梁肩抵住纵枋的内皮；端部缩成短榫，明榫头仅露出一厘米。
+    block(timber,chestnut,s*2.32,3.316,end,.31,.054,.285);
+    block(timber,walnut,s*2.481,3.512,end,.012,.132,.094);
+    block(timber,walnut,s*2.108,3.249,end,.116,.084,.387);
+  }
   for (const face of [-1, 1]) {
     const fascia = new THREE.PlaneGeometry(3.92, .175, 16, 1);
     if (face < 0) fascia.rotateY(Math.PI);
-    add(paint, fascia, 0xffffff, 0, 3.48, end + face * .18, true);
+    add(paint, fascia, 0xffffff, 0, 3.48, end + face * .171, true);
     for (const dy of [-0.101, 0.101]) {
       block(metal, bronze, 0, 3.48 + dy, end + face * 0.177, 3.94, 0.015, 0.016);
     }
@@ -404,6 +461,14 @@ export function buildBay() {
 
   function merge(name, parts, material, parent = group) {
     const mesh = new THREE.Mesh(mergeGeometries(parts, false), material);
+    let start=0;
+    const posts=[];
+    for(const part of parts){
+      const stop=start+part.attributes.position.count;
+      if(part.userData.post!==undefined)posts.push({start,stop,x:part.userData.post});
+      start=stop;
+    }
+    if(posts.length)mesh.geometry.userData.posts=posts;
     mesh.name = name;
     parent.add(mesh);
     return mesh;

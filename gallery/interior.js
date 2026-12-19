@@ -9,6 +9,7 @@ import {limewash,motes} from './weathering.js';
 import {traditional} from './traditional.js';
 import {createWind} from './wind.js';
 import {fallingMaples} from './maples.js';
+import {enclosure,instanceBays} from './envelope.js';
 
 const span=4.6,half=span/2,tau=2*Math.PI;
 
@@ -83,7 +84,17 @@ function painting(work,index,image) {
 function taper(geometry,radius){
   const {position:p,normal:n}=geometry.attributes;
   const v=new T.Vector3();
+  const angle=Math.atan(half/radius),c=Math.cos(angle),s=Math.sin(angle);
+  const posts=geometry.userData.posts||[];
+  let j=0;
   for(let i=0;i<p.count;i++){
+    while(j<posts.length && i>=posts[j].stop)j++;
+    if(j<posts.length && i>=posts[j].start){
+      const center=posts[j].x,a=p.getX(i)-center,b=p.getZ(i)+half;
+      p.setXYZ(i,center+c*a-s*b,p.getY(i),-half*(1-center/radius)+s*a+c*b);
+      n.setXYZ(i,c*n.getX(i)-s*n.getZ(i),n.getY(i),s*n.getX(i)+c*n.getZ(i));
+      continue;
+    }
     const scale=1-p.getX(i)/radius,z=p.getZ(i);
     p.setZ(i,z*scale);
     v.fromBufferAttribute(n,i);
@@ -115,26 +126,36 @@ function railing(){
     g.setAttribute('color',new T.BufferAttribute(rgb,3));
     parts.push(g);
   }
-  for(const y of [.19,.75,.895])bar(2.35,y,0,.138,.077,span);
-  bar(2.35,.951,0,.177,.059,span,walnut);
-  bar(2.35,.979,0,.15,.02,span,0x673926);
-  bar(2.35,.848,0,.147,.018,span,walnut);
-  bar(2.35,.921,0,.17,.009,span,gold);
-  bar(2.35,.071,0,.23,.142,span,0x6d6558);
+  const clear=span-.344;
+  for(const y of [.19,.75,.895])bar(2.35,y,0,.138,.077,clear);
+  // 扶手由带压线的拱形截面放样，端头埋入圆柱肩部。
+  const profile=[[-.09,.933],[-.09,.948],[-.081,.952],[-.083,.967],[-.071,.981],
+    [-.043,.987],[0,.99],[.043,.987],[.071,.981],[.083,.967],[.081,.952],[.09,.948],[.09,.933]];
+  const handrail=new T.ExtrudeGeometry(new T.Shape(profile.map(([x,y])=>new T.Vector2(x,y))),
+    {depth:clear,bevelThickness:.003,bevelSize:.002,bevelSegments:1});
+  const {position:hp,uv:ht}=handrail.attributes,shades=[];
+  for(let i=0;i<hp.count;i++){
+    ht.setXY(i,(hp.getX(i)+hp.getY(i))*1.6,hp.getZ(i)*.42);
+    const polish=T.MathUtils.smoothstep(hp.getY(i),.948,.992);
+    shades.push(.092+.075*polish,.032+.036*polish,.019+.014*polish);
+  }
+  handrail.setAttribute('color',new T.Float32BufferAttribute(shades,3));
+  parts.push(handrail.translate(2.35,0,-clear/2));
+  bar(2.35,.848,0,.147,.018,clear,walnut);
+  bar(2.35,.921,0,.156,.009,clear,gold);
+  bar(2.35,.076,0,.23,.152,span-.576,0x6d6558);
   for(let i=-3;i<=3;i++){
     const z=i*.595;
     for(const d of [-1,1]){
       bar(2.35,.47,z+d*.255,.06,.51,.044,walnut);
-      bar(2.35,.47,z+d*.15,.053,.28,.038,chestnut,d*Math.PI/4);
-      bar(2.35,.47,z+d*.15,.053,.28,.038,chestnut,-d*Math.PI/4);
+      // 将原来穿过菱心的交叉木条改为偏心短撑。
+      for(const s of [-1,1])bar(2.35,.47+s*.153,z+d*.081,.045,.176,.026,chestnut,s*d*Math.PI/4);
       bar(2.35,.825,z+d*.197,.06,.11,.04);
     }
     bar(2.35,.47,z,.065,.48,.045);
     bar(2.35,.47,z,.077,.107,.107,gold,Math.PI/4);
   }
   // 屋檐、滴水与上方的漏花挂落。
-  bar(2.62,3.782,0,.75,.15,span,walnut);
-  bar(2.94,3.69,0,.11,.092,span);
   bar(-2.46,.248,0,.09,.496,span,walnut);
   bar(-2.46,.503,0,.14,.058,span);
   bar(-2.46,.54,0,.12,.012,span,gold);
@@ -162,9 +183,9 @@ export function interior(works,images,gl,maple) {
   const pure=new URLSearchParams(location.search).has('architecture');
   const floor=paving(span),floorMat=floor.material;
   mirror.attach(floorMat,false);
-  const wall=new T.Mesh(new T.PlaneGeometry(span,3.85).rotateY(Math.PI/2).translate(-2.5,1.925,0),wallMat);
-  panel.add(floor,wall,railing());
+  panel.add(floor,railing());
   traditional(panel);
+  const wall=enclosure(panel,wallMat);
   panel.traverse(mesh=>{
     if(!mesh.isMesh)return;
     mesh.castShadow=mesh!==floor && mesh.name!=='八角灯纱' && !mesh.material.isMeshBasicMaterial;
@@ -202,6 +223,9 @@ export function interior(works,images,gl,maple) {
   panel.add(outer);
   for(const holder of [lamp,outer])holder.position.z=-half*(1-holder.position.x/radius);
   const pickables=[],artworks=[];
+  // 先取下静态模板，再克隆活动部分。模板完整留给几何遮蔽烘焙。
+  const fixed=panel.children.filter(o=>o.isMesh && o!==wall && o!==floor && o.castShadow && !o.morphTargetInfluences);
+  panel.remove(...fixed);
   const bays=works.map((work,i)=>{
     const group=panel.clone(),angle=i*step;
     group.children[panel.children.indexOf(wall)].material=walls[i%walls.length];
@@ -222,6 +246,14 @@ export function interior(works,images,gl,maple) {
     const lamps=[outer,lamp].map(o=>group.children[panel.children.indexOf(o)]);
     return {number:i,group,art,lamps,dust};
   });
+  panel.add(...fixed);
+  instanceBays(panel,bays,world,pickables,taper,radius);
+  const earth=new T.Mesh(new T.RingGeometry(radius+2.42,57,100).rotateX(-Math.PI/2),
+    new T.MeshStandardMaterial({color:0x52503a,roughness:1}));
+  earth.position.y=-.449;
+  earth.receiveShadow=true;
+  earth.name='台基外地坪';
+  world.add(earth);
   const pondMat=new T.MeshStandardMaterial({color:0x243e38,roughness:.28,metalness:.12});
   mirror.attach(pondMat,true);
   const pond=new T.Mesh(new T.CircleGeometry((radius-2.5)/Math.cos(step/2)+.12,96).rotateX(-Math.PI/2),pondMat);

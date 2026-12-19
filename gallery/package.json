@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build"
+    "build": "vite build",
+    "export": "node export.mjs"
   },
   "dependencies": {
     "@react-three/drei": "10.7.9",

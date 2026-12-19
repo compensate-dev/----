@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {tiledRoof} from './roof.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // 周期噪声按整数格循环，颜色和高低共用同一组风化位置。
 function finish(kind){
@@ -80,42 +82,6 @@ function tint(g,color,scale=1){
   return g;
 }
 
-// 前后两坡在正脊合拢，角部沿相邻开间的交线升起。板瓦托水，筒瓦压缝。
-function roof(){
-  const parts=[],count=26,pitch=4.6/count;
-  const top=(x,z)=>4.95-1.12*Math.pow(Math.abs(x)/3.18,.69)
-    +.22*Math.pow(Math.abs(z)/2.3,5)*Math.pow(Math.abs(x)/3.18,3);
-  for(const sign of [-1,1])for(let j=0;j<count;j++){
-    const z=-2.3+j*pitch;
-    const tile=new T.PlaneGeometry(1,1,8,8);
-    const {position,uv}=tile.attributes;
-    for(let k=0;k<position.count;k++){
-      const u=uv.getX(k),v=uv.getY(k);
-      const x=sign*3.18*(sign>0?v:1-v),s=z+pitch*u;
-      const profile=Math.max(0,1-((u-.5)*2)**2);
-      position.setXYZ(k,x,top(x,s)-.046*profile,s);
-      uv.setXY(k,u*.34+j*.19,v*3.6);
-    }
-    tile.computeVertexNormals();
-    parts.push(tint(tile,0xffffff,.8+.17*Math.sin(j*13.4)));
-    const path=new T.CatmullRomCurve3(Array.from({length:9},(_,i)=>{
-      const x=sign*i*3.18/8;
-      return new T.Vector3(x,top(x,z)+.012,z);
-    }));
-    const cap=new T.TubeGeometry(path,8,.046,6,false);
-    const coords=cap.attributes.uv;
-    for(let k=0;k<coords.count;k++)coords.setXY(k,coords.getY(k)*.5+j*.11,coords.getX(k)*3);
-    parts.push(tint(cap,0xffffff,.95+.13*Math.sin(j*2.41)));
-    const edge=sign*3.18,y=top(edge,z);
-    parts.push(tint(new T.CylinderGeometry(.071,.071,.055,12).rotateZ(Math.PI/2).translate(edge,y,z),0xd1c6b4));
-    parts.push(tint(new T.TorusGeometry(.049,.009,4,12).rotateY(Math.PI/2).translate(edge+sign*.03,y,z),0xfff5e3));
-  }
-  parts.push(tint(new T.CylinderGeometry(.118,.118,4.6,12).rotateX(Math.PI/2).translate(0,4.99,0),0xe4e1d4));
-  const mat=finish('tile');mat.side=T.DoubleSide;
-  const mesh=new T.Mesh(mergeGeometries(parts),mat);
-  mesh.name='举折瓦面与勾头';
-  return mesh;
-}
 
 // 一间内的细木作共用顶点缓冲。将截面沿折线放样，转角处斜接，避免端头互穿。
 function joineryDetails(frame,bar){
@@ -203,24 +169,6 @@ function joineryDetails(frame,bar){
   }
 }
 
-// 椽身与飞椽沿坡向交叠。端头留在瓦口内侧，角部随每间起翘。
-function rafters(parts){
-  for(let i=0;i<18;i++){
-    const z=4.6*((i+.5)/18-.5);
-    const rise=.22*Math.pow(Math.abs(z)/2.3,5);
-    const a=new T.Vector3(2.32,3.77,z);
-    const b=new T.Vector3(3.108,3.668+rise,z);
-    const dir=b.clone().sub(a);
-    const g=new T.CylinderGeometry(.057,.066,dir.length(),10);
-    g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize()));
-    const center=a.clone().lerp(b,.5);
-    parts.push(tint(g.translate(center.x,center.y,center.z),0x72432e));
-    const tip=new T.CylinderGeometry(.043,.043,.013,10).rotateZ(-Math.PI/2);
-    parts.push(tint(tip.translate(b.x,b.y,z),0xbb925d));
-    const upper=new T.BoxGeometry(.555,.072,.09).rotateZ(Math.atan2(rise*.67-.032,.555));
-    parts.push(tint(upper.translate(2.89,3.764+rise*.67,z),0x5e3828));
-  }
-}
 
 // 两侧槛窗让开正中的习帖；纸背使用低强度漫透光，木棂单独投影。
 export function traditional(panel){
@@ -283,7 +231,8 @@ export function traditional(panel){
   }
   const frame=[],paper=[],base=[];
   function bar(parts,x,y,z,w,h,d,color){
-    const g=new T.BoxGeometry(w,h,d);
+    const rounded=parts===base||Math.min(w,h,d)>.06;
+    const g=rounded?new RoundedBoxGeometry(w,h,d,1,parts===base?.006:.004):new T.BoxGeometry(w,h,d);
     const {position:p,uv,normal:n}=g.attributes;
     for(let i=0;i<p.count;i++){
       const a=p.getX(i),b=p.getY(i),c=p.getZ(i);
@@ -295,10 +244,13 @@ export function traditional(panel){
     parts.push(tint(g.translate(x,y,z),color));
   }
   joineryDetails(frame,bar);
-  rafters(frame);
+  const {surface,soffit}=tiledRoof(finish('tile'),(g,tone)=>frame.push(tint(g,tone)));
+  // 远坡的搭接与端盖缩为轮廓，保留每道瓦垄的中心线。
+  surface.userData.distant=tiledRoof(surface.material,null,true).surface.geometry;
+  frame.push(soffit);
   for(const sign of [-1,1]){
     const mid=sign*1.34,walnut=0x583e2b;
-    bar(paper,-2.471,1.83,mid,.013,1.98,.652,0xffffff);
+    bar(paper,-2.451,1.83,mid,.006,1.98,.652,0xffffff);
     for(const s of [-1,1]){
       bar(frame,-2.417,1.83,mid+s*.353,.122,2.18,.069,walnut);
       bar(frame,-2.413,1.83+s*1.023,mid,.124,.085,.76,walnut);
@@ -306,7 +258,10 @@ export function traditional(panel){
       for(let i=-2;i<=2;i++)bar(frame,-2.421,1.83+s*.848,mid+i*.111,.037,.24,.017,walnut);
     }
     for(let i=-1;i<=1;i++)bar(frame,-2.425,1.83,mid+i*.164,.044,1.43,.023,walnut);
-    for(let i=-2;i<=2;i++)bar(frame,-2.428,1.83+i*.276,mid,.042,.022,.66,walnut);
+    // 横棂分段抵住竖棂，面上留出 3 毫米高差。
+    for(let i=-2;i<=2;i++)for(let j=-2;j<2;j++){
+      bar(frame,-2.426,1.83+i*.276,mid+(j+.5)*.164,.04,.022,.142,walnut);
+    }
     bar(frame,-2.37,.76,mid,.205,.064,.823,0x513423);
   }
   // 青石勒脚的错缝和向庭心出挑的压顶。
@@ -329,16 +284,17 @@ export function traditional(panel){
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.sin(i)*2,y+4);ctx.stroke();
   }
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
-  const gauze=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffca80,emissiveIntensity:.44,roughness:.96});
+  const gauze=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffca80,emissiveIntensity:.34,roughness:.96});
   for(const g of paper){
     const {uv,position:p}=g.attributes;
     for(let i=0;i<p.count;i++)uv.setXY(i,(Math.abs(p.getZ(i))-1.014)/.652,(p.getY(i)-.84)/1.98);
   }
-  const plinth=new T.Mesh(mergeGeometries(base),stone);
-  const lattice=new T.Mesh(mergeGeometries(frame),joinery);
-  const windows=new T.Mesh(mergeGeometries(paper),gauze);
+  const join=parts=>mergeGeometries(parts.map(g=>g.index?g.toNonIndexed():g));
+  const plinth=new T.Mesh(join(base),stone);
+  const lattice=new T.Mesh(join(frame),joinery);
+  const windows=new T.Mesh(join(paper),gauze);
   plinth.name='青石勒脚';
   lattice.name='槛窗与挂落';
   windows.name='透光窗纸';
-  panel.add(roof(),plinth,lattice,windows);
+  panel.add(surface,plinth,lattice,windows);
 }

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>墨迹回廊 · 木构细览</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#21150f;color:#fff0d6;font:16px/1.5 KaiTi,STKaiti,"Songti SC",serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;outline-offset:-3px;touch-action:none}
+header,footer{position:fixed;z-index:1;pointer-events:none;left:0;right:0;text-shadow:0 2px 6px #170d06}
+header{top:0;display:flex;align-items:center;gap:1em;padding:24px 4% 7vh;background:linear-gradient(#100704ae,transparent)}
+h1{font:normal clamp(24px,3vw,42px)/1.2 KaiTi,STKaiti,serif;letter-spacing:.12em;margin:0}
+header span{border:1px solid #ffd399aa;font-size:13px;writing-mode:vertical-rl;line-height:1.35;padding:3px 1px;background:#902e1b}
+footer{bottom:0;text-align:center;padding:8vh 12px max(24px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#0e0705db)}
+nav{display:inline-flex;border:1px solid #f9d59a80;background:#170e09b5;border-radius:28px;padding:3px;pointer-events:auto}
+button{background:none;cursor:pointer;border:none;color:inherit;padding:.52em 1.12em;font:inherit;letter-spacing:.08em;border-radius:28px}
+button:hover{background:#f3d6ae25}
+button[aria-pressed=true]{color:#392214;background:#f6dfb5}
+button:focus-visible{outline:2px solid white}
+p{margin:12px 0 0;font-size:14px;color:#eed4ad;letter-spacing:.09em}
+output{position:fixed;z-index:2;inset:0;display:grid;place-items:center;background:#21150f;letter-spacing:.25em;padding:20px}
+[hidden]{display:none}
+@media(max-width:650px){button{padding:.58em .62em;font-size:14px}p{font-size:12px;letter-spacing:.02em}header{padding-top:16px}}
+</style>
+</head>
+<body>
+<header><h1>墨迹回廊</h1><span>重光</span></header>
+<footer>
+  <nav aria-label="观察位置">
+    <button>廊内</button><button>柱头</button><button>瓦作</button><button>台基</button><button>全景</button>
+  </nav>
+  <p>左键旋转 · 滚轮缩放 · 右键平移 · 双击构件定焦</p>
+</footer>
+<output>正在入廊…</output>
+<!-- 资源表在本地直接解码，没有 CDN 和本地服务依赖。下方为同一套木作、瓦作和庭院模型。 -->
+<script id="ink-data" type="application/json">/*__DATA__*/</script>
+<script>/*__CODE__*/</script>
+</body>
+</html>
