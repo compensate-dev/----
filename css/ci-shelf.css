@@ -9,7 +9,7 @@
   background:
     linear-gradient(95deg, #9d66312b, transparent 26%, #56320a12),
     url('../assets/image/portal-paper.webp') center / 430px,
-    var(--art) var(--crop) / cover, #efe1bc;
+    var(--art, none) var(--crop) / cover, #efe1bc;
   background-blend-mode: normal, multiply, normal, normal;
   border-radius: 1px 3px 3px 1px;
   box-shadow: inset 1px 1px 2px #fff8dd96, inset -2px -2px 3px #200c0859, 2px 2px 1px #c9b595, 4px 3px 1px #52412d;
@@ -210,25 +210,26 @@
   background: linear-gradient(transparent, #1b0b0373);
   box-shadow: none;
 }
-.ci-row { position: relative; height: var(--book); transition: translate .46s ease }
+.ci-row { position: relative; height: var(--book); transition: translate .32s ease-out }
 .ci-row.ci-dragging { transition: none }
 .ci-stage .ci-volume {
   position: absolute;
   left: 50%;
   bottom: 6px;
   width: var(--thick);
-  height: var(--height);
-  transform: translateX(calc(var(--x) - 50%));
+  height: 100%;
+  transform-origin: bottom center;
+  transform: translate3d(calc(var(--x) - 50%),0,0) scaleY(var(--ratio));
   perspective: calc(var(--book) * 3.4);
-  transition: transform var(--turn), width var(--turn), height var(--turn);
+  transition: transform var(--turn);
   text-align: center;
 }
+.ci-stage .ci-volume[hidden] { display: none }
 .ci-stage .ci-wrap { transition: none }
 .ci-row.ci-resizing .ci-volume,.ci-row.ci-resizing .ci-block { transition: none }
 .ci-stage .ci-volume[aria-pressed=true] {
   width: var(--face);
-  height: 100%;
-  transform: translateX(-50%) translateY(-3%);
+  transform: translate3d(-50%,-3%,0) scaleY(1);
 }
 .ci-block {
   display: block;

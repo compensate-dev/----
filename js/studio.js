@@ -23,10 +23,11 @@ function reset(){
 function choose(name){
   if(kind==='voice' && name!==kind)closeVoice();
   kind=name;
-  $('review').textContent=kind==='voice'?(location.protocol==='file:'?'查看节奏分析':'AI 评分'):'请李煜评阅　⟶';
-  document.querySelectorAll('[data-kind]').forEach(b=>{const on=b.dataset.kind===kind;b.setAttribute('aria-pressed',on);$(b.dataset.kind).hidden=!on});reset();
+  $('review').textContent=kind==='voice'?(location.protocol==='file:'?'查看节奏分析':'AI 评分'):
+    kind==='brush'?'AI 评鉴临作　⟶':'请李煜评阅　⟶';
+  for(const section of Object.keys(courses))$(section==='write'?'composition':section).hidden=section!==kind;
+  reset();
 }
-document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>choose(b.dataset.kind));
 // 只预览本地重编码的图片，剥离相机元数据。点击评阅才会发送。
 let photo='',version=0;
 function clearPhoto(){
@@ -38,13 +39,13 @@ async function loadPhoto(file){
   try{
     if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024)throw Error('请选用 20 MB 以内的 JPG、PNG 或 WebP 照片。');
     const img=await createImageBitmap(file);
-    if(id!==version){img.close();return}
+    if(id!==version || kind!=='brush'){img.close();return}
     const scale=Math.min(1,1200/Math.max(img.width,img.height)), canvas=document.createElement('canvas');
     canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
     const c=canvas.getContext('2d');c.fillStyle='white';c.fillRect(0,0,canvas.width,canvas.height);c.drawImage(img,0,0,canvas.width,canvas.height);img.close();
     photo=canvas.toDataURL('image/jpeg',.84);if(photo.length>1600000)photo=canvas.toDataURL('image/jpeg',.66);
     $('preview').src=photo;$('preview').hidden=$('remove').hidden=false;
-  }catch(e){$('notice').textContent=e.name==='Error'?e.message:'照片无法打开，请换一张。'}
+  }catch(e){if(id===version && kind==='brush')$('notice').textContent=e.name==='Error'?e.message:'照片无法打开，请换一张。'}
 }
 $('photo').onchange=e=>loadPhoto(e.target.files[0]);$('remove').onclick=clearPhoto;
 $('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();loadPhoto(e.dataTransfer.files[0])};
@@ -103,6 +104,12 @@ function changeBook(index){
 $('poem').onchange=()=>changeBook($('poem').value);
 changeBook(Math.max(0,books.findIndex(book=>book.name==='春花秋月何时了')));
 window.ciStudio={
+  choose,
+  leave(){
+    version++;
+    if(kind==='voice')closeVoice();
+    else cancelReview();
+  },
   open(index){
     if(!books[index])return;
     if(kind!=='voice')choose('voice');
@@ -237,7 +244,6 @@ $('record').onclick=async()=>{
   }
 };
 window.addEventListener('pagehide',()=>{if(kind==='voice')closeVoice()});
-choose(location.hash==='#作词'||location.hash==='#write'?'write':location.hash==='#voice'?'voice':'brush');
 
 function showReview(result){
   const {scores,comment,next,prior,local}=result;
@@ -276,7 +282,10 @@ $('review').onclick=async()=>{
   const controller=new AbortController();request=controller;const timer=setTimeout(()=>controller.abort(),48000);
   try{
     let message=take?.report;
-    if(kind==='brush'){if(!photo)throw Error('请先上传书法照片。');message='请评阅照片里的书法。'}
+    if(kind==='brush'){
+      if(!photo)throw Error('请先上传书法照片。');
+      message=`请评阅照片里的书法。选帖的练习重点是${$('brush').dataset.focus || '笔画与结构'}，请以照片中可辨认的实际笔迹为准。`;
+    }
     if(kind==='write'){
       if(($('draft').value.match(/\p{Script=Han}/gu)||[]).length<4)throw Error('请先写下至少四个汉字。');
       message=`${$('form').value}，${$('prompt').textContent}。${$('count').textContent}。习作：${$('draft').value}`;
@@ -293,7 +302,7 @@ $('review').onclick=async()=>{
     if(!response.ok||data.action!=='studio'||!Array.isArray(data.scores)||data.scores.length!==3||
       !data.scores.every(n=>Number.isInteger(n)&&n>=0&&n<=100)||![data.comment,data.next].every(s=>typeof s==='string'&&s.trim()))
       throw Error(data.error||'未获得有效评阅，请调整习作后重试。');
-    const key=kind+(kind==='brush'?'墨迹':kind==='voice'?$('poem').value:$('form').value);
+    const key=kind+(kind==='brush'?$('brush').dataset.focus:kind==='voice'?$('poem').value:$('form').value);
     const result={scores:data.scores,comment:data.comment,next:data.next,prior:previous.get(key)};
     previous.set(key,Math.round(data.scores.reduce((a,b)=>a+b)/3));
     if(kind==='voice')take.result=result;

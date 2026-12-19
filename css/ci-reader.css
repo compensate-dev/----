@@ -15,10 +15,10 @@ dialog.ci-reader {
   font: 18px/1.5 Kai,KaiTi,serif;
   --gold: #f0c88b;
   --edge: max(3.5vw, 14px);
-  --turn: 350ms cubic-bezier(.58,0,.78,.68);
+  --turn: var(--fold-time,230ms) cubic-bezier(.58,0,.78,.68);
 }
 .ci-reader::backdrop { background: #1e120e }
-.ci-reader.ci-unfolded { --turn: 720ms cubic-bezier(.2,.72,.2,1) }
+.ci-reader.ci-unfolded { --turn: 510ms cubic-bezier(.2,.72,.2,1) }
 .ci-reader-bar {
   position: absolute;
   inset: max(env(safe-area-inset-top),3.5dvh) var(--edge) auto;
@@ -69,9 +69,7 @@ dialog.ci-reader {
   left: 50%;
   width: 0;
   pointer-events: none;
-  transition: width var(--turn),left var(--turn);
 }
-.ci-unfolded .ci-rods { width: calc(100% + 44px); left: -22px }
 .ci-rods i {
   position: absolute;
   top: 3%;
@@ -79,9 +77,16 @@ dialog.ci-reader {
   width: clamp(7px, .77vw, 14px);
   background: linear-gradient(90deg,#51371e,#ad7e42 23%,#efd197 48%,#b7864e 64%,#503219);
   box-shadow: 0 0 14px #180d0a99;
+  transition: transform var(--turn);
 }
 .ci-rods i:first-child { right: 100% }
 .ci-rods i:last-child { left: 100% }
+.ci-unfolded .ci-rods i:first-child { transform: translateX(calc(-50vw - 22px)) }
+.ci-unfolded .ci-rods i:last-child { transform: translateX(calc(50vw + 22px)) }
+@starting-style {
+  .ci-unfolded .ci-manuscript { clip-path: inset(0 50%) }
+  .ci-unfolded .ci-rods i:first-child, .ci-unfolded .ci-rods i:last-child { transform: translateX(0) }
+}
 .ci-rods i::before, .ci-rods i::after {
   content: '';
   position: absolute;
@@ -182,8 +187,8 @@ dialog.ci-reader {
   text-shadow: none;
   border-radius: 3px;
 }
-.ci-unfolded .ci-reader-copy { animation: ci-write .55s .28s both }
-.ci-unfolded .ci-sign { animation: ci-write .32s .77s both }
+.ci-unfolded .ci-reader-copy { animation: ci-write .38s .15s both }
+.ci-unfolded .ci-sign { animation: ci-write .28s .43s both }
 @keyframes ci-write { from { opacity: 0; translate: 0 12px } to { opacity: 1; translate: 0 0 } }
 
 @media (max-aspect-ratio: 1/1) {

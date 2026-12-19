@@ -77,6 +77,11 @@
     'scene-975',47,'#604339','#735339');
 
   window.ciBooks = books;
+})();
+
+// 词库供书斋共用；只在首次进入吟诵时装帧、加载画作并创建读词卷。
+window.addEventListener('ci:voice', () => {
+  const books = window.ciBooks;
   const shelf = document.querySelector('.ci-shelf');
   const row = shelf.querySelector('.ci-row');
   const caption = shelf.querySelector('.ci-caption');
@@ -93,9 +98,9 @@
     span.textContent = text;
     return span;
   }
-  function makeCover(book) {
+  function makeCover(book, useArt = true) {
     const face = piece('ci-cover');
-    face.style.setProperty('--art', `url("${book.image}")`);
+    if (useArt) face.style.setProperty('--art', `url("${book.image}")`);
     face.style.setProperty('--crop', book.pos);
     face.style.setProperty('--cloth', book.cloth);
     const slip = piece('ci-slip', book.tune);
@@ -126,10 +131,9 @@
     const type = ['foil','paper','ink','silk','paper','foil','ink','silk','paper'][i % 9];
     spine.dataset.binding = type;
     spine.style.setProperty('--cloth', book.cloth);
-    spine.style.setProperty('--art', `url("${book.image}")`);
     spine.style.setProperty('--crop', book.pos);
     spine.append(piece('ci-spine-name', book.tune), piece('ci-imprint', '煜'));
-    const cover = makeCover(book);
+    const cover = makeCover(book, false);
     cover.append(piece('ci-bookmark', '展卷'));
     const block = piece('ci-block');
     block.append(spine, cover);
@@ -138,10 +142,10 @@
       if (selected === i) openReader(i, button);
       else select(i);
     });
+    button.style.setProperty('--ratio', [.87,.9,.96,.84,.91,.94,.89,.95,.86][i % 9]);
     row.append(button);
     return {
-      button,
-      height: [.87,.9,.96,.84,.91,.94,.89,.95,.86][i % 9],
+      button, spine, cover, book,
       width: [.138,.16,.196,.146,.127,.146,.186,.143][i % 8]
     };
   });
@@ -179,6 +183,7 @@
     rehearsal.scrollTop = 0;
   }
   rehearsal.onclose = () => {
+    if (rehearsal.open || !rehearsal.contains(desk)) return;
     window.ciStudio.close();
     workshop.append(desk);
     if (!readerIsOpen()) select(Number(choice.value));
@@ -187,14 +192,6 @@
     updateLink();
     if (!readerIsOpen()) select(Number(choice.value));
   });
-  document.addEventListener('DOMContentLoaded', () => {
-    updateLink();
-    const value = new URLSearchParams(location.search).get('recite');
-    if (!fromFile && value !== null && /^\d{1,2}$/.test(value) && books[Number(value)]) {
-      select(Number(value));
-      practice(selected);
-    }
-  }, {once:true});
 
   const catalogue = document.querySelector('.ci-index');
   const query = catalogue.querySelector('input');
@@ -240,34 +237,64 @@
     });
   }
 
+  let bookHeight = 0, viewportWidth = 0, resizeFrame;
+  function resize({width, height}) {
+    if (!width || !height || (height === bookHeight && width === viewportWidth)) return;
+    bookHeight = height;
+    viewportWidth = width;
+    row.classList.add('ci-resizing');
+    row.style.setProperty('--face', `${height * .62}px`);
+    volumes.forEach(v => v.button.style.setProperty('--thick', `${height * v.width}px`));
+    layout();
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => row.classList.remove('ci-resizing'));
+  }
+
   function layout() {
-    const h = row.clientHeight;
-    const front = h * .62;
+    if (!bookHeight) return;
+    const front = bookHeight * .62;
     const distance = [front / 2 + 5,front / 2 + 5];
     for (let offset = 0; offset <= books.length / 2; offset++) {
       for (const side of [-1,1]) {
         if (offset === 0 && side < 0 || offset * 2 === books.length && side > 0) continue;
-        const {button, width, height} = volumes[wrap(selected + offset * side)];
+        const volume = volumes[wrap(selected + offset * side)];
+        const {button, width, spine, cover, book} = volume;
         const slot = side > 0 ? 1 : 0;
-        const spineWidth = h * width;
+        const spineWidth = bookHeight * width;
         const x = offset ? side * (distance[slot] + spineWidth / 2) : 0;
         if (offset) distance[slot] += spineWidth + 1;
+        // 两边各预留一册的空间。屏外书不绘制；插画只给可见书脊和相邻封面。
+        const outside = Math.abs(x) > viewportWidth / 2 + front;
+        if (outside) {
+          if (!button.hidden) button.hidden = true;
+          continue;
+        }
+        if (!volume.bound && ['paper','silk'].includes(spine.dataset.binding)) {
+          spine.style.setProperty('--art', `url("${book.image}")`);
+          volume.bound = true;
+        }
+        if (!volume.illustrated && offset <= 1) {
+          cover.style.setProperty('--art', `url("${book.image}")`);
+          volume.illustrated = true;
+        }
         // 换到另一端的书直接归位，避免从书架正中穿过。
-        const last = Number(button.dataset.x);
-        button.classList.toggle('ci-wrap', Math.abs(last - x) > h * 1.8);
-        button.dataset.x = x;
+        button.classList.toggle('ci-wrap', button.hidden || Math.abs(volume.x - x) > bookHeight * 1.8);
+        if (button.hidden) button.hidden = false;
+        volume.x = x;
         button.style.setProperty('--x', `${x}px`);
-        button.style.setProperty('--thick', `${spineWidth}px`);
-        button.style.setProperty('--face', `${front}px`);
-        button.style.setProperty('--height', `${height * 100}%`);
-        button.style.setProperty('--shade', Math.min(.55, offset * .052));
+        spine.style.setProperty('--shade', Math.min(.55, offset * .052));
         button.style.zIndex = books.length - offset;
       }
     }
   }
 
+  let previous = -1, captionMotion;
   function select(i, focus = false) {
     selected = wrap(i);
+    if (selected === previous) {
+      if (focus) volumes[selected].button.focus({preventScroll:true});
+      return volumes[selected].button;
+    }
     const book = books[selected];
     shelf.style.setProperty('--tone', book.color);
     document.querySelector('meta[name=theme-color]').content = book.color;
@@ -276,18 +303,21 @@
     ruler.style.setProperty('--position', `${selected / (books.length - 1) * 100}%`);
     topics.forEach(tab => tab.setAttribute('aria-pressed', tab.textContent === book.theme));
     volumes.forEach(({button}, j) => {
+      if (previous !== -1 && j !== selected && j !== previous) return;
       const active = j === selected;
       button.tabIndex = active ? 0 : -1;
       button.setAttribute('aria-pressed', active);
       button.setAttribute('aria-label', `${active ? '展卷' : '选择'}：${books[j].tune}·${books[j].name}`);
     });
+    previous = selected;
     layout();
     caption.querySelector('h2').textContent = book.tune;
     caption.querySelector('.ci-roman').textContent = `南唐　·　李煜`;
     const lines = book.text.split('\n');
     caption.querySelector('p').textContent = lines[0].endsWith('。')
       ? lines[0] : lines.slice(0,2).join('');
-    if (!reduce.matches) caption.querySelector('div').animate(
+    captionMotion?.cancel();
+    if (!reduce.matches) captionMotion = caption.querySelector('div').animate(
       [{opacity:0, transform:'translateY(8px)'},{opacity:1, transform:'none'}], {duration:420}
     );
     if (focus) volumes[selected].button.focus({preventScroll:true});
@@ -297,6 +327,7 @@
   shelf.querySelector('.ci-back').onclick = () => select(selected - 1);
   shelf.querySelector('.ci-forward').onclick = () => select(selected + 1);
   document.addEventListener('keydown', e => {
+    if (document.body.dataset.study !== 'voice') return;
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || document.querySelector('dialog[open]')) return;
     if (!shelf.contains(e.target) && (e.target !== document.body || shelf.getBoundingClientRect().bottom < innerHeight * .5)) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -313,6 +344,7 @@
     if (!e.isPrimary || e.button !== 0 || e.target.closest('.ci-back,.ci-forward')) return;
     gesture = {x:e.clientX,y:e.clientY,id:e.pointerId};
   });
+  let dragFrame;
   stage.addEventListener('pointermove', e => {
     if (e.pointerId !== gesture?.id) return;
     const dx = e.clientX - gesture.x;
@@ -321,12 +353,20 @@
       gesture.drag = true;
       row.classList.add('ci-dragging');
     }
-    if (gesture.drag) row.style.translate = `${dx * .55}px 0`;
+    if (gesture.drag) {
+      gesture.dx = dx;
+      if (!dragFrame) dragFrame = requestAnimationFrame(() => {
+        dragFrame = 0;
+        row.style.translate = `${gesture.dx * .55}px 0`;
+      });
+    }
   });
   function endDrag(e) {
     if (gesture?.id !== e.pointerId) return;
     const dx = e.clientX - gesture.x;
     const drag = gesture.drag;
+    cancelAnimationFrame(dragFrame);
+    dragFrame = 0;
     gesture = null;
     row.classList.remove('ci-dragging');
     row.style.translate = '';
@@ -334,12 +374,15 @@
   }
   stage.addEventListener('pointerup',endDrag);
   stage.addEventListener('pointercancel',endDrag);
+  stage.addEventListener('lostpointercapture',endDrag);
+  const value = new URLSearchParams(location.search).get('recite');
+  const linked = !fromFile && value !== null && /^\d{1,2}$/.test(value) && !!books[Number(value)];
+  if (linked) selected = Number(value);
   shelf.hidden = false;
   document.body.id = 'library';
   select(selected);
-  new ResizeObserver(() => {
-    row.classList.add('ci-resizing');
-    layout();
-    requestAnimationFrame(() => row.classList.remove('ci-resizing'));
-  }).observe(row);
-})();
+  resize(row.getBoundingClientRect());
+  new ResizeObserver(([entry]) => resize(entry.contentRect)).observe(row);
+  updateLink();
+  if (linked) practice(selected);
+}, {once:true});

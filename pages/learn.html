@@ -1,18 +1,84 @@
 <!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>词学书斋｜一梦江愁</title>
-<meta name="theme-color" content="#682b30">
+<meta name="theme-color" content="#f2ecd9">
 <link rel="stylesheet" href="../css/halls.css">
 <link rel="stylesheet" href="../css/ci-shelf.css">
 <link rel="stylesheet" href="../css/ci-reader.css">
 <link rel="stylesheet" href="../css/ci-recital.css">
 <link rel="stylesheet" href="../css/ci-library.css">
+<link rel="stylesheet" href="../css/study.css">
 <script defer src="../js/ci-recital.js"></script>
 <script defer src="../js/ci-reader.js"></script>
 <script defer src="../js/ci-shelf.js"></script>
-<script defer src="../js/studio.js"></script><script defer src="../js/mode.js"></script></head>
-<body class="studio">
+<script defer src="../js/studio.js"></script>
+<script defer src="../js/study.js"></script>
+<script defer src="../js/mode.js"></script></head>
+<body class="studio" data-study="home">
 <header class="hallbar"><a href="../index.html"><b>煜</b> 一梦江愁</a><nav aria-label="主导航"><a href="story.html">生平叙事</a><a href="wenwu.html">文创雅集</a><a aria-current="page" href="learn.html">词学书斋</a></nav></header>
 <main>
+<section class="study-lobby" aria-labelledby="study-title">
+  <header class="study-inscription">
+    <h1 id="study-title">词学书斋</h1><b aria-hidden="true">重光</b>
+    <p>一笔临春水，一阕寄平生。</p>
+  </header>
+  <nav class="study-scrolls" aria-label="入斋选课">
+    <a href="#brush" class="study-scroll" style="--painting:url('../assets/image/ci-hero-background.jpg')">
+      <span class="study-mount">
+        <span class="study-art"></span>
+        <span class="study-letter"><b>壹</b><strong>书法评鉴</strong><span>观墨迹，习笔意</span></span>
+        <span class="study-invite">步入画廊<i aria-hidden="true">→</i></span>
+      </span>
+    </a>
+    <a href="#write" class="study-scroll" style="--painting:url('../assets/image/listen-writing-background.jpg')">
+      <span class="study-mount">
+        <span class="study-art"></span>
+        <span class="study-letter"><b>贰</b><strong>填词写作</strong><span>循词谱，寄心事</span></span>
+        <span class="study-invite">铺笺填词<i aria-hidden="true">→</i></span>
+      </span>
+    </a>
+    <a href="#voice" class="study-scroll" style="--painting:url('../assets/image/listen-recitation-background.jpg')">
+      <span class="study-mount">
+        <span class="study-art"></span>
+        <span class="study-letter"><b>叁</b><strong>吟诵练习</strong><span>听词声，辨抑扬</span></span>
+        <span class="study-invite">走近书架<i aria-hidden="true">→</i></span>
+      </span>
+    </a>
+  </nav>
+</section>
+<section class="ink-hall" aria-labelledby="ink-title" hidden>
+  <header class="ink-heading">
+    <div><h1 id="ink-title">墨迹长廊</h1><span>李煜词句习帖</span></div>
+    <a href="#brush/grade" class="ink-primary">上传临作 · AI 评鉴</a>
+  </header>
+  <div class="ink-track" tabindex="0" role="region" aria-label="循环书法画廊，左右方向键选帖，回车查看">
+    <div class="ink-strip"></div>
+  </div>
+  <div class="ink-navigation">
+    <button type="button" class="ink-prev" aria-label="上一幅">←</button>
+    <div><output class="ink-number"></output><p>左右滑动选帖，点开赏析</p></div>
+    <button type="button" class="ink-next" aria-label="下一幅">→</button>
+  </div>
+</section>
+<dialog class="ink-detail" aria-labelledby="ink-work-title">
+  <div class="ink-sheet">
+    <div class="ink-view">
+      <button type="button" class="ink-zoom" aria-label="放大墨迹" aria-pressed="false"><img alt=""></button>
+      <span class="ink-zoom-hint" aria-hidden="true">＋ 轻点放大</span>
+    </div>
+    <div class="ink-notes">
+      <header><span class="ink-index"></span><button type="button" class="ink-close" aria-label="返回画廊" autofocus>×</button></header>
+      <h2 id="ink-work-title"></h2>
+      <p class="ink-focus"></p>
+      <h3>作品点评</h3><p class="ink-comment"></p>
+      <h3>临写提示</h3><p class="ink-tip"></p>
+      <footer>
+        <button type="button" class="ink-prev" aria-label="赏析上一幅">←</button>
+        <button type="button" class="ink-next" aria-label="赏析下一幅">→</button>
+        <a class="ink-primary" href="#brush/grade">临写此帖 · AI 评鉴</a>
+      </footer>
+    </div>
+  </div>
+</dialog>
 <section class="ci-shelf" aria-label="李煜词集" hidden>
   <div class="ci-horizon" aria-hidden="true"></div>
   <div class="ci-landscape" aria-hidden="true">
@@ -50,7 +116,7 @@
       吟诵练习 <span>AI 评分</span>
     </button>
     </div>
-    <a href="#practice">入斋习词 <svg viewBox="0 0 14 22" aria-hidden="true"><path d="M7 1v18l-5-6m5 6 5-6"/></svg></a>
+    <a href="#home">返回书斋 ↑</a>
   </div>
 </section>
 <dialog class="ci-index" aria-labelledby="ci-index-title">
@@ -68,15 +134,14 @@
     <button type="button" class="ci-dismiss" aria-label="关闭吟诵练习" autofocus>×</button>
   </header>
 </dialog>
-<section class="studyhead" id="practice"><small>南唐　·　李煜</small><h1>词学书斋</h1><p>一笔临春水，一阕寄平生。</p><a class="ci-return" href="#library">返回书架 ↑</a></section>
-<div class="workshop"><nav id="lessons" aria-label="选择练习">
-<button data-kind="brush" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 15 19 2q4-2 2 2L11 17ZM8 15q-5-1-5 5l-2 2q10 0 10-5"/></svg>书法评鉴</button>
-<button data-kind="write" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 21V5Q3 2 6 2h13q3 0 2 4H7M18 6v12q0 4-4 4H4q-3-1-1-4h12q-1 3 1 3M8 9v6m4-6v4"/></svg>填词写作</button>
-<button data-kind="voice" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 10v4m5-9v14m5-17v20m5-16v12m5-9v6"/></svg>吟诵练习</button></nav>
+<section class="studyhead" id="practice" hidden><small>南唐　·　李煜</small><h1>填词写作</h1><a href="#brush">← 返回墨迹长廊</a></section>
+<div class="workshop" hidden>
 <div class="desk"><section class="practice">
 <div id="brush"><div class="row"><h2>呈帖问字</h2><small>墨迹一纸　·　以字会心</small></div>
+<button type="button" class="ink-example"><img alt=""><span></span><i>查看原帖 ↗</i></button>
 <label id="drop"><input id="photo" type="file" accept="image/jpeg,image/png,image/webp"><span><svg viewBox="0 0 48 48"><path d="M4 16V5h11m18 0h11v11M4 32v11h11m18 0h11V32M14 24h20m-10-10v20"/></svg>上传书法作品<small>点选或拖入照片 · JPG / PNG / WebP</small></span><img hidden id="preview" alt="待评阅的书法作品"></label>
-<div class="row"><small>确认评阅后，压缩照片将发送给视觉 AI。</small><button id="remove" hidden>移除照片</button></div></div><div id="write" hidden><div class="row"><h2>倚声填词</h2><select id="form" aria-label="选择题式"><option>虞美人 · 上片</option><option>相见欢 · 上片</option><option>自由写作</option></select></div><p id="prompt"></p><textarea id="draft" maxlength="480" aria-label="习作" placeholder="在此落笔，写下你的词句……"></textarea><p id="count"></p></div>
+<div class="row"><small>确认评阅后，压缩照片将发送给视觉 AI。</small><button id="remove" hidden>移除照片</button></div></div>
+<div id="composition" hidden><div class="row"><h2>倚声填词</h2><select id="form" aria-label="选择题式"><option>虞美人 · 上片</option><option>相见欢 · 上片</option><option>自由写作</option></select></div><p id="prompt"></p><textarea id="draft" maxlength="480" aria-label="习作" placeholder="在此落笔，写下你的词句……"></textarea><p id="count"></p></div>
 <div id="voice" hidden>
   <div class="row"><h2>依词吟诵</h2><select id="poem" aria-label="选择朗读篇目"></select></div>
   <p id="lines"></p>

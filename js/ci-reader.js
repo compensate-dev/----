@@ -37,7 +37,9 @@
     const [back, imitate, prev, next] = dialog.querySelectorAll('.ci-reader-bar button');
     const poem = get('.ci-stanzas');
     const paper = get('.ci-manuscript');
-    let index, trigger, timer, touch, closing = false;
+    let index, sourceIndex, trigger, timer, touch, closing = false;
+    const foldTime = 230;
+    dialog.style.setProperty('--fold-time', `${foldTime}ms`);
 
     const recital = window.createCiRecital(dialog, poem, () => fold(1, true));
 
@@ -59,8 +61,7 @@
       poem.style.setProperty('--columns', lines.length);
       poem.style.setProperty('--longest', Math.max(...lines.map(line => line.length)));
       recital.load(lines, autoplay);
-      // 从合卷状态开始过渡，首次 showModal 时也能看见双轴分开。
-      paper.getBoundingClientRect();
+      // showModal 后的第一帧由 CSS @starting-style 定义合卷起点。
       dialog.classList.add('ci-unfolded');
     }
 
@@ -75,13 +76,10 @@
       dialog.classList.remove('ci-unfolded');
       const finish = () => {
         if (closing) dialog.close();
-        else {
-          trigger = onChange(index);
-          unfold(autoplay);
-        }
+        else unfold(autoplay);
       };
       if (reduced.matches) finish();
-      else timer = setTimeout(finish, 350);
+      else timer = setTimeout(finish, foldTime);
     }
     back.onclick = () => fold();
     imitate.onclick = () => {
@@ -99,6 +97,8 @@
       clearTimeout(timer);
       recital.stop();
       document.documentElement.classList.remove('ci-reading');
+      // 翻卷期间不同时驱动被遮住的书架做 3D 动画。
+      if (index !== sourceIndex) trigger = onChange(index);
       if (trigger?.isConnected) trigger.focus({preventScroll:true});
       trigger = touch = null;
     };
@@ -134,6 +134,7 @@
     return (i, source, autoplay = false) => {
       if (dialog.open) return;
       index = i;
+      sourceIndex = i;
       trigger = source;
       closing = false;
       document.documentElement.classList.add('ci-reading');
