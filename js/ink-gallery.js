@@ -1,5 +1,6 @@
 // 弯道上的坐标以展厅宽高为单位。近景拉开间距，折返处收窄，旋转方向随墙面改变。
 window.createInkGallery = function (hall, works, inspect) {
+  hall.classList.toggle('architecture-only',new URLSearchParams(location.search).has('architecture'));
   const find = selector => hall.querySelector(selector);
   const track = find('.ink-track'), strip = find('.ink-strip'), grid = find('.ink-grid');
   const counter = find('.ink-number'), controls = [...hall.querySelectorAll('[data-mode]')];

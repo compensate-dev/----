@@ -5,6 +5,7 @@ import {useTexture} from '@react-three/drei';
 import {MathUtils,Raycaster,Vector2,PCFShadowMap,ACESFilmicToneMapping} from 'three';
 import {interior} from './interior.js';
 import {bakeOcclusion} from './occlusion.js';
+import {sunbeams} from './sunbeams.js';
 
 const {clamp,lerp}=MathUtils;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
@@ -17,6 +18,7 @@ function Room({api,works,callbacks}) {
   const room=useMemo(()=>interior(works,textures,gl),[textures,works,gl]);
   const {bays,world,radius,step,mirror}=room;
   const body=api.body;
+  const air=useMemo(()=>({time:0,shadow:0,mirror:0,timer:0}),[]);
   const ray=useMemo(()=>new Raycaster(),[]);
   const pointer=useMemo(()=>new Vector2(),[]);
   const compact=size.width/size.height<1.05;
@@ -29,7 +31,10 @@ function Room({api,works,callbacks}) {
     scene.environment=room.environment;
     scene.environmentIntensity=.29;
     const cancel=bakeOcclusion(room.panel,radius,room.floorMat,room.wallMat,invalidate);
+    for(const mat of room.walls)mat.aoMap=room.wallMat.aoMap;
+    const release=sunbeams(room,gl,scene,invalidate);
     return ()=>{
+      release();
       cancel();
       scene.environment=null;
       room.dispose();
@@ -39,8 +44,9 @@ function Room({api,works,callbacks}) {
     const keys=new Set();
     let gesture;
     const blocked=()=>!api.active || !!document.querySelector('dialog[open]');
-    const wake=()=>{if(api.active)invalidate()};
+    const wake=()=>{if(api.active && !document.hidden)invalidate()};
     const clear=()=>{
+      clearTimeout(air.timer);
       gesture=null;
       keys.clear();
     };
@@ -126,15 +132,18 @@ function Room({api,works,callbacks}) {
     canvas.setAttribute('aria-label','书法回廊，W 和 S 前后走，A 和 D 看两侧，回车赏析');
     const events=[[canvas,'pointerdown',down],[canvas,'pointermove',move],[canvas,'pointerup',up],
       [canvas,'pointercancel',up],[canvas,'lostpointercapture',up],[window,'keydown',key],
-      [window,'keyup',release],[window,'blur',clear],[api.host.parentNode,'wheel',wheel]];
+      [window,'keyup',release],[window,'blur',clear],[window,'focus',wake],
+      [document,'visibilitychange',()=>document.hidden?clear():wake()],
+      [reduced,'change',wake],[api.host.parentNode,'wheel',wheel]];
     for(const [el,name,fn] of events)el.addEventListener(name,fn,{passive:false});
     callbacks.ready();
     wake();
     return ()=>{clear();for(const [el,name,fn] of events)el.removeEventListener(name,fn)};
-  },[room,api,size,camera,canvas,callbacks,invalidate,ray,pointer]);
+  },[room,api,size,camera,canvas,callbacks,invalidate,ray,pointer,air]);
 
   useFrame((state,elapsed)=>{
-    if(!api.active)return;
+    clearTimeout(air.timer);
+    if(!api.active || document.hidden || body.reading)return;
     const dt=Math.min(elapsed,.075),keys=body.keys;
     const held=(a,b)=>Number(keys.has(a)||keys.has(b));
     const velocity=held('KeyW','ArrowUp')-held('KeyS','ArrowDown');
@@ -165,21 +174,37 @@ function Room({api,works,callbacks}) {
     camera.position.set(-r*Math.cos(arc),eye+.014*Math.sin(phase*2)*foot+.13*pitch,-r*Math.sin(arc));
     const forward=compact?.32:-Math.min(.48,step*.78);
     camera.rotation.set(lerp(.015,0,pitch),-arc+lerp(forward+body.look,Math.PI/2,pitch),0,'YXZ');
-    const fov=lerp(compact?76:71,compact?73:64,pitch);
+    const fov=lerp(compact?76:65,compact?73:64,pitch);
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
-    room.illuminate(arc/step);
-    mirror.render(gl,scene,camera,size);
+    const moving=velocity || yaw || body.position!==body.goal || body.look!==body.lookGoal ||
+      body.close!==(aim?1:0) || foot>0;
+    const windy=!reduced.matches;
+    if(windy){
+      air.time+=Math.min(elapsed,.12);
+      room.wind(air.time,pitch);
+      // 枝叶的投影和远处倒影低频刷新；行走时镜面仍逐帧追随相机。
+      if(air.time>=air.shadow){
+        gl.shadowMap.needsUpdate=true;
+        air.shadow=air.time+(compact?.22:.14);
+      }
+    }
+    room.illuminate(arc/step,bays);
+    if(!windy || moving || last!==body.position || air.time>=air.mirror){
+      mirror.render(gl,scene,camera,size);
+      air.mirror=air.time+(compact?.15:.09);
+    }
     if(aim && Math.abs(body.position-focus)<.018 && body.close>.967 && !body.reading){
       body.reading=true;
       api.clear();
       callbacks.inspect(mod(focus,works.length));
     }
-    if(!body.reading && (velocity || yaw || body.position!==body.goal || body.look!==body.lookGoal ||
-      body.close!==(aim?1:0) || foot>0))state.invalidate();
+    if(body.reading)return;
+    if(moving)state.invalidate();
+    else if(windy)air.timer=setTimeout(api.wake,compact?36:25);
   });
   return <>
     <color attach="background" args={['#f8b570']}/>
-    <fogExp2 attach="fog" args={['#e2a574',.033]}/>
+    <fogExp2 attach="fog" args={['#e2a574',.026]}/>
     <hemisphereLight args={['#cadbff','#e4ad89',.86]}/>
     <primitive object={world}/>
   </>;
@@ -204,6 +229,7 @@ export function mount(host,works,callbacks,initial) {
       api.wake();
     },
     open(index=Math.round(body.position)){
+      if(new URLSearchParams(location.search).has('architecture'))return;
       if(body.focus!==null)return;
       const nearest=index+Math.round((body.position-index)/works.length)*works.length;
       api.clear();body.focus=body.goal=nearest;body.lookGoal=0;api.wake();

@@ -4,8 +4,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 const span = 4.6;
 const end = -span / 2;
-const chestnut = 0x814434, walnut = 0x552e24, vermilion = 0xa1432e;
-const bronze = 0xd2a064, celadon = 0x427670, brass = 0xffda96;
+const chestnut = 0x794032, walnut = 0x512b21, vermilion = 0x963e29;
+const bronze = 0xc18b51, celadon = 0x427670, brass = 0xf4ca89;
 
 // 可平铺的纹理只在创建开间模板时计算一次，颜色、凹凸和粗糙度共用采样源。
 function surface(size, shade) {
@@ -27,7 +27,9 @@ function surface(size, shade) {
       const value = shade(x / size, y / size, sample, rand());
       if (typeof value === 'number') {
         pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = THREE.MathUtils.clamp(value, 0, 255);
-      } else pixels.set(value, offset);
+      } else {
+        for (let c = 0; c < 3; c++) pixels[offset + c] = THREE.MathUtils.clamp(value[c], 0, 255);
+      }
       pixels[offset + 3] = 255;
     }
   }
@@ -40,21 +42,41 @@ function surface(size, shade) {
   return texture;
 }
 
-function grainMap() {
-  return surface(512, (u, v, noise, speck) => {
-    const flow = u + 0.042 * noise(u, v, 4, 4) + 0.009 * noise(u, v, 16, 8);
-    const ring = 25 * flow + 1.8 * noise(flow, v, 8, 2);
-    const pore = Math.pow(0.5 + 0.5 * Math.cos(ring * Math.PI * 2), 6);
-    return 222 + 46 * noise(flow, v, 16, 4) + 42 * noise(flow, v, 128, 8)
-      + 26 * noise(flow, v, 256, 32) + 12 * speck - 45 * pore;
+// 蜡层在木孔处较薄。粗糙度与凹凸分别放在 G、R 通道，木色不直接控制反射。
+let woodFinish;
+function grainMaps() {
+  const relief = surface(512, (u, v, noise, speck) => {
+    const flow = u + .055 * noise(u, v, 4, 4) + .012 * noise(u, v, 16, 8);
+    const ring = 21 * flow + 2.1 * noise(flow, v, 8, 2);
+    const pore = (0.5 + 0.5 * Math.cos(ring * Math.PI * 2)) ** 7;
+    const fibre = noise(flow, v, 128, 8) + .45 * noise(flow, v, 256, 32);
+    const depth = 129 + 71 * fibre + 18 * speck - 52 * pore;
+    const wax = 149 + 59 * noise(u, v, 8, 4) - 44 * fibre + 54 * pore;
+    return [depth, wax, 0];
+  });
+  const {data, width} = relief.image;
+  const map = surface(width, (u, v, noise) => {
+    const depth = data[(v * width + u) * width * 4];
+    const luma = 211 + .55 * (depth - 128) + 53 * noise(u, v, 16, 4);
+    return [luma + 7, luma, luma - 8];
+  });
+  map.addEventListener('dispose', () => { woodFinish = undefined; });
+  return {map, roughnessMap:relief, bumpMap:relief};
+}
+
+export function railingMaterial() {
+  woodFinish ??= grainMaps();
+  return new THREE.MeshStandardMaterial({
+    ...woodFinish, vertexColors:true, roughness:.64, bumpScale:.00125
   });
 }
 
 function silkMap() {
-  return surface(128, (u, v, noise, speck) => {
+  return surface(256, (u, v, noise, speck) => {
     const edge = Math.pow(Math.abs(2 * u - 1), 5);
     const glow = Math.exp(-((v - 0.48) ** 2 * 10 + (u - 0.5) ** 2 * 1.5));
-    const fibre = 8 * speck + 11 * noise(u, v, 32, 16) + 3 * Math.cos(v * 120 * Math.PI);
+    const fibre = 13 * speck + 13 * noise(u, v, 32, 16) + 5 * Math.cos(v * 164 * Math.PI)
+      + 3 * Math.cos(u * 112 * Math.PI);
     return [Math.min(255, 246 + 30 * glow - 48 * edge + fibre),
       109 + 139 * glow - 27 * edge + fibre, 36 + 137 * glow - 9 * edge + fibre];
   });
@@ -64,7 +86,7 @@ function silkMap() {
 export function buildBay() {
   const group = new THREE.Group();
   group.name = '画廊 · 梁架';
-  const timber = [], paint = [], metal = [], silk = [];
+  const timber = [], shafts = [], paint = [], metal = [], silk = [];
   const color = new THREE.Color();
   function add(batch, geometry, tint, x, y, z) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry;
@@ -80,7 +102,9 @@ export function buildBay() {
         color.toArray(rgb, i * 3);
         continue;
       }
-      uv.setXY(i, uv.getX(i) + offset, uv.getY(i) + offset * 0.33);
+      // 圆周恰好跨两个镜像区间，整根柱子纵向只取一幅木纹。
+      if (batch === shafts) uv.setXY(i, uv.getX(i) * 2 + (x > 0 ? .23 : .69), .02 + .96 * uv.getY(i));
+      else uv.setXY(i, uv.getX(i) + offset, uv.getY(i) + offset * 0.33);
       // 柱根、梁下、斗栱深处的遮蔽，以及宫灯向相邻木作反射的微暖色。
       const contact = 0.48 * Math.exp(-py * 6) + 0.27 * Math.exp(-Math.abs(py - 3.78) * 10)
         + 0.24 * Math.exp(-Math.abs(px - 2.32) * 5 - dz * 3);
@@ -155,12 +179,16 @@ export function buildBay() {
 
   function column(side) {
     const x = side * 2.32;
-    // 方趺、覆盆、勒脚和微有收分的柱身。
+    // 用一条石工剖面转出压边、阴线与覆盆，避免各层柱础间的穿插。
     block(paint, 0x736e60, x, 0.045, end, 0.49, 0.09, 0.49);
-    round(paint, 0xb4aa94, x, 0.111, end, 0.224, 0.24, 0.044, 24);
-    round(paint, 0x938c7e, x, 0.166, end, 0.17, 0.222, 0.07, 24);
-    round(paint, 0xc5b699, x, 0.215, end, 0.184, 0.17, 0.032, 24);
-    round(timber, vermilion, x, 1.715, end, 0.144, 0.166, 2.98, 36);
+    const base = new THREE.LatheGeometry([
+      [.239,.087], [.24,.099], [.237,.108], [.217,.113], [.212,.12],
+      [.225,.128], [.223,.14], [.215,.153], [.193,.169], [.17,.18],
+      [.165,.19], [.172,.196], [.183,.198], [.185,.208], [.181,.221],
+      [.173,.23], [.159,.23]
+    ].map(([r,h]) => new THREE.Vector2(r,h)), 28);
+    add(paint, base, 0xaaa394, x, 0, end);
+    round(shafts, 0xffffff, x, 1.715, end, 0.144, 0.166, 2.98, 64);
     for (const [y, radius] of [[0.295, 0.17], [2.862, 0.151], [3.07, 0.153]]) {
       round(timber, walnut, x, y, end, radius, radius, 0.09, 24);
       for (const dy of [-0.042, 0.042]) {
@@ -194,10 +222,15 @@ export function buildBay() {
     }
   }
 
-  function lantern(side) {
-    const x = side * 1.56, z = end, y = 2.69;
+  function lantern() {
+    const x = 1.56, z = end, y = 2.69;
     const ring = (batch, tint, offset, a, b, h) => round(batch, tint, x, y + offset, z, a, b, h, 8);
-    ring(metal, bronze, 0.391, 0.009, 0.009, 0.306);
+    // 吊盘嵌入梁底，两道穿环以赭色绳索相连。
+    ring(paint, 0x743225, .402, .006, .006, .176);
+    for (const offset of [.3, .495]) {
+      add(metal, new THREE.TorusGeometry(.018, .004, 5, 10), brass, x, y + offset, z);
+    }
+    ring(metal, bronze, .279, .015, .039, .018);
     ring(timber, walnut, 0.242, 0.046, 0.172, 0.071);
     ring(metal, brass, 0.205, 0.189, 0.189, 0.015);
     ring(timber, walnut, 0.18, 0.176, 0.151, 0.038);
@@ -216,16 +249,30 @@ export function buildBay() {
       for (const dy of [-0.107, 0.107]) {
         round(metal, brass, x + dx * 0.18, y + dy, z + dz * 0.18, 0.012, 0.012, 0.024, 6);
       }
-      if (j % 2 === 0) {
-        round(metal, bronze, x + dx * 0.149, y - 0.208, z + dz * 0.149, 0.004, 0.004, 0.099, 6);
-        round(paint, vermilion, x + dx * 0.149, y - 0.285, z + dz * 0.149, 0.007, 0.015, 0.1, 6);
-      }
+      if (j % 2 === 0) fringe(x + dx * .149, z + dz * .149, y - .165, .064, .11, .012, 5);
     }
     ring(timber, walnut, -0.19, 0.166, 0.086, 0.05);
     ring(metal, brass, -0.219, 0.094, 0.094, 0.014);
     ring(paint, celadon, -0.256, 0.031, 0.026, 0.064);
     ring(metal, bronze, -0.29, 0.023, 0.023, 0.034);
-    ring(paint, vermilion, -0.387, 0.016, 0.038, 0.172);
+    fringe(x, z, y - .301, .027, .172, .029, 11);
+  }
+
+  // 丝束从同一枚箍下散开，各股保留不同长度，远处由深色穗芯承接轮廓。
+  function fringe(x, z, top, cord, len, width, count) {
+    const first = paint.length, band = metal.length;
+    const knot = top - cord;
+    round(paint, 0x73241a, x, top - cord / 2, z, .003, .003, cord, 5);
+    round(metal, brass, x, knot, z, width * .42, width * .55, width, 8);
+    round(paint, 0x841e11, x, knot - len * .47, z, width * .39, width * .79, len * .94, 7);
+    for (let i = 0; i < count; i++) {
+      const angle = i * Math.PI * 2 / count;
+      const h = len * (.94 + .11 * Math.sin(17 * i + x));
+      const strand = new THREE.CylinderGeometry(width * .13, width * .22, h, 4, 4, true);
+      strand.translate(width * .33, -h / 2, 0).rotateZ(width * .67 / h).rotateY(angle);
+      add(paint, strand, i % 3 ? 0xb8371e : 0xe25a2d, x, knot, z);
+    }
+    for (const g of [...paint.slice(first), ...metal.slice(band)]) g.userData.fringe = {top, x, z};
   }
 
   // 井格式平棊与横梁；细饰略出木面，使斜看时仍有层次。
@@ -255,29 +302,68 @@ export function buildBay() {
   }
   for (const side of [-1, 1]) {
     column(side);
-    lantern(side);
+    round(metal, bronze, side * 1.56, 3.211, end, .038, .024, .021, 8);
   }
 
-  function merge(name, parts, material) {
+  function merge(name, parts, material, parent = group) {
     const mesh = new THREE.Mesh(mergeGeometries(parts, false), material);
     mesh.name = name;
-    group.add(mesh);
+    parent.add(mesh);
+    return mesh;
   }
-  const grain = grainMap();
   const patina = surface(256, (u, v, noise, speck) =>
-    223 + 32 * noise(u, v, 8, 8) + 28 * noise(u, v, 32, 32) + 24 * speck);
+    214 + 39 * noise(u, v, 8, 8) + 44 * noise(u, v, 32, 32) + 48 * speck);
+  const wear = surface(256, (u, v, noise, speck) => {
+    const tarnish = .5 + .6 * noise(u, v, 8, 8) + .3 * noise(u, v, 32, 32) + .1 * speck;
+    return [202 + 36 * speck, 82 + 143 * tarnish, 249 - 116 * tarnish];
+  });
   const silkTexture = silkMap();
   silkTexture.colorSpace = THREE.SRGBColorSpace;
-  merge('栗色木构', timber, new THREE.MeshStandardMaterial({
-    vertexColors:true, map:grain, roughnessMap:grain, roughness:0.52,
-    bumpMap:grain, bumpScale:0.0018
+  merge('栗色木构', timber, railingMaterial());
+  merge('木纹圆柱', shafts, new THREE.MeshStandardMaterial({
+    color:0x713929, vertexColors:true, roughness:.74, metalness:0, bumpScale:.0014
   }));
   merge('石础与彩画', paint, new THREE.MeshStandardMaterial({
     vertexColors:true, map:patina, bumpMap:patina, bumpScale:0.002, roughness:0.8
   }));
   merge('鎏金镶边', metal, new THREE.MeshStandardMaterial({
-    vertexColors:true, map:patina, metalness:0.54, roughness:0.35, roughnessMap:patina
+    vertexColors:true, map:patina, metalness:.85, metalnessMap:wear,
+    roughness:.65, roughnessMap:wear, bumpMap:wear, bumpScale:.00045
   }));
-  merge('八角灯纱', silk, new THREE.MeshBasicMaterial({map:silkTexture, toneMapped:false}));
+  // 灯盘留在梁上。只建一盏灯的局部模型，所有开间共用几何和材质。
+  const lamp = new THREE.Group();
+  lamp.name = '宫灯';
+  lamp.position.set(1.56, 3.185, end);
+  timber.length = paint.length = metal.length = 0;
+  lantern();
+  merge('灯骨', timber, group.getObjectByName('栗色木构').material, lamp);
+  merge('八角灯纱', silk, new THREE.MeshBasicMaterial({map:silkTexture, toneMapped:false}), lamp);
+  for (const [parts, name] of [[paint, '石础与彩画'], [metal, '鎏金镶边']]) {
+    const mesh = merge('灯饰', parts, group.getObjectByName(name).material, lamp);
+    // 根部不移，穗尖受风更深。第三组相对位移使侧穗和散丝略有相位差。
+    const count = mesh.geometry.attributes.position.count;
+    const bend = [0,1,2].map(() => new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    let offset = 0;
+    for (const g of parts) {
+      const p = g.attributes.position, fringe = g.userData.fringe;
+      if (fringe) {
+        const {top, x, z} = fringe;
+        for (let i = 0; i < p.count; i++) {
+          const d = Math.max(0, top - p.getY(i));
+          const flex = d * (.4 + 3 * d);
+          const spread = Math.sin(17*x + 23*z) + (p.getX(i)-x) * 13;
+          bend[0].setX(offset+i, flex);
+          bend[1].setZ(offset+i, flex);
+          bend[2].setXYZ(offset+i, flex*spread, d*d*1.2, -flex*spread*.5);
+        }
+      }
+      offset += p.count;
+    }
+    mesh.geometry.morphTargetsRelative = true;
+    mesh.geometry.morphAttributes.position = bend;
+    mesh.updateMorphTargets();
+  }
+  for (const child of lamp.children) child.geometry.translate(-1.56, -3.185, -end);
+  group.add(lamp);
   return group;
 }

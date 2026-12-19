@@ -216,6 +216,10 @@
 .is-walking :is(.ink-strip,.ink-room,.ink-track::before,.ink-track::after) { display:none }
 .ink-current-work { display:none }
 .ink-hall.is-walking:not(.is-grid) { height:100svh; color:#fff0cf; background:#271e19 }
+#library[data-study="brush"]:has(.architecture-only.is-walking) .hallbar,
+.ink-hall.architecture-only.is-walking :is(.ink-heading,.ink-navigation),
+.ink-hall.architecture-only.is-walking::after { display:none }
+.ink-hall.is-walking canvas { filter:saturate(.81) }
 #library.studio[data-study="brush"]:has(.is-walking:not(.is-grid)) .hallbar {
   position:absolute;
   top:0;

@@ -218,3 +218,44 @@ export function courtyard(radius) {
   island.scale.set(spread,1,spread);
   return island;
 }
+
+// 枝干、叶柄共用空间风场。以初始坐标为基准，长时间漫游也不会累积形变。
+export function createGardenMotion(island){
+  const layers=['枫干','丹枫','菖蒲与残荷'].map((name,index)=>{
+    const geometry=island.getObjectByName(name).geometry;
+    const pos=geometry.attributes.position.setUsage(T.DynamicDrawUsage);
+    const rest=pos.array.slice(),stride=index===1?12:3;
+    const bend=new Float32Array(rest.length/stride);
+    const phase=new Float32Array(bend.length);
+    for(let i=0,k=0;i<rest.length;i+=stride,k++){
+      // 每张叶簇卡片的下缘中心是柄，四角跟随同一段细枝。
+      const x=stride===12?(rest[i]+rest[i+3])*.5:rest[i];
+      const y=stride===12?(rest[i+1]+rest[i+4])*.5:rest[i+1];
+      const z=stride===12?(rest[i+2]+rest[i+5])*.5:rest[i+2];
+      phase[k]=1.4*x-.93*z+.72*y;
+      bend[k]=index===2?.062*T.MathUtils.smoothstep(y,-.1,.44):
+        .065*T.MathUtils.smoothstep(y+.54*Math.hypot(x,z),1,4.6);
+    }
+    geometry.computeBoundingSphere();
+    geometry.boundingSphere.radius+=.2;
+    return {pos,rest,stride,bend,phase};
+  });
+  return (time,gust,dx,dz)=>{
+    for(const {pos,rest,stride,bend,phase} of layers){
+      const out=pos.array;
+      for(let i=0,k=0;i<rest.length;i+=stride,k++){
+        if(!bend[k])continue;
+        const p=phase[k],strength=gust*bend[k];
+        const sway=strength*(.62+.55*sin(2.35*time-p)+.23*sin(3.87*time-1.6*p));
+        const flutter=stride===12?gust*(.028*sin(6.2*time-p*2)+.016*sin(9.4*time+k*2.4)):0;
+        for(let j=i;j<i+stride;j+=3){
+          const tip=j-i>=6?flutter:0;
+          out[j]=rest[j]+dx*(sway+tip);
+          out[j+1]=rest[j+1]-.12*sway+.5*tip;
+          out[j+2]=rest[j+2]+dz*(sway+tip);
+        }
+      }
+      pos.needsUpdate=true;
+    }
+  };
+}

@@ -33,7 +33,7 @@ function eveningSky(){
   return map;
 }
 
-export function createDusk(world,radius,step,gl){
+export function createDusk(world,radius,gl){
   const environment=eveningSky();
   const sky=new T.Mesh(new T.SphereGeometry(65,48,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms:{evening:{value:environment},sunDirection:{value:sunward}},
@@ -73,7 +73,7 @@ export function createDusk(world,radius,step,gl){
       }`
   }));
   sky.frustumCulled=false;
-  const sun=new T.DirectionalLight('#ffb369',6.1);
+  const sun=new T.DirectionalLight('#ffca93',5.25);
   sun.position.copy(sunward).multiplyScalar(radius*2+14);
   sun.castShadow=true;
   const extent=radius+3.4;
@@ -83,21 +83,21 @@ export function createDusk(world,radius,step,gl){
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias=-.00018;
   sun.shadow.normalBias=.015;
-  sun.shadow.radius=2.3;
+  sun.shadow.radius=3.1;
   // 近处两排灯负责局部照明。交换离开照明范围的灯时强度已衰减为零。
   const lamps=Array.from({length:6},()=>{
-    const light=new T.PointLight(0xff9c43,0,3.95,2);
+    const light=new T.PointLight(0xffbf7e,0,3.65,2);
     world.add(light);
     return light;
   });
-  const illuminate=place=>{
+  const illuminate=(place,bays)=>{
     const center=Math.floor(place);
     for(let i=0;i<lamps.length;i++){
-      const side=i%2?1:-1,edge=center+Math.floor(i/2)-.5;
-      const a=edge*step,r=(radius-side*1.56)/Math.cos(step/2);
+      const edge=center+Math.floor(i/2)-.5;
+      const index=((Math.floor(edge)%bays.length)+bays.length)%bays.length;
       const lamp=lamps[i];
-      lamp.position.set(-Math.cos(a)*r,2.59,-Math.sin(a)*r);
-      lamp.intensity=3.25*(1-T.MathUtils.smoothstep(Math.abs(place-edge),.75,1.5));
+      bays[index].lamps[i%2].localToWorld(lamp.position.set(0,-.55,0));
+      lamp.intensity=1.86*(1-T.MathUtils.smoothstep(Math.abs(place-edge),.75,1.5));
     }
   };
   return {sun,environment,sky,illuminate};
@@ -128,15 +128,18 @@ export function createReflection(gl){
         float incidence=1.-clamp(normalize(cameraPosition-vPlace).y,0.,1.);
         ${water?`
           vec2 q=vPlace.xz;
-          float ripple=sin(q.x*12.+q.y*29.)*.003+sin(q.y*62.+sin(q.x*13.))*.004;
-          mirrorUv+=vec2(ripple*.55,ripple);
-          vec3 reflection=textureLod(uReflection,mirrorUv,1.1).rgb;
-          outgoingLight=mix(outgoingLight,reflection,.36+.5*pow(incidence,2.));
+          vec2 wave=vec2(sin(dot(q,vec2(8.,16.))+sin(q.y*10.)),
+            sin(dot(q,vec2(-19.,42.))+sin(q.x*6.)));
+          wave+=.58*sin(q.yx*58.+q.xy*25.+wave*1.8);
+          mirrorUv+=wave*vec2(.0027,.0055);
+          vec3 reflection=textureLod(uReflection,mirrorUv,.9+.25*wave.x).rgb;
+          outgoingLight=mix(outgoingLight*vec3(.67,.94,1.),reflection,.32+.59*pow(incidence,2.));
         `:`
-          float uneven=texture2D(map,vMapUv).g;
-          mirrorUv+=vec2(.007,.027)*(uneven-.18);
-          vec3 reflection=textureLod(uReflection,mirrorUv,2.1+uneven*3.).rgb;
-          outgoingLight+=reflection*(.078+.29*pow(incidence,3.))*smoothstep(.03,.15,uneven);
+          vec3 stoneNormal=inverseTransformDirection(normal,viewMatrix);
+          float polish=(1.-smoothstep(.32,.8,roughnessFactor))*smoothstep(.22,.82,vColor.g);
+          mirrorUv+=stoneNormal.xz*vec2(.04,.085);
+          vec3 reflection=textureLod(uReflection,mirrorUv,1.3+roughnessFactor*3.3).rgb;
+          outgoingLight+=reflection*(.092+.39*pow(incidence,3.))*polish*max(0.,stoneNormal.y);
         `}
         #include <opaque_fragment>
       `);
