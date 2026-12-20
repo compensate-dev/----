@@ -1,4 +1,4 @@
-/* 漫游：将题签、步进与视图开关留在地面，墙上只挂作品。 */
+/* 漫游：上沿切换视角，下沿读题、移步，画面中央留给书作和庭景。 */
 #library.studio[data-study="brush"] {
   --bar:clamp(58px,8svh,84px);
   background:#fcf6e9;
@@ -213,25 +213,38 @@
   .ink-directions { font-size:14px; margin-top:.18em }
 }
 .ink-options { display:grid; justify-items:end; gap:1em; pointer-events:auto }
-.ink-modes { border:1px solid #705b3e72; border-radius:32px; display:flex; align-items:stretch; padding:3px }
-.ink-modes button { display:flex; align-items:center; gap:.5em; border-radius:32px; padding:.43em 1.12em; font-size:clamp(15px,1.1vw,19px); line-height:1.4 }
-.ink-modes svg { width:1.05em; height:1.05em; stroke:currentColor; fill:none; stroke-width:1.3 }
-.ink-modes [aria-pressed="true"] { background:#20443c; color:#fff4d9 }
-.ink-options a { font-size:clamp(15px,1.14vw,20px); color:#803e2d; border-bottom:1px solid #aa805966; padding-bottom:.2em; letter-spacing:.07em }
-.ink-options a span { font:1.15em Georgia,serif; margin-left:.3em }
+.ink-modes { display:flex; align-items:stretch; border-bottom:1px solid #705b3e55 }
+.ink-modes button {
+  position:relative; display:flex; align-items:center; gap:.48em;
+  padding:.55em 1.05em; font-size:clamp(15px,1.15vw,19px); line-height:1.4; white-space:nowrap;
+}
+.ink-options svg,.ink-navigation svg { width:1.15em; height:1.15em; stroke:currentColor; fill:none; stroke-width:1.35; stroke-linejoin:round; stroke-linecap:round }
+.ink-modes [aria-pressed="true"] { color:#9d3521 }
+.ink-modes [aria-pressed="true"]::after {
+  content:""; position:absolute; inset:auto 6% -1px; height:1px;
+  background:linear-gradient(90deg,transparent,currentColor 25% 75%,transparent);
+}
+.ink-modes [aria-pressed="true"]::before {
+  content:""; position:absolute; left:50%; bottom:-3px; width:6px; height:6px;
+  transform:translateX(-50%) rotate(45deg); background:currentColor;
+}
+.ink-options a { display:flex; align-items:center; gap:.5em; font-size:clamp(15px,1.14vw,20px); color:#803e2d; letter-spacing:.07em; white-space:nowrap }
+.ink-options a svg { width:1.3em; height:1.3em }
 .ink-navigation {
   position:absolute;
   left:52%;
   bottom:6%;
   transform:translateX(-50%);
-  display:flex;
+  display:grid;
+  grid-template-columns:auto 1fr auto;
   align-items:center;
-  gap:clamp(13px,1.75vw,32px);
+  column-gap:clamp(13px,1.75vw,32px);
   text-align:center;
 }
-.ink-navigation p { margin:.38em 0 0; font-size:clamp(14px,1.1vw,19px); letter-spacing:.1em; color:#654d35; white-space:nowrap }
+.ink-navigation p { grid-column:1/-1; margin:0; font-size:clamp(14px,1.1vw,19px); letter-spacing:.1em; color:#654d35; white-space:nowrap }
 .ink-navigation .ink-number { font-size:clamp(16px,1.3vw,22px); white-space:pre }
-.ink-navigation button { border-color:#84694494 }
+.ink-navigation button { display:grid; place-items:center; border-color:#84694494 }
+.ink-navigation button svg { width:62%; height:auto; stroke-width:1.6 }
 .ink-hall.is-grid { height:auto; min-height:calc(100svh - var(--bar)); padding:4svh var(--edge) 10svh }
 .is-grid .ink-heading { position:relative; inset:auto; align-items:center; margin-bottom:5svh }
 .is-grid .ink-sign h1 { font-size:clamp(46px,5.2vw,84px) }
@@ -245,7 +258,7 @@
 .ink-tile[aria-current] small::after { content:'◆'; color:#a03122; font-size:.65em; margin-left:.7em; vertical-align:middle }
 @media (max-width:980px) {
   .ink-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
-  .ink-navigation { gap:10px }
+  .ink-navigation { column-gap:10px }
   .ink-navigation button { width:38px; height:38px }
 }
 @media (max-width:760px), (max-aspect-ratio:1/1) {
@@ -260,7 +273,7 @@
   .ink-modes button { padding:.45em .75em; font-size:14px }
   .ink-modes svg { width:13px }
   .ink-options a { font-size:14px; letter-spacing:.025em }
-  .ink-navigation { bottom:7.5%; left:50%; gap:6vw }
+  .ink-navigation { bottom:7.5%; left:50%; column-gap:6vw }
   .ink-navigation button { width:44px; height:44px }
   .ink-navigation p { font-size:14px }
   .ink-mount .ink-label { font-size:clamp(14px,2.1svh,21px) }
@@ -310,7 +323,7 @@
 }
 .is-walking .ink-world { opacity:1; pointer-events:auto; transition:opacity .38s }
 .is-walking :is(.ink-strip,.ink-room,.ink-track::before,.ink-track::after) { display:none }
-.ink-modes button[hidden],.ink-current-work { display:none }
+.ink-modes button[hidden],.ink-navigation .ink-current-work { display:none }
 .ink-modes:has([data-mode=garden]:not([hidden])) button { padding-inline:.8em; white-space:nowrap }
 .ink-hall.is-walking:not(.is-grid) { height:100svh; color:#fff0cf; background:#271e19 }
 #library[data-study="brush"]:has(.architecture-only.is-walking) .hallbar,
@@ -319,42 +332,91 @@
 .ink-hall.is-walking canvas { filter:saturate(.9) }
 #library.studio[data-study="brush"]:has(.is-walking:not(.is-grid)) .hallbar {
   position:absolute;
-  top:0;
-  left:4%;
+  inset:0 0 auto;
+  pointer-events:none;
   color:#ffedcd;
   border-color:#ffdfa533;
   text-shadow:0 1px 5px #1a0b03;
 }
+#library[data-study="brush"] .hallbar a { pointer-events:auto }
+#library[data-study="brush"]:has(.is-walking:not(.is-grid)) :focus-visible { outline-color:#fbd691 }
 #library[data-study="brush"]:has(.is-walking:not(.is-grid)) .hallbar nav a:is([aria-current],:hover) { color:#ffcc85 }
 #library[data-study="brush"]:has(.is-walking:not(.is-grid)) .hallbar nav a[aria-current]::after { background:#ffd397 }
 .is-walking:not(.is-grid)::after {
   content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
-  background:linear-gradient(#140b06c9,transparent 15% 73%,#160d074a 84%,#100a07d6 100%),
+  background:linear-gradient(#100906df,transparent 17% 76%,#160d074a 84%,#100a07ed 100%),
     radial-gradient(ellipse at 50% 46%,transparent 56%,#1c090316);
 }
-.is-walking:not(.is-grid) :is(.ink-heading,.ink-navigation) { bottom:4.1%; color:#ffedc9; text-shadow:0 1px 6px #190e06 }
-.is-walking:not(.is-grid) .ink-sign h1 { color:#fff1d4; font-size:clamp(43px,5.3vw,93px) }
-.is-walking:not(.is-grid) :is(.ink-sign span,.ink-options a,.ink-number,.ink-navigation p) { color:#fae3b6 }
-.is-walking:not(.is-grid) .ink-navigation { left:50% }
-.is-walking:not(.is-grid) .ink-navigation div { position:relative; pointer-events:none; white-space:nowrap }
-.is-walking:not(.is-grid) .ink-navigation .ink-current-work {
-  pointer-events:auto;
-  width:auto;
-  height:auto;
-  white-space:nowrap;
-  vertical-align:middle;
-  text-shadow:inherit;
+/* 与站点导航同一条基线。透明区域保留给场景的拖动、点帖与滚轮。 */
+.is-walking:not(.is-grid) {
+  --foot:max(3.8svh,18px,env(safe-area-inset-bottom));
+  --gold:#efc886;
 }
-.is-walking:not(.is-grid) .ink-navigation button { border-color:#edd19caa; color:#ffefce }
-.is-walking:not(.is-grid) .ink-navigation button:hover { background:#ffe6b825; color:white }
-.is-walking:not(.is-grid) .ink-current-work {
-  display:inline-block; padding:0 12px 0 0; font:normal clamp(20px,2vw,34px)/1.4 Kai,serif;
+.is-walking:not(.is-grid) :is(.ink-heading,.ink-navigation) {
+  pointer-events:none; color:#fff1d7; text-shadow:0 1px 5px #160905,0 1px 14px #16090599;
 }
-.is-walking:not(.is-grid) .ink-current-work[data-script]::before {
-  content:attr(data-script); display:block; position:absolute; bottom:100%;
-  left:50%; transform:translateX(-50%); color:#ffe0a5;
-  font:normal 15px/1.6 Kai,serif; letter-spacing:.12em; text-shadow:0 1px 4px #1a0b03;
+.is-walking:not(.is-grid) .ink-heading { top:0; bottom:var(--foot) }
+.is-walking:not(.is-grid) .ink-options { display:contents }
+.is-walking:not(.is-grid) :is(.ink-options a,button) {
+  pointer-events:auto; text-shadow:inherit; transition:color .2s,background-color .2s;
 }
+.is-walking:not(.is-grid) .ink-modes {
+  position:absolute; top:0; left:50%; transform:translateX(-50%);
+  height:var(--bar); border:0; gap:clamp(4px,1vw,18px);
+}
+.is-walking:not(.is-grid) .ink-modes button { font-size:clamp(16px,1.26vw,21px); letter-spacing:.1em }
+.is-walking:not(.is-grid) .ink-modes [aria-pressed=true] { color:var(--gold); background:linear-gradient(transparent,#edb75c1a) }
+.is-walking:not(.is-grid) .ink-modes [aria-pressed=true]::before { box-shadow:0 0 9px #eeab65 }
+.is-walking:not(.is-grid) .ink-options a {
+  position:absolute; bottom:7px; right:0; color:#ffe5b2;
+  min-height:44px; padding:0 1em; border:1px solid #edce9885;
+  background:#24190f80; border-radius:3px;
+}
+.is-walking:not(.is-grid) .ink-options a:hover { color:white; background:#62462a9c }
+.is-walking:not(.is-grid) .ink-navigation {
+  inset:auto var(--edge) var(--foot); transform:none;
+  grid-template-columns:1fr auto auto auto 1fr;
+  grid-template-rows:auto auto; gap:0 clamp(10px,1.4vw,26px);
+}
+/* 词题兼作打开赏析的按钮，书体仅在作品题签、总览和详情展示。 */
+.is-walking:not(.is-grid):not(.is-garden) .ink-current-work {
+  display:flex; align-items:center; justify-self:start; grid-area:1/1;
+  white-space:nowrap; margin-left:-.45em; width:auto; height:auto;
+  font:normal clamp(20px,1.85vw,34px)/1.55 Kai,serif; letter-spacing:.025em;
+}
+.is-walking:not(.is-grid) .ink-current-work::after {
+  content:"赏析"; margin-left:.55em; padding-left:1em; border-left:1px solid #edce9873;
+  font:normal clamp(14px,1.05vw,18px)/1.15 Kai,serif; letter-spacing:.14em; color:var(--gold);
+}
+.is-walking:not(.is-grid) .ink-navigation p {
+  grid-area:2/1; justify-self:start; letter-spacing:.085em;
+  font-size:clamp(13px,1.05vw,17px); color:#e5d4b9;
+}
+.is-walking:not(.is-grid) .ink-navigation :is(.ink-prev,.ink-next) {
+  grid-row:1/3; width:clamp(48px,4.3vw,78px); height:48px;
+  border:none; border-radius:0; color:#f7dcad;
+}
+.is-walking:not(.is-grid) .ink-prev { grid-column:2 }
+.is-walking:not(.is-grid) .ink-next { grid-column:4 }
+.is-walking:not(.is-grid) .ink-navigation svg { width:82%; stroke-width:1.2; filter:drop-shadow(0 1px 2px #1b0c03); transition:transform .25s }
+.is-walking:not(.is-grid) .ink-navigation button:hover,
+.is-walking:not(.is-grid) .ink-modes button:hover { color:#ffda92; background-color:transparent }
+.is-walking:not(.is-grid) .ink-prev:hover svg { transform:translateX(-4px) }
+.is-walking:not(.is-grid) .ink-next:hover svg { transform:translateX(4px) }
+.is-walking:not(.is-grid) .ink-number {
+  grid-area:1/3/3/4; position:relative; min-width:6em; padding-bottom:9px;
+  color:#fff0d1; font:normal clamp(15px,1.18vw,20px)/1.5 Georgia,serif;
+}
+.is-walking:not(.is-grid) .ink-number::before {
+  content:""; position:absolute; inset:auto 0 0; height:1px;
+  background:linear-gradient(to right,var(--gold) var(--progress),#ffdfaa55 var(--progress));
+}
+.is-walking:not(.is-grid) .ink-number::after {
+  content:""; position:absolute; bottom:-2px; left:var(--progress); width:5px; height:5px;
+  background:var(--gold); transform:translateX(-50%) rotate(45deg); box-shadow:0 0 8px #ffbb65;
+}
+.is-walking.is-garden :is(.ink-number,.ink-options a) { display:none }
+.is-walking.is-garden .ink-navigation p { display:block; grid-area:1/3/3/4; font-size:clamp(14px,1.18vw,19px); color:#ffebc5 }
 .studio .ink-detail #ink-work-title {
   font-size:clamp(22px,min(3.15vw,4.8svh),38px);
   line-height:1.4; letter-spacing:.01em; text-wrap:balance; margin-left:-.44em;
@@ -373,16 +435,8 @@
   .ink-versions::before { flex-basis:100% }
   .ink-detail .ink-focus { letter-spacing:.025em }
 }
-.is-walking:not(.is-grid) .ink-modes { border-color:#ffe4b09e; background:#1b130db3 }
-.is-walking:not(.is-grid) .ink-modes [aria-pressed=true] { background:#f4dfb3; color:#462617 }
-.is-walking:not(.is-grid) .ink-modes [aria-pressed=false]:hover { background:#ffe6b825; color:white }
-.is-walking.is-garden .ink-navigation .ink-current-work,
-.is-walking.is-garden .ink-number,.is-walking.is-garden .ink-options a { display:none }
-.is-walking.is-garden .ink-navigation p { margin:0; line-height:1.5 }
-.is-walking.is-garden .ink-sign { opacity:0; transition:opacity .35s }
 @media (max-width:1000px) {
-  .ink-modes:has([data-mode=garden]:not([hidden])) svg { display:none }
-  .ink-modes:has([data-mode=garden]:not([hidden])) button { padding-inline:.59em }
+  .is-grid .ink-modes button { padding-inline:.59em }
 }
 @media (max-width:480px) {
   .ink-hall:has([data-mode=garden]:not([hidden])) .ink-sign b { display:none }
@@ -392,22 +446,52 @@
   .ink-hall:has([data-mode=garden]:not([hidden])) .ink-sign span::before { display:none }
   .ink-modes:has([data-mode=garden]:not([hidden])) button { padding:.52em .57em; font-size:clamp(13px,3.55vw,15px) }
 }
-/* 中小屏把浏览方式移到顶栏下方，给最长的词题留足横向空间。 */
-@media (max-width:1100px), (max-aspect-ratio:1/1) {
-  .is-walking:not(.is-grid) .ink-heading { top:calc(var(--bar) + 2.5%); bottom:auto }
+/* 窄屏让出中间一整行给最长词题，左右移步保留独立的触摸区。 */
+@media (max-width:1050px) {
+  .is-walking:not(.is-grid)::after {
+    background:linear-gradient(#100907eb,#10090796 calc(var(--bar) + 45px),transparent calc(var(--bar) + 110px),
+      transparent 73%,#100907e6);
+  }
+  .is-walking:not(.is-grid) .ink-heading { top:calc(var(--bar) + 6px); bottom:auto; align-items:center }
+  .is-walking:not(.is-grid) .ink-modes { position:static; transform:none; height:44px; gap:0 }
+  .is-walking:not(.is-grid) .ink-modes button { font-size:clamp(14px,2.6vw,17px); padding-inline:.7em }
+  .is-walking:not(.is-grid) .ink-options a { position:static; min-height:42px; padding:0 .6em; border:none; background:none }
+  .is-walking:not(.is-grid) .ink-navigation {
+    grid-template-columns:1fr auto auto 1fr; gap:4px 16px;
+  }
+  .is-walking:not(.is-grid):not(.is-garden) .ink-current-work {
+    grid-area:1/2/2/4; justify-self:center; font-size:clamp(16px,4.35vw,26px); margin:0; min-height:44px;
+  }
+  .is-walking:not(.is-grid) .ink-navigation .ink-prev { grid-area:1/1; justify-self:end }
+  .is-walking:not(.is-grid) .ink-navigation .ink-next { grid-area:1/4; justify-self:start }
+  .is-walking:not(.is-grid) .ink-number { grid-area:2/2; justify-self:end; font-size:14px; min-width:5em; padding-bottom:4px }
+  .is-walking:not(.is-grid) .ink-navigation p { grid-area:2/3; letter-spacing:.025em; font-size:14px }
+  .is-walking.is-garden .ink-navigation p { grid-area:1/2/2/4; justify-self:center }
 }
-@media (max-width:760px), (max-aspect-ratio:1/1) {
-  .is-walking:not(.is-grid)::after { background:linear-gradient(#110907d6,#11090778 15%,transparent 27% 74%,#110907cd) }
-  .is-walking:not(.is-grid) .ink-sign h1 { font-size:clamp(29px,8.5vw,52px) }
-  .is-walking:not(.is-grid) .ink-navigation { bottom:5%; gap:2.5vw }
-  .is-walking:not(.is-grid) .ink-current-work { font-size:clamp(13px,4.7vw,20px); padding:0 }
-  .is-walking:not(.is-grid) .ink-number { font-size:14px; line-height:1.4 }
-  .is-walking:not(.is-grid):not(.is-garden) .ink-number { display:block }
-  .is-walking:not(.is-grid) .ink-navigation p { letter-spacing:0; font-size:13px }
+@media (max-width:580px) {
+  .is-walking:not(.is-grid) { --edge:4vw; --foot:max(4.5svh,env(safe-area-inset-bottom)) }
+  .is-walking:not(.is-grid) .ink-modes button { padding-inline:.48em; gap:.3em; letter-spacing:.025em }
+  .is-walking:not(.is-grid) .ink-options a { padding:0; gap:.35em; font-size:13px }
+  .is-walking:not(.is-grid) .ink-navigation {
+    grid-template-columns:44px minmax(0,1fr) minmax(0,2fr) 44px; gap:3px 1.5vw;
+  }
+  .is-walking:not(.is-grid) .ink-navigation :is(.ink-next,.ink-prev) { width:44px; height:44px }
+  .is-walking:not(.is-grid) .ink-current-work::after { display:none }
+  .is-walking:not(.is-grid) .ink-navigation p { grid-column:3/5; font-size:13px; margin-left:6px; letter-spacing:0 }
+  .is-walking:not(.is-grid) .ink-number { grid-column:1/3; font-size:12px }
+  .is-walking.is-garden .ink-navigation p { grid-column:2/4; margin:0 }
 }
-@media (max-height:570px) and (orientation:landscape) {
-  .is-walking:not(.is-grid) .ink-options { display:flex; align-items:center; gap:12px }
-  .is-walking:not(.is-grid) .ink-sign h1 { font-size:28px }
-  .is-walking:not(.is-grid) .ink-navigation { gap:8px }
-  .is-walking:not(.is-grid):not(.is-garden) .ink-number { display:none }
+@media (max-width:380px) {
+  .is-walking:not(.is-grid):not(.is-garden) .ink-current-work { font-size:4.35vw }
+  .is-walking:not(.is-grid) .ink-modes button { padding-inline:.68em }
+  .is-walking:not(.is-grid) .ink-navigation p { font-size:12px }
+}
+@media (max-width:1050px) and (max-height:570px) and (orientation:landscape) {
+  .is-walking:not(.is-grid) { --foot:8px }
+  .is-walking:not(.is-grid) .ink-heading { top:var(--bar) }
+  .is-walking:not(.is-grid) .ink-modes button { font-size:14px; padding-inline:.55em }
+  .is-walking:not(.is-grid) .ink-navigation { gap:0 8px }
+  .is-walking:not(.is-grid):not(.is-garden) .ink-current-work { font-size:min(3.4vw,20px) }
+  .is-walking:not(.is-grid) .ink-number { grid-area:2/2/3/4; justify-self:center; font-size:12px }
+  .is-walking:not(.is-grid)::after { background:linear-gradient(#100907dc,transparent 33% 67%,#100907e6) }
 }

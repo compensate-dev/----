@@ -100,7 +100,7 @@
     document.title=`${({home:'词学书斋',brush:'书法展厅',grade:'书法评鉴',write:'填词写作',voice:'吟诵书架'})[view]}｜一梦江愁`;
     document.querySelector('meta[name=theme-color]').content=view==='voice'?'#682b30':'#f2ecd9';
     if(view==='voice')window.dispatchEvent(new Event('ci:voice'));
-    if(view==='brush')gallery.enter(lastRouteWasGrade ? sample : gallery.current);
+    if(view==='brush')gallery.enter(lastRouteWasGrade ? sample : gallery.current,{fromGrade:lastRouteWasGrade});
     else gallery.leave();
     if(!desk.hidden){
       heading.querySelector('h1').textContent=view==='write'?'填词写作':'书法评鉴';

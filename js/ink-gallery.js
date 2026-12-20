@@ -50,11 +50,8 @@ window.createInkGallery = function (hall, works, inspect) {
     hint.textContent=unavailable?originalHint:enabled?(touch?'上下移步 · 左右环顾':'滚轮移步 · 拖动环顾 · Esc 回廊'):
       (touch?'上下滑动行走 · 左右滑动转身':'滚轮行走 · 拖动转身 · 点帖赏析');
   }
-  const activeTitle=document.createElement('button');
-  activeTitle.type='button';
-  activeTitle.className='ink-current-work';
+  const activeTitle=find('.ink-current-work');
   activeTitle.onclick=()=>{endIntro();walk?.open();};
-  find('.ink-navigation div').prepend(activeTitle);
   function startWalk() {
     if(unavailable || loading || walk || gridMode || hall.hidden)return;
     if(location.protocol==='file:' || !window.WebGL2RenderingContext){
@@ -156,7 +153,10 @@ window.createInkGallery = function (hall, works, inspect) {
   function updateCurrent(n) {
     current=wrap(n);
     const text=`${number(current)}  /  ${works.length}`;
-    if(counter.textContent!==text)counter.textContent=text;
+    if(counter.textContent!==text){
+      counter.textContent=text;
+      counter.style.setProperty('--progress',`${(current+1)/works.length*100}%`);
+    }
     const work=works[current];
     const title=work.poemTitle;
     if(activeTitle.textContent!==title)activeTitle.textContent=title;
@@ -283,13 +283,8 @@ window.createInkGallery = function (hall, works, inspect) {
   }
   controls.forEach(btn=>btn.onclick=()=>{
     const mode=btn.dataset.mode;
-    const entering=mode==='walk' && (gridMode || hall.classList.contains('is-garden'));
     switchMode(mode==='grid');
     if(!gridMode && walk && !loading)walk.viewGarden(mode==='garden');
-    if(entering && !unavailable){
-      introPending=true;
-      beginIntro();
-    }
   });
   const advance=dir=>{
     if(walk && !loading)return walk.advance(dir);
@@ -353,9 +348,11 @@ window.createInkGallery = function (hall, works, inspect) {
   };
   track.onpointerleave=()=>{if(!moved)drag=null};
   return {
-    enter(n) {
+    enter(n,{fromGrade=false}={}) {
       endIntro();
-      introPending=!gridMode && !hall.classList.contains('architecture-only');
+      // 只有从书斋入廊（含直达链接）才安排一次开场；切换视图、评鉴折返不重播。
+      if(!fromGrade && gridMode)switchMode(false);
+      introPending=!fromGrade && !unavailable && !hall.classList.contains('architecture-only');
       if(!frames.length){
         for(let i=0;i<path.length-1;i++){
           const item=makeFrame(false);
