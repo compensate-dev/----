@@ -18,9 +18,9 @@
   <link rel="preconnect" href="https://fonts.font.im">
   <script src="../js/passage.js"></script>
   <link rel="stylesheet" href="../css/passage.css">
-  <link rel="stylesheet" href="../css/style.css?v=story4">
+  <link rel="stylesheet" href="../css/style.css?v=story6">
   <script src="../js/three.min.js" defer></script>
-  <script src="../js/script.js?v=story4" defer></script>
+  <script src="../js/script.js?v=story5" defer></script>
   <script src="../js/ai-guide.js?v=story4" defer></script>
   <script src="../js/mode.js?v=f1" defer></script>
 </head>
@@ -75,19 +75,22 @@
       <div class="book-cover-back" aria-hidden="true"></div>
     </div>
   </section>
-<!-- 书法飞落层：序列期间承载随机飞落的书法字与「字化飞墨」粒子画布；背景视频不作 loop，播完即进入墨迹插页 -->
+<!-- 翻书后的一页《虞美人》：远处淡墨流动，近处两行手迹自右而左落定。 -->
   <div class="calligraphy-sequence" aria-hidden="true">
-    <video class="calligraphy-background" src="../assets/video/calligraphy-background.mp4" muted playsinline preload="none" tabindex="-1"></video>
-<!-- 雾霭层：书法飞落期间缓缓漂移的柔雾，柔化视频边缘并烘托纸墨氛围（纯装饰） -->
-    <div class="calligraphy-mist" aria-hidden="true"></div>
-<!-- 雨丝层（近）：CSS 渐变排出的细密斜雨，匀速下落，压在雾霭之上 -->
-    <div class="calligraphy-rain" aria-hidden="true"></div>
-<!-- 雨丝层（远）：同一套雨丝加 rain-far，间距更疏、更淡、落得更慢，叠出远近两重雨幕 -->
-    <div class="calligraphy-rain rain-far" aria-hidden="true"></div>
-<!-- 墨点层：容器留空，内部 <canvas> 由 script.js 动态创建；30 粒墨点改由 canvas 逐帧绘制（带拖尾与旋绕），此处只留装饰性空壳 -->
-    <div class="calligraphy-inkmotes" aria-hidden="true"></div>
-<!-- 粒子画布：飞落收尾阶段的粒子动画（字化飞墨），由 script.js 绘制，进入粒子阶段后渐显 -->
-    <!-- 粒子聚成月下执伞人的动画已按要求删除 -->
+    <div class="calligraphy-film">
+      <video class="calligraphy-background" src="../assets/video/calligraphy-background.mp4" muted playsinline preload="none" tabindex="-1"></video>
+    </div>
+    <div class="calligraphy-river"></div>
+    <div class="calligraphy-boat"></div>
+    <div class="calligraphy-plum"></div>
+    <div class="calligraphy-echoes"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="calligraphy-poem">
+      <div class="calligraphy-line">春花秋月何時了</div>
+      <div class="calligraphy-line">往事知多少</div>
+      <div class="calligraphy-credit">
+        <span>虞美人</span><i></i><span>南唐・李煜</span>
+      </div>
+    </div>
   </div>
 <!-- 墨迹插页：书法飞落结束后的水墨过渡页，canvas 绘制墨色晕染，文案居中 -->
   <section class="ink-interlude" aria-hidden="true">

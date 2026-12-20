@@ -858,85 +858,6 @@
   const bookOpening = document.querySelector(".book-opening");
   const bookOpenButton = document.querySelector(".book-open-button");
   const calligraphySequence = document.querySelector(".calligraphy-sequence");
-  (() => {
-    const host = document.querySelector(".calligraphy-inkmotes");
-    if (!host || host.dataset.motesBound) return;
-    host.dataset.motesBound = "1";
-    const canvas = document.createElement("canvas");
-    host.appendChild(canvas);
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let width = 0;
-    let height = 0;
-    const resize = () => {
-      width = host.clientWidth;
-      height = host.clientHeight;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    window.addEventListener("resize", resize);
-    const motes = [];
-    const moteCount = window.innerWidth < 700 ? 16 : 30;
-    for (let i = 0; i < moteCount; i++) {
-      motes.push({
-        x: Math.random(),
-        y: 1 + Math.random() * 1.4,
-        speed: 0.07 + Math.random() * 0.08,
-        drift: (Math.random() < 0.5 ? -1 : 1) * (0.035 + Math.random() * 0.075),
-        swirl: 0.35 + Math.random() * 0.85,
-        phase: Math.random() * Math.PI * 2,
-        size: (1.2 + Math.random() * 1.9) * (Math.random() < 0.12 ? 1.9 : 1),
-        trail: []
-      });
-    }
-    let last = performance.now();
-    let frameIndex = 0;
-    const stepInkMotes = (now) => {
-      requestAnimationFrame(stepInkMotes);
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
-      frameIndex += 1;
-      if (!calligraphySequence.classList.contains("is-active")) return;
-      context.clearRect(0, 0, width, height);
-      motes.forEach((mote) => {
-        mote.y -= mote.speed * dt;
-        mote.phase += mote.swirl * dt;
-        if (mote.y < -0.06) {
-          mote.y = 1.06;
-          mote.x = Math.random();
-          mote.trail.length = 0;
-        }
-        const px = (mote.x + Math.sin(mote.phase) * mote.drift) * width;
-        const py = mote.y * height;
-        if (frameIndex % 2 === 0) {
-          mote.trail.push([px, py]);
-          if (mote.trail.length > 44) mote.trail.shift();
-        }
-        context.lineCap = "round";
-        for (let t = 1; t < mote.trail.length; t++) {
-          const k = t / mote.trail.length;
-          context.beginPath();
-          context.moveTo(mote.trail[t - 1][0], mote.trail[t - 1][1]);
-          context.lineTo(mote.trail[t][0], mote.trail[t][1]);
-          context.strokeStyle = `rgba(16,28,22,${(0.5 * k * k).toFixed(3)})`;
-          context.lineWidth = Math.max(mote.size * 0.9 * k, 0.4);
-          context.stroke();
-        }
-        const gradient = context.createRadialGradient(px - mote.size * 0.2, py - mote.size * 0.25, mote.size * 0.15, px, py, mote.size);
-        gradient.addColorStop(0, "rgba(50,66,56,.95)");
-        gradient.addColorStop(0.62, "rgba(12,20,16,.94)");
-        gradient.addColorStop(1, "rgba(12,20,16,.3)");
-        context.beginPath();
-        context.fillStyle = gradient;
-        context.arc(px, py, mote.size, 0, Math.PI * 2);
-        context.fill();
-      });
-    };
-    requestAnimationFrame(stepInkMotes);
-  })();
   if (bookOpening && bookOpenButton && calligraphySequence) {
     const introStorageKey = "liyu-home-intro-completed-v2";
     const calligraphyBackground = calligraphySequence.querySelector(".calligraphy-background");
@@ -1017,43 +938,35 @@
         if (stroke) stroke.style.strokeDashoffset = String(1 - sceneProgress);
       });
     };
-    const calligraphyAssets = [
-      ASSET_IMAGE + "calligraphy-flight-01.png",
-      ASSET_IMAGE + "calligraphy-flight-03.png",
-      ASSET_IMAGE + "calligraphy-flight-04.png",
-      ASSET_IMAGE + "calligraphy-flight-05.png",
-      ASSET_IMAGE + "calligraphy-flight-06.png",
-      ASSET_IMAGE + "calligraphy-flight-07.png",
-      ASSET_IMAGE + "calligraphy-flight-08.png",
-      ASSET_IMAGE + "calligraphy-flight-09.png",
-      ASSET_IMAGE + "calligraphy-flight-11.png",
-      ASSET_IMAGE + "calligraphy-flight-13.png",
-      ASSET_IMAGE + "calligraphy-flight-14.png",
-      ASSET_IMAGE + "calligraphy-flight-15.png",
-      ASSET_IMAGE + "calligraphy-flight-17.png",
-      ASSET_IMAGE + "calligraphy-flight-19.png",
-      ASSET_IMAGE + "calligraphy-added-01.png",
-      ASSET_IMAGE + "calligraphy-added-02.png",
-      ASSET_IMAGE + "calligraphy-added-03.png",
-      ASSET_IMAGE + "calligraphy-added-04.png",
-      ASSET_IMAGE + "calligraphy-added-06.png",
-      ASSET_IMAGE + "calligraphy-added-08.png",
-      ASSET_IMAGE + "calligraphy-added-09.png",
-      ASSET_IMAGE + "calligraphy-added-11.png"
-    ];
-    const preloadCalligraphy = () => Promise.all(calligraphyAssets.map((src) => new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(src);
-      image.onerror = () => reject(new Error(`Unable to load calligraphy image: ${src}`));
-      image.src = src;
-    })));
-    const shuffle = (items) => {
-      const shuffled = [...items];
-      for (let index = shuffled.length - 1; index > 0; index -= 1) {
-        const swapIndex = Math.floor(Math.random() * (index + 1));
-        [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+    // 原手迹 flight-07、flight-03 裁成 4 × 3 字帖；读到「了」稍停，再续左行。
+    const prepareCalligraphy = () => {
+      // 借翻开书封的半秒预载原片，跳过序章时不请求视频。
+      if (calligraphyBackground) {
+        calligraphyBackground.preload = "auto";
+        calligraphyBackground.load();
       }
-      return shuffled;
+      const atlas = new Image();
+      atlas.src = `${ASSET_IMAGE}story-yumeiren.png`;
+      const beats = [120, 420, 650, 900, 1230, 1440, 1690, 2220, 2490, 2760, 2980, 3270];
+      let index = 0;
+      calligraphySequence.querySelectorAll(".calligraphy-line").forEach((line) => {
+        const glyphs = Array.from(line.textContent.trim(), (character) => {
+          const glyph = document.createElement("span");
+          glyph.textContent = character;
+          glyph.style.setProperty("--beat", `${beats[index]}ms`);
+          glyph.style.backgroundPosition = `${index % 4 * 100 / 3}% ${Math.floor(index / 4) * 50}%`;
+          index++;
+          return glyph;
+        });
+        line.replaceChildren(...glyphs);
+      });
+      // 加载慢或图片不可用时仍以本地书法字体起笔，不阻塞翻书。
+      atlas.decode().then(() => {
+        if (!calligraphySequence.classList.contains("is-active")) {
+          calligraphySequence.style.setProperty("--manuscript", `url("${atlas.src}")`);
+          calligraphySequence.classList.add("has-manuscript");
+        }
+      }).catch(() => {});
     };
     const exitArrivalScene = (onComplete) => {
       const inkWash = arrivalStage?.querySelector(".arrival-ink-wash");
@@ -1430,84 +1343,23 @@
       updateArrivalProgress();
       resolve();
     });
-    const runCalligraphySequence = async (assetsReady, revealHome) => {
-      const assets = await assetsReady;
-      let backgroundVideoHasEnded = Boolean(calligraphyBackground?.ended);
-      const backgroundVideoEnded = new Promise((resolve, reject) => {
-        if (!calligraphyBackground) {
-          reject(new Error("The calligraphy background video is missing."));
-          return;
-        }
-        if (backgroundVideoHasEnded) {
-          resolve();
-          return;
-        }
-        calligraphyBackground.addEventListener("ended", () => {
-          backgroundVideoHasEnded = true;
-          resolve();
-        }, { once: true });
-        calligraphyBackground.addEventListener("error", () => {
-          reject(new Error("The calligraphy background video could not be played."));
-        }, { once: true });
-      });
-      const flightInterval = 180;
-      const positions = shuffle(
-        Array.from({ length: assets.length }, (_, index) => {
-          const spread = window.innerWidth <= 700 ? 70 : 76;
-          const margin = (100 - spread) / 2;
-          return margin + index * (spread / (assets.length - 1));
-        })
-      );
-      const displayCalligraphy = async () => {
-        let index = 0;
-        const shuffledAssets = shuffle(assets);
-        while (!backgroundVideoHasEnded) {
-          const image = document.createElement("img");
-          image.className = "calligraphy-flight";
-          image.src = shuffledAssets[index % shuffledAssets.length];
-          image.alt = "";
-          image.setAttribute("aria-hidden", "true");
-          image.style.left = `${positions.pop()}%`;
-          if (!positions.length) {
-            positions.push(...shuffle(
-              Array.from({ length: assets.length }, (_, positionIndex) => {
-                const spread = window.innerWidth <= 700 ? 70 : 76;
-                const margin = (100 - spread) / 2;
-                return margin + positionIndex * (spread / (assets.length - 1));
-              })
-            ));
-          }
-          const duration = 600 + Math.random() * 2400;
-          image.style.animationDuration = `${duration}ms`;
-          image.addEventListener("animationend", () => image.remove(), { once: true });
-          calligraphySequence.append(image);
-          index += 1;
-          await new Promise((resolve) => window.setTimeout(resolve, flightInterval));
-        }
-      };
-      const showInterludeAfterCalligraphy = async () => {
-        await backgroundVideoEnded;
-        calligraphySequence.classList.add("is-revealing");
-        await new Promise((resolve) => window.setTimeout(resolve, 400));
-        calligraphySequence.remove();
-        await displayCalligraphyPromise;
-        const interludeDuration = 4000;
-        const interludeFadeDuration = 600;
-        const interludeStartedAt = performance.now();
-        const stopInkAnimation = startInkAnimation();
-        inkInterlude.classList.add("is-visible");
-        await new Promise((resolve) => window.requestAnimationFrame(() => resolve()));
-        const beforeFadeOut = interludeStartedAt + interludeDuration - interludeFadeDuration - performance.now();
-        if (beforeFadeOut > 0) await new Promise((resolve) => window.setTimeout(resolve, beforeFadeOut));
-        inkInterlude.classList.remove("is-visible");
-        const untilTransition = interludeStartedAt + interludeDuration - performance.now();
-        if (untilTransition > 0) await new Promise((resolve) => window.setTimeout(resolve, untilTransition));
-        stopInkAnimation();
-        inkInterlude.remove();
-        await showArrivalInterlude();
-      };
-      const displayCalligraphyPromise = displayCalligraphy();
-      await showInterludeAfterCalligraphy();
+    const runCalligraphySequence = async () => {
+      const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+      // 按原片长度落款，播放受限时也能按时进入墨迹插页。
+      calligraphySequence.classList.add("is-active");
+      calligraphyBackground?.play().catch(() => {});
+      await wait(5550);
+      const stopInkAnimation = startInkAnimation();
+      inkInterlude.classList.add("is-visible");
+      await wait(650);
+      calligraphyBackground?.pause();
+      calligraphySequence.remove();
+      await wait(2750);
+      inkInterlude.classList.remove("is-visible");
+      await wait(600);
+      stopInkAnimation();
+      inkInterlude.remove();
+      await showArrivalInterlude();
     };
     let homeRevealPromise;
     const revealHome = () => {
@@ -1544,18 +1396,13 @@
           revealHome();
           return;
         }
-        const assetsReady = preloadCalligraphy();
+        prepareCalligraphy();
         bookOpening.classList.add("is-opening");
         window.setTimeout(async () => {
           try {
-            await assetsReady;
             bookOpening.classList.add("is-leaving");
-            calligraphySequence.classList.add("is-active");
-            calligraphyBackground?.play().catch((error) => {
-              console.warn("The decorative calligraphy background video could not be played.", error);
-            });
-            window.setTimeout(() => bookOpening.remove(), 180);
-            await runCalligraphySequence(assetsReady, revealHome);
+            window.setTimeout(() => bookOpening.remove(), 400);
+            await runCalligraphySequence();
           } catch (error) {
             console.error("The calligraphy intro could not be completed.", error);
             inkInterlude?.remove();

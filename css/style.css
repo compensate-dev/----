@@ -561,21 +561,133 @@ body.home-page.book-opened>.site-header,body.home-page.book-opened>main,body.hom
   .book-side-branch{display:none}
 }
 @media(prefers-reduced-motion:reduce){.book-opening.is-opening .book-cover{animation-duration:.01ms}.book-opening.is-leaving{transition-duration:.01ms}}
-/* 书法序章（calligraphy-sequence）：字幅坠落 → 碎粒化飞散 → 诗笺落款 */
-.calligraphy-sequence{position:fixed;inset:0;z-index:1001;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none;background:#e8eee4;transition:opacity .4s ease}
+/* 书法序章：江雾、远墨和两行近景手迹。只在翻书后启动这一页的动效。 */
+.calligraphy-sequence{
+  position:fixed;inset:0;z-index:1001;overflow:hidden;isolation:isolate;pointer-events:none;
+  visibility:hidden;opacity:0;transition:opacity .45s ease;
+  background:#192e2b;
+}
+.calligraphy-sequence:not(.is-active)>*{display:none}
 .calligraphy-sequence.is-active{visibility:visible;opacity:1}
 .calligraphy-sequence.is-revealing{opacity:0}
-.calligraphy-background,.calligraphy-sequence:after{position:absolute;inset:0;width:100%;height:100%}
-.calligraphy-background{z-index:0;object-fit:cover;object-position:center;opacity:1;filter:saturate(1.15) contrast(1.14) brightness(1.12);transition:opacity .9s ease,filter .9s ease}
-.calligraphy-sequence:after{content:"";z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(242,244,237,.08),rgba(242,244,237,.03) 50%,rgba(242,244,237,.08))}
-.calligraphy-flight{position:absolute;z-index:2;top:0;width:auto;height:auto;max-width:min(30vw,280px);max-height:62vh;object-fit:contain;mix-blend-mode:multiply;filter:drop-shadow(0 5px 10px rgba(34,48,38,.2));will-change:transform,opacity;animation:calligraphy-fall .55s cubic-bezier(.42,0,.58,1) both}
-.calligraphy-mist{position:absolute;inset:-18%;z-index:2;pointer-events:none;opacity:1;filter:blur(26px);background:radial-gradient(ellipse at 16% 78%,rgba(255,252,242,.72),transparent 56%),radial-gradient(ellipse at 84% 70%,rgba(236,226,200,.58),transparent 58%),radial-gradient(ellipse at 42% 92%,rgba(122,140,124,.55),transparent 64%),radial-gradient(ellipse at 66% 30%,rgba(255,250,238,.48),transparent 52%),linear-gradient(180deg,transparent 32%,rgba(58,74,64,.28) 72%,rgba(44,58,50,.44) 100%);transform:scale(1.14);animation:calligraphy-mist-drift 26s ease-in-out infinite alternate}
-.calligraphy-rain{position:absolute;inset:-12%;z-index:2;pointer-events:none;opacity:.34;background:repeating-linear-gradient(100deg,transparent 0 17px,rgba(224,236,229,.14) 17px 18px,transparent 18px 42px);animation:calligraphy-rain-fall 1.05s linear infinite}
-.calligraphy-rain.rain-far{opacity:.2;background:repeating-linear-gradient(98deg,transparent 0 26px,rgba(224,236,229,.09) 26px 27px,transparent 27px 58px);animation-duration:1.6s}
-@keyframes calligraphy-rain-fall{from{background-position:0 0}to{background-position:-37px 210px}}
-.calligraphy-inkmotes{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
-.calligraphy-inkmotes canvas{position:absolute;inset:0;width:100%;height:100%}
-@keyframes calligraphy-mist-drift{0%{transform:scale(1.14) translate3d(-2.2%,1%,0)}100%{transform:scale(1.2) translate3d(2.4%,-1.4%,0)}}
+/* 原片为 1280 × 576，略放大以裁去黑边。字幕柔化层与画幅一起取景。 */
+.calligraphy-film{
+  position:absolute;z-index:-2;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:max(116vw,calc(116vh * 20 / 9));aspect-ratio:20/9;
+}
+.calligraphy-background{display:block;width:100%;height:100%;object-fit:cover}
+.calligraphy-film:after{
+  content:"";position:absolute;left:28%;top:32%;width:44%;height:26%;
+  backdrop-filter:blur(2.6vh) saturate(.4);
+  mask-image:radial-gradient(ellipse closest-side,#000 62%,transparent);
+}
+.calligraphy-sequence:before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(180deg,#0b211f70,#0e24215c 56%,#0a1919a8);
+}
+.calligraphy-sequence:after{content:"";position:absolute;inset:0;background:url("../assets/image/portal-paper.webp") center/480px;opacity:.09;mix-blend-mode:multiply}
+/* 青雾只染山水图的纸底，保留墨舟、白衣和花枝原色。 */
+.calligraphy-river{
+  position:absolute;inset:auto -3% -2%;height:min(42vh,39vw);opacity:.86;
+  background:#b6d3c9 url("../assets/image/portal-river.webp") center bottom/100% 100% no-repeat;
+  background-blend-mode:multiply;
+  mask-image:linear-gradient(transparent 2%,#0007 24%,#000a 42%,#000d 76%,#000),
+    radial-gradient(ellipse 33% 58% at 50% 8%,transparent 12%,#000 95%);
+  mask-composite:intersect;
+  animation:calligraphy-pan 6.3s ease-out both;transform-origin:center bottom;
+}
+.calligraphy-boat{
+  position:absolute;left:26%;bottom:2%;width:min(18vw,28vh);aspect-ratio:580/447;
+  background:url("../assets/image/portal-boat.webp") center/contain no-repeat;opacity:.94;
+  filter:drop-shadow(0 3px 6px #09241f42);
+  animation:calligraphy-cross 6.3s ease-out both;
+}
+.calligraphy-plum{
+  position:absolute;top:-5%;right:-3%;width:min(29vw,49vh);aspect-ratio:560/566;
+  background:url("../assets/image/portal-blossoms.webp") center/contain no-repeat;
+  filter:drop-shadow(0 0 10px #f7e6cc66);
+  opacity:.97;transform-origin:80% 0;animation:calligraphy-bough 6.3s ease-out both;
+}
+@keyframes calligraphy-pan{from{transform:scale(1.1);opacity:.57}to{transform:scale(1)}}
+@keyframes calligraphy-cross{from{opacity:0;transform:translate(-26%,3%)}35%{opacity:.94}to{transform:translate(-3%,-2%)}}
+@keyframes calligraphy-bough{from{transform:rotate(5deg) scale(1.08)}to{transform:rotate(-1deg)}}
+/* 远墨只掠过画面两翼，淡出后留出读句的时间。 */
+.calligraphy-echoes{position:absolute;inset:0;filter:invert(1);mix-blend-mode:screen;mask-image:linear-gradient(transparent,#000 16%,#000 58%,transparent 91%)}
+.calligraphy-echoes i{
+  position:absolute;left:var(--x);top:0;height:var(--length);width:20vw;
+  background:center top/auto 100% no-repeat;opacity:0;
+  animation:calligraphy-drift var(--drift) cubic-bezier(.2,.47,.42,.97) var(--start) both;
+}
+.calligraphy-echoes i:nth-child(1){--x:10%;--length:min(68vh,55vw);--drift:5.2s;--start:-.8s;--ink:.22;background-image:url("../assets/image/calligraphy-flight-11.png")}
+.calligraphy-echoes i:nth-child(2){--x:29%;--length:82vh;--drift:5.5s;--start:.08s;--ink:.15;background-image:url("../assets/image/calligraphy-flight-06.png")}
+.calligraphy-echoes i:nth-child(3){--x:70%;--length:54vh;--drift:4.7s;--start:-.55s;--ink:.21;background-image:url("../assets/image/calligraphy-added-08.png")}
+.calligraphy-echoes i:nth-child(4){--x:92%;--length:90vh;--drift:5.7s;--start:-.18s;--ink:.15;background-image:url("../assets/image/calligraphy-flight-09.png")}
+.calligraphy-echoes i:nth-child(5){--x:20%;--length:72vh;--drift:5.8s;--start:.36s;--ink:.19;background-image:url("../assets/image/calligraphy-flight-08.png")}
+.calligraphy-echoes i:nth-child(6){--x:81%;--length:65vh;--drift:5.3s;--start:.6s;--ink:.22;background-image:url("../assets/image/calligraphy-added-06.png")}
+@keyframes calligraphy-drift{
+  0%{transform:translate(-54%,-65%);opacity:0}
+  23%,56%{opacity:var(--ink)}
+  82%{opacity:calc(var(--ink) * .6)}
+  100%{transform:translate(-48%,52%);opacity:0}
+}
+.calligraphy-poem{
+  position:absolute;top:47%;left:50%;transform:translate(-50%,-50%);
+  display:flex;flex-direction:row-reverse;gap:.38em;align-items:flex-start;
+  color:#fff5df;font:400 min(10.6vh,17vw,140px)/1 "ZhongQi ZhiMang","Liyu Xingkai",var(--serif);
+  filter:drop-shadow(0 1px .035em #10150fac) drop-shadow(0 0 .16em #10150f80);
+}
+.calligraphy-line{display:flex;flex-direction:column}
+.calligraphy-line:nth-child(2){margin-top:1.1em}
+.has-manuscript .calligraphy-line{filter:brightness(0) invert(.95) sepia(.22)}
+.calligraphy-line span{
+  display:block;width:1em;height:1em;position:relative;text-align:center;
+  transform-origin:center 62%;animation:calligraphy-land .85s cubic-bezier(.16,.65,.24,1) var(--beat) both;
+}
+.has-manuscript .calligraphy-line span{
+  color:transparent;background-image:var(--manuscript);background-size:400% 300%;
+  mask-image:linear-gradient(154deg,#000 37%,transparent 62%);mask-size:100% 300%;
+  animation-name:calligraphy-land,calligraphy-write;animation-duration:.85s,.56s;
+}
+.has-manuscript .calligraphy-line span:after{
+  content:"";position:absolute;inset:0;background:inherit;filter:blur(.045em);
+  animation:calligraphy-bleed .9s ease-out var(--beat) both;
+}
+@keyframes calligraphy-land{
+  from{opacity:0;transform:translate(.07em,-.62em) scale(1.18) rotate(-4deg);filter:blur(.08em)}
+  52%{opacity:1;filter:blur(0)}
+  to{opacity:1;transform:translate(0,0) scale(1) rotate(0);filter:blur(0)}
+}
+@keyframes calligraphy-write{from{mask-position:0 100%}to{mask-position:0 0}}
+@keyframes calligraphy-bleed{0%,100%{opacity:0}42%{opacity:.6}}
+.calligraphy-credit{
+  margin:3.15em .06em 0 0;display:flex;align-items:center;flex-direction:column;gap:.13em;
+  color:#f7edd9;text-shadow:0 1px 4px #101619b3;animation:calligraphy-credit .85s ease-out 3.38s both;
+}
+.calligraphy-credit span{writing-mode:vertical-rl;white-space:nowrap;letter-spacing:.2em;font:400 clamp(12px,.21em,24px)/1 "Xuandong Kaishu",var(--serif)}
+.calligraphy-credit i{width:1px;height:.24em;background:currentColor;opacity:.55}
+@keyframes calligraphy-credit{from{opacity:0;transform:translateY(-.14em)}to{opacity:1;transform:none}}
+@media(max-aspect-ratio:7/5){
+  .calligraphy-film{left:35%;transform:translate(-37%,-50%)}
+}
+@media(max-aspect-ratio:1/1){
+  .calligraphy-film{left:27%;transform:translate(-30%,-50%)}
+  .calligraphy-river{height:min(26vh,55vw)}
+  .calligraphy-boat{width:min(33vw,20vh);left:23%;bottom:3%}
+  .calligraphy-plum{width:44vw;right:-7%;top:-2%}
+  .calligraphy-echoes i:nth-child(1){--x:7%;--length:min(66vh,78vw);--ink:.18;background-image:url("../assets/image/calligraphy-flight-06.png")}
+  .calligraphy-echoes i:nth-child(3){--x:93%;--length:min(54vh,90vw);--ink:.2}
+  .calligraphy-echoes i:nth-child(5){--x:17%;--length:min(72vh,106vw);--ink:.15}
+  .calligraphy-echoes i:nth-child(6){--x:83%;--length:min(65vh,88vw);--ink:.17}
+  .calligraphy-echoes i:nth-child(2),.calligraphy-echoes i:nth-child(4){display:none}
+}
+@media(max-height:480px){
+  .calligraphy-credit{margin-top:1.6em}
+  .calligraphy-credit span{font-size:min(11px,3.2vh)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .ink-interlude.is-visible .ink-interlude-content{animation:home-content-fade .42s ease-out .5s both}
+}
+@media(prefers-reduced-motion:reduce){.calligraphy-sequence{display:none!important}.ink-interlude{transition:none}}
 /* 幕间墨戏（ink-interlude）：全屏墨底题字，衔接序章与入词境 */
 .ink-interlude{position:fixed;inset:0;z-index:1002;overflow:hidden;display:grid;place-items:center;background:#0e0f12;color:#e8e6e1;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s ease,visibility .6s;will-change:opacity}
 .ink-interlude.is-visible{opacity:1;visibility:visible}
@@ -786,11 +898,6 @@ body.arrival-lock{overflow:hidden}
   .arrival-glyph{transform:none;filter:none;text-shadow:none;will-change:auto}
   .arrival-motes{display:none}
 }
-.calligraphy-flight-final{animation-name:calligraphy-fall-final}
-@keyframes calligraphy-fall{0%{opacity:.34;transform:translate3d(-50%,calc(-100% + 52px),0)}18%{opacity:.94}76%{opacity:.94}100%{opacity:0;transform:translate3d(-50%,calc(100vh - 52px),0)}}
-@keyframes calligraphy-fall-final{0%{opacity:.34;transform:translate3d(-50%,calc(-100% + 52px),0)}18%,100%{opacity:.94;transform:translate3d(-50%,calc(100vh - 52px),0)}}
-@media(max-width:700px){.calligraphy-flight{max-width:48vw;max-height:62vh}}
-@media(prefers-reduced-motion:reduce){.calligraphy-sequence{display:none!important}.calligraphy-flight{animation:none!important}.ink-interlude{transition:none}.calligraphy-mist{animation:none}.calligraphy-rain{animation:none;opacity:.3}.calligraphy-inkmotes{display:none}}
 /* 大屏增强：首页与小传区放大、留白收紧 */
 @media(min-width:1100px) and (min-height:700px){
   .hero{min-height:min(820px,calc(100svh - 86px))}
