@@ -16,7 +16,8 @@ header{position:relative;z-index:2;justify-content:space-between;padding:clamp(1
 .brand{font-size:clamp(22px,1.94vw,32px);letter-spacing:.09em;gap:13px}
 .seal{display:inline-flex;writing-mode:vertical-rl;align-items:center;justify-content:center;background:#a63423;color:#fff4df;letter-spacing:0;font-size:16px;line-height:1;padding:4px 3px;border-radius:3px 2px 4px 2px;box-shadow:0 0 0 1px #ad4835,inset 0 0 0 1px #ffedcdba;transform:rotate(-3deg)}
 .tools{font-size:17px;letter-spacing:.08em;gap:1.4em}
-.tools button{gap:.55em;min-height:44px}
+.tools button{gap:.55em;min-height:44px;white-space:nowrap}
+.tools button[hidden]{display:none}
 .tools button+button:before{content:'';height:16px;border-left:1px solid #c6aa7377;margin-right:.85em}
 .wave{display:flex;align-items:center;gap:3px;height:23px}
 .wave i{width:2px;height:7px;background:currentColor;border-radius:3px}
@@ -95,6 +96,13 @@ h2{font-weight:400;font-size:32px;letter-spacing:.1em;margin:14px 0 24px}
   strong{font-size:22px}.desc{font-size:14px}.enter svg{width:43px}
 }
 @media(max-width:365px){#verse{font-size:14px;letter-spacing:0}.tools{gap:7px}.tools button{gap:5px}.scene{min-height:405px}.pager{gap:7px}.pager span{width:25px}}
+/* 窄屏优先留住三个入口的完整文字，收起辅助图标。 */
+@media(max-width:460px){
+  .tools svg{display:none}.tools{gap:10px}.tools button{gap:6px}.tools button+button:before{margin-right:3px}
+}
+@media(max-width:365px){
+  header{padding-inline:14px}.brand{font-size:18px;gap:7px}.tools{font-size:14px;gap:7px}.tools button+button:before{margin-right:0}.wave{display:none}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 /* 月下江城。江岸、薄云和花枝分开定位，避免窄屏裁掉城楼。 */
 .moon{background:#fff1c6 url('../assets/image/portal-moon.webp') center/cover;width:min(12vw,20vh);box-shadow:0 0 28px #ffefbf80,0 0 95px #ffd78e69,0 0 165px #ffeaae44}
@@ -139,12 +147,7 @@ dialog:has(.prose) .turns{display:none}
  .door:after{background-size:60% auto;background-position:right 45%;background-repeat:no-repeat;mask-image:linear-gradient(90deg,transparent 40%,black 95%)}
  .pager button{width:40px;height:40px}dialog{padding-inline:19px;padding-bottom:65px}.turns{left:6%;right:6%}#text{font-size:clamp(14px,4vw,18px)}
 }
-/* 月下题辞与濡墨转场共用首页的青黛底色。 */
-#dedication:not([hidden]){position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:radial-gradient(ellipse at center,#112b31ec,#031318 80%),url(../assets/image/portal-night.webp) center/cover;animation:liftveil .65s 1.9s both}
-#dedication div{writing-mode:vertical-rl;font-size:clamp(25px,3.2vw,45px);letter-spacing:.16em;line-height:1.7}#dedication p{margin:0;animation:inscribe 1s both}#dedication p+p{margin-top:1.2em;animation-delay:.42s}#dedication small{font-size:.44em;color:#e3c28a;margin-top:7em;animation:inscribe .7s .97s both}#dedication button{position:absolute;right:6%;bottom:7%;padding:10px;color:#f1d6a8}
-@keyframes inscribe{from{opacity:0;filter:blur(8px);clip-path:inset(0 0 100%)}to{clip-path:inset(-8%)}}
-@keyframes liftveil{to{opacity:0;visibility:hidden}}
-.inkletter{position:absolute;inset:0;pointer-events:none}
+/* 三个分流入口保留濡墨转场。 */
 #inkgate{display:none;position:fixed;z-index:30;pointer-events:none;width:1px;height:1px}#inkgate.flow{display:block}#inkgate:before,#inkgate:after{content:'';position:absolute;width:200vmax;height:200vmax;left:-100vmax;top:-100vmax;background:radial-gradient(closest-side,#041316 74%,#0e262aee 82%,transparent 100%);border-radius:48% 52% 57% 43%;animation:inkbloom .6s cubic-bezier(.5,.05,.34,1) both}#inkgate:before{opacity:.68;animation-duration:.48s;rotate:62deg}
 @keyframes inkbloom{from{transform:scale(.004) rotate(-16deg)}to{transform:scale(2)}}
 @media(hover:hover) and (pointer:fine){body,body :is(a,button){cursor:url('../assets/image/brush-cursor.svg') 3 32,auto}body :is(a,button){cursor:url('../assets/image/brush-cursor.svg') 3 32,pointer}}

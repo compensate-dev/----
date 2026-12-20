@@ -7,6 +7,7 @@ const poems = [
 ];
 const find = selector => document.querySelector(selector);
 const dialog = find('dialog');
+const cover = find('#cover');
 let current = 0;
 let leafChangedAt = performance.now();
 document.body.dataset.leaf = current;
@@ -28,7 +29,7 @@ find('.prev').onclick = find('.backward').onclick = () => turn(-1);
 find('.next').onclick = find('.forward').onclick = () => turn(1);
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
-  if (!dialog.open && !coverVisible) return;
+  if (cover.inert || (!dialog.open && !coverVisible)) return;
   if (dialog.open && find('#read').hidden) return;
   if (event.key === 'ArrowLeft') turn(-1);
   if (event.key === 'ArrowRight') turn(1);
@@ -397,7 +398,7 @@ function updateMotion() {
   if (reduced.matches) {
     resetParallax();
   }
-  if (coverVisible && !document.hidden && !dialog.open && !reduced.matches) frame = requestAnimationFrame(draw);
+  if (coverVisible && !document.documentElement.dataset.entry && !document.hidden && !dialog.open && !reduced.matches) frame = requestAnimationFrame(draw);
 }
 
 new IntersectionObserver(([entry]) => {
@@ -420,4 +421,6 @@ dialog.addEventListener('toggle', updateMotion);
 new ResizeObserver(resize).observe(canvas);
 reduced.addEventListener('change', updateMotion);
 document.addEventListener('visibilitychange', updateMotion);
+document.addEventListener('portal:pause', updateMotion);
+document.addEventListener('portal:ready', updateMotion);
 updateMotion();

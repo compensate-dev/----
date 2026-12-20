@@ -15,14 +15,14 @@
   <link rel="icon" href="assets/image/mengke-seal.png">
   <link rel="preload" as="image" href="assets/image/portal-night.webp">
   <link rel="preload" as="font" type="font/ttf" href="assets/font/portal-kai.ttf" crossorigin>
+  <script src="js/entrance.js"></script>
   <link rel="stylesheet" href="css/portal.css">
   <link rel="stylesheet" href="css/moon-scroll.css">
-  <script src="js/portal.js" defer></script><script src="js/entrance.js" defer></script>
+  <script src="js/portal.js" defer></script>
   <script src="js/moon-current.js" defer></script>
   <script src="js/moon-scroll.js" defer></script>
 </head>
 <body>
-  <div id="dedication" hidden><div><p>梦里不知身是客，</p><p>一晌贪欢。</p><small>李煜　·　浪淘沙令</small></div><button type="button">跳过序章　⟶</button></div>
   <div id="inkgate" aria-hidden="true"></div>
   <a class="skip" href="#doors">跳至入口</a>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -36,6 +36,7 @@
     <div class="tools">
       <button id="music" aria-pressed="false" aria-label="背景音乐"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="sound">听曲</span></button>
       <button id="about" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#book"/></svg>小序</button>
+      <button id="replay" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v5h5M4 10a8.5 8.5 0 1 1 1.5 7.5"/><path d="M15.5 14.5a5 5 0 0 1-6-6 5 5 0 1 0 6 6Z"/></svg>重温序章</button>
     </div>
     <audio preload="none" src="assets/audio/background-music.mp3" loop></audio>
   </header>
@@ -78,17 +79,17 @@
         <span class="enter"><svg aria-hidden="true"><use href="#arrow"/></svg></span>
       </a>
     </nav>
-    <a class="unfold-scroll" href="#moon-scroll">展卷
-      <svg viewBox="0 0 32 12" aria-hidden="true"><path d="M1 1l15 8L31 1M12 3l4 2 4-2"/></svg>
-    </a>
   </div>
 
-  <section class="moon-scroll" id="moon-scroll" aria-label="故国月明 · 李煜词境长卷">
+  <template id="prologue">
+  <section class="moon-scroll" id="moon-scroll" aria-label="故国月明 · 入境序章">
     <div class="moon-stage">
       <div class="moon-landscape" aria-hidden="true">
         <div class="moon-valley"></div>
         <div class="moon-shore"></div>
         <div class="moon-mist"></div>
+        <div class="moon-night"></div>
+        <div class="moon-flare"></div>
         <img class="moon-skiff" src="assets/image/portal-boat.webp" alt="">
         <svg class="moon-geese" viewBox="0 0 260 110">
           <use href="#bird" transform="translate(10 82) rotate(-10) scale(.53)"/>
@@ -114,7 +115,7 @@
 
       <div class="moon-heading">
         <h2><span class="seal" aria-hidden="true">词境</span>故国月明</h2>
-        <a href="#cover">回卷首<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12"/><path d="M8 13l5-5 5 5m-5-5v10"/></svg></a>
+        <button class="moon-return" type="button" hidden><svg aria-hidden="true"><use href="#arrow"/></svg>返回首页</button>
       </div>
 
       <div class="moon-verse moon-prologue">
@@ -136,18 +137,29 @@
         <p class="moon-byline">李煜 · 虞美人</p>
         <h3>一江春水<span class="seal" aria-hidden="true">重光</span></h3>
         <p>问君能有几多愁？<br>恰似一江春水向东流。</p>
-        <a href="pages/story.html">走近李煜<svg aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
 
-      <div class="moon-index" role="group" aria-label="长卷选章">
-        <button type="button" aria-label="第一章 金陵旧梦"><i></i>金陵</button>
-        <button type="button" aria-label="第二章 一别江南"><i></i>辞庙</button>
-        <button type="button" aria-label="第三章 小楼昨夜又东风"><i></i>望月</button>
-        <button type="button" aria-label="第四章 一江春水"><i></i>春水</button>
-      </div>
-      <span class="moon-prompt" aria-hidden="true">向下展卷</span>
+      <button class="moon-login" type="button">
+        <svg viewBox="0 0 232 64" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M19 3H213Q214 16 228 17V47Q214 48 213 61H19Q18 48 4 47V17Q18 16 19 3Z"/>
+          <path d="M23 7H209Q211 18 224 21V43Q211 46 209 57H23Q21 46 8 43V21Q21 18 23 7Z"/>
+          <path d="M0 32H34m164 0h34M30 32l5-3 5 3-5 3zM192 32l5-3 5 3-5 3z"/>
+        </svg>
+        <span>访客登录</span>
+      </button>
+      <button class="moon-touch" type="button" aria-label="轻触冷月，遥望故国。按回车继续播放" hidden>
+        <span class="moon-invitation">
+          <svg class="moon-gesture" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M7 14a8 8 0 1 1 13-1M10 11a4 4 0 1 1 7 0"/>
+            <path d="M12 19V9a1.8 1.8 0 0 1 3.6 0v7-1a1.8 1.8 0 0 1 3.6 0v2-1a1.8 1.8 0 0 1 3.6 0v2a1.8 1.8 0 0 1 3.6 0v3c0 3.4-2 5-2.4 8H13c-.7-2.6-3.3-4.8-4.8-7L5 18a2 2 0 0 1 2.9-2.7L12 19Z"/>
+          </svg>
+          <span>轻触冷月，遥望故国</span>
+        </span>
+      </button>
+      <span class="moon-status" role="status"></span>
     </div>
   </section>
+  </template>
   </main>
 
   <dialog aria-labelledby="heading">

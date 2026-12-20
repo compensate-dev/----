@@ -14,15 +14,23 @@
   window.createMoonCurrent = canvas => {
     const ctx = canvas.getContext('2d');
     let w, h, amplitude, count;
-    const light = stamp(c => {
+    const makeLight = (core, halo) => stamp(c => {
       const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
       g.addColorStop(0, '#ffffe0');
-      g.addColorStop(.09, '#ffe298d9');
-      g.addColorStop(.32, '#ffb44352');
-      g.addColorStop(1, '#ffa52a00');
+      g.addColorStop(.09, core);
+      g.addColorStop(.32, halo + '52');
+      g.addColorStop(1, halo + '00');
       c.fillStyle = g;
       c.fillRect(0, 0, 64, 64);
     });
+    const light = makeLight('#ffe298d9', '#ffb443');
+    const frost = makeLight('#daf8ffed', '#79bdff');
+    // 星位固定在天幕上，只让亮度起伏；云下、月轮和题签附近留白。
+    const stars = Array.from({length: 160}, (_, i) => ({
+      x: (i * .618034 + .23) % 1,
+      y: .015 + .335 * ((i * .414214 + .13) % 1),
+      size: .6 + .95 * sin(i * 71) ** 6
+    }));
     const petal = stamp(c => {
       const blush = c.createLinearGradient(12, 16, 48, 49);
       blush.addColorStop(0, '#fff0d9');
@@ -54,13 +62,32 @@
       count = min(78, max(24, Math.round(w / 19)));
     }
 
-    function glow(x, y, rx, ry, opacity) {
+    function glow(x, y, rx, ry, opacity, tile = light) {
       ctx.globalAlpha = opacity;
-      ctx.drawImage(light, x - rx, y - ry, rx * 2, ry * 2);
+      ctx.drawImage(tile, x - rx, y - ry, rx * 2, ry * 2);
+    }
+
+    function starlight(t, tide, alpha) {
+      ctx.fillStyle = '#e2f1ff';
+      const total = min(stars.length, Math.round(w * h / 8300));
+      for (let i = 0; i < total; i++) {
+        const {x, y, size} = stars[i];
+        const distance = Math.abs(x - .5);
+        const fade = clamp((tide - distance * 1.08 - .14) * 4) * clamp((.35 - y) * 13)
+          * clamp((distance * w - min(184, w * .29)) / 70);
+        if (!fade || (y < .12 && distance > .29)) continue;
+        const shine = alpha * fade * (.52 + .26 * sin(t * .94 + i * 8));
+        if (size > 1.28) {
+          glow(x * w, y * h, 7, 7, shine * .7, frost);
+          glow(x * w, y * h, 1.4, 9, shine, frost);
+        }
+        ctx.globalAlpha = shine;
+        ctx.fillRect(x * w - size / 2, y * h - size / 2, size, size);
+      }
     }
 
     // u 从江岸指向月心；主线、缕丝、光点和滴落的起点共用同一条水脉。
-    function current(side, t, reach, alpha, centerY) {
+    function current(side, t, reach, alpha, centerY, tide) {
       const x = u => w * .5 * (1 + side * (1 - u));
       const phase = side * .54 + .23 * sin(t * .54 + side);
       const y = u => centerY + amplitude * (1 - u * u) *
@@ -73,16 +100,27 @@
         const u = reach * i / steps;
         path.lineTo(x(u), y(u));
       }
-      // 几层不同宽度的透明金线构成纤细光晕，保留金丝间的暗隙。
-      ctx.strokeStyle = '#ffae33';
+      // 寒潮沿水脉从月心推向两岸。波前之外保持纯色，候月时不再逐帧创建渐变。
+      const front = 1.11 - 1.22 * tide;
+      const silk = (warm, cool) => {
+        if (tide <= 0) return warm;
+        if (tide >= 1) return cool;
+        const band = ctx.createLinearGradient(x(front - .11), 0, x(front + .11), 0);
+        band.addColorStop(0, warm);
+        band.addColorStop(.5, '#fff6d9');
+        band.addColorStop(1, cool);
+        return band;
+      };
+      ctx.strokeStyle = silk('#ffae33', '#629fed');
       for (const [width, opacity] of [[18, .035], [9, .06], [4, .16], [2.3, .29]]) {
         ctx.lineWidth = width;
         ctx.globalAlpha = opacity * alpha;
         ctx.stroke(path);
       }
-      ctx.strokeStyle = '#ffda83';
+      const thread = silk('#ffda83', '#b6e4ff');
       ctx.lineWidth = .72;
       for (let strand = 1; strand <= 8; strand++) {
+        ctx.strokeStyle = strand === 4 ? '#ffda83' : thread;
         const offset = amplitude * (.034 + .064 * strand);
         const sweep = .45 * sin(t * .67 + strand) + strand * 2.52;
         ctx.beginPath();
@@ -94,10 +132,18 @@
         ctx.globalAlpha = alpha * (.52 - strand * .05);
         ctx.stroke();
       }
-      ctx.strokeStyle = '#fff1b3';
+      ctx.strokeStyle = silk('#fff1b3', '#e6f8ff');
       ctx.lineWidth = 1.25;
       ctx.globalAlpha = alpha;
       ctx.stroke(path);
+
+      if (front > 0 && front < reach) {
+        const px = x(front), py = y(front);
+        const shine = alpha * min(1, front * 9, (reach - front) * 9);
+        glow(px, py, min(85, w * .09), 12, shine);
+        glow(px, py, 12, 36, shine, frost);
+        glow(px, py, 29, 26, shine, frost);
+      }
 
       for (let i = 0; i < count; i++) {
         const seed = i + (side === 1 ? 7 : 0);
@@ -111,16 +157,19 @@
         const fade = a * sin(PI * life);
         const size = .5 + depth * 1.2;
         const dx = px + 4 * life * sin(seed * 3), dy = py + drop;
-        glow(dx, dy, size * 4, size * 5, fade * .8);
+        // 萤屑错落变色，留几滴金芒回应月轮的金边。
+        const cold = seed % 6 !== 0 && u > front + .055 * sin(seed * 37);
+        const tile = cold ? frost : light;
+        glow(dx, dy, size * 4, size * 5, fade * .8, tile);
         ctx.globalAlpha = fade * .9;
-        ctx.fillStyle = '#ffe8a2';
+        ctx.fillStyle = cold ? '#d6f3ff' : '#ffe8a2';
         ctx.beginPath();
         ctx.ellipse(dx, dy, size * .74, size, 0, 0, PI * 2);
         ctx.fill();
         ctx.globalAlpha = fade * .38;
         ctx.fillRect(dx - .4, dy, .8, -min(drop, life * size * 10));
         const spark = .5 + .5 * cos(t * 2.1 + seed * 6.7);
-        glow(px, py + 9 * sin(seed * 43 + t) * (1 - u), 2 + spark * 5, 2 + spark, a * spark);
+        glow(px, py + 9 * sin(seed * 43 + t) * (1 - u), 2 + spark * 5, 2 + spark, a * spark, tile);
       }
       // 光锋随两端的间隙收窄，真正合流后才点亮中心。
       const radius = reach === 1 ? 26 : min(23, w * .25 * (1 - reach));
@@ -148,11 +197,12 @@
       }
     }
 
-    function draw(timeSeconds, reach, alpha, petalAlpha, centerY) {
+    function draw(timeSeconds, reach, alpha, petalAlpha, centerY, tide = 0) {
       ctx.clearRect(0, 0, w, h);
       if (reach > 0 && alpha > 0) {
-        current(-1, timeSeconds, reach, alpha, centerY);
-        current(1, timeSeconds, reach, alpha, centerY);
+        if (tide > 0) starlight(timeSeconds, tide, alpha);
+        current(-1, timeSeconds, reach, alpha, centerY, tide);
+        current(1, timeSeconds, reach, alpha, centerY, tide);
       }
       if (petalAlpha > 0) petals(timeSeconds, petalAlpha);
     }
