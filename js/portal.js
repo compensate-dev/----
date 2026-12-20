@@ -8,21 +8,86 @@ const poems = [
 const find = selector => document.querySelector(selector);
 const dialog = find('dialog');
 const cover = find('#cover');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const verse = find('#verse');
+let coverVisible = true;
 let current = 0;
 let leafChangedAt = performance.now();
 document.body.dataset.leaf = current;
+
+// 金霞由江面升起，银辉自月心散开，烟雨斜落，梅色从枝头洇入。
+// 只在揭色时临时铺第二张画，前景舟、雁与粒子始终在原处。
+const masked = 'registerProperty' in CSS && CSS.supports('mask-image', 'radial-gradient(black, transparent)');
+let sky = find('.poem-sky');
+let previousSky, wash, lettering;
+function finishWash() {
+  if (!wash) return;
+  wash.cancel();
+  wash = null;
+  previousSky.remove();
+  previousSky = null;
+  sky.classList.remove('arriving');
+}
+function changeSky() {
+  // 连点时沿用正在扩张的光晕，不逐帧堆叠整屏山水，也不闪回中间的整幕。
+  if (wash && wash.effect.getComputedTiming().progress < .35) {
+    sky.dataset.sky = current;
+    if (previousSky.dataset.sky === sky.dataset.sky) finishWash();
+    return;
+  }
+  finishWash();
+  if (reduced.matches || dialog.open || document.hidden) {
+    sky.dataset.sky = current;
+    return;
+  }
+  previousSky = sky;
+  sky = previousSky.cloneNode(true);
+  sky.dataset.sky = current;
+  previousSky.after(sky);
+  if (masked) sky.classList.add('arriving');
+  wash = sky.animate(masked ? [
+    {'--wash': '0%'}, {'--wash': '136%'}
+  ] : [{opacity: 0}, {opacity: 1}], {
+    duration: 1750, easing: 'cubic-bezier(.25,.48,.33,1)', fill: 'both'
+  });
+  wash.onfinish = event => {
+    if (event.target === wash) finishWash();
+  };
+}
+
+// 每阕留九秒。手动翻页或从全词、序章返回后，重新留出完整的阅读时间。
+let carouselTimer;
+function canPlay() {
+  return coverVisible && !cover.inert && !document.documentElement.dataset.entry &&
+    !document.hidden && !dialog.open;
+}
+function syncCarousel() {
+  clearTimeout(carouselTimer);
+  const playing = canPlay() && !reduced.matches;
+  verse.setAttribute('aria-live', playing ? 'off' : 'polite');
+  if (playing) carouselTimer = setTimeout(() => {
+    if (canPlay() && !reduced.matches) turn(1);
+  }, 9000);
+}
+
 function turn(step) {
   current = (current + step + poems.length) % poems.length;
   leafChangedAt = performance.now();
   document.body.dataset.leaf = current;
+  changeSky();
+  syncCarousel();
   find('.pager b').textContent = String(current + 1).padStart(2, '0');
   find('.pager').style.setProperty('--progress', `${(current + 1) / poems.length * 100}%`);
   const [title, content, line] = poems[current];
   find('#verse span').textContent = content.split('\n').at(line);
   find('#tune').textContent = title;
   if (dialog.open) showPoem();
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    find('#verse').animate([{opacity:0,transform:`translateX(${step*10}px)`},{opacity:1,transform:'none'}],{duration:380});
+  lettering?.cancel();
+  if (!reduced.matches && !dialog.open) {
+    lettering = verse.animate([
+      {opacity: 0, transform: `translateX(${step * 16}px)`},
+      {opacity: 1, transform: 'none'}
+    ], {duration: 680, easing: 'cubic-bezier(.2,.6,.25,1)'});
   }
 }
 find('.prev').onclick = find('.backward').onclick = () => turn(-1);
@@ -55,7 +120,10 @@ function openLeaf(title, content, isIntro = false) {
   find('#text').classList.toggle('prose', isIntro);
   find('#read').hidden = isIntro;
   find('#read').href = `pages/ci.html#${title}`;
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) {
+    dialog.showModal();
+    updateMotion();
+  }
   dialog.scrollTop = 0;
 }
 function showPoem() {
@@ -112,16 +180,20 @@ window.addEventListener('pageshow', () => {
 // 水面反光、疏雨与落梅共用一层画布。切到后台或选择减少动态效果时停止绘制。
 const canvas = find('.painting canvas');
 const context = canvas.getContext('2d');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const motes = Array.from({length:180}, () => ({x:Math.random(), y:Math.random(), speed:Math.random(), size:Math.random()}));
 const scene = find('.scene');
 const painting = find('.painting');
-let coverVisible = true;
+const boat = find('.boat');
+let boatX, boatY, boatWidth;
 let parTargetX = 0, parTargetY = 0, parX = 0, parY = 0;
 let frame, last = 0;
 function resize() {
   canvas.width = canvas.clientWidth;
   canvas.height = canvas.clientHeight;
+  // 用画面中的实测船宽作标尺，避免每帧读取布局。
+  boatX = boat.offsetLeft;
+  boatY = boat.offsetTop;
+  boatWidth = boat.offsetWidth;
 }
 
 function resetParallax() {
@@ -159,10 +231,10 @@ function drawSpringCurrent(ctx, width, height, t, enter) {
     const travel = (t * (.05 + i * .004) + i * .137) % 1;
     const y = riverY + height * (.012 + i * .013);
     const span = width * (.1 + i * .018);
-    const x = axis - width * .04 - travel * width * (.46 + i * .035);
-    const grad = ctx.createLinearGradient(x - span, x, x + span, x);
+    const x = axis - width * .04 - (1 - travel) * width * (.46 + i * .035);
+    const grad = ctx.createLinearGradient(x - span, y, x + span, y);
     grad.addColorStop(0, 'rgba(255,235,180,0)');
-    grad.addColorStop(.5, `rgba(255,226,158,${.17 * enter * (1 - travel * .42)})`);
+    grad.addColorStop(.5, `rgba(255,213,136,${.23 * enter * Math.sin(travel * Math.PI)})`);
     grad.addColorStop(1, 'rgba(255,235,180,0)');
     ctx.strokeStyle = grad;
     ctx.lineWidth = 1 + i * .12;
@@ -299,8 +371,8 @@ function drawAutumnThought(ctx, width, height, t, enter) {
   }
 
   // 梧桐叶：只在右半庭院旋落，保留左侧题字的可读留白。
-  const tones = ['#b67c3f', '#c08a49', '#966332', '#d09a54'];
-  for (let i = 0; i < 17; i++) {
+  const tones = ['#b68853', '#daa668', '#a57650', '#efd191'];
+  for (let i = 0; i < (mobile ? 9 : 15); i++) {
     const p = motes[28 + i];
     const phase = (p.y + t * (.07 + p.speed * .075)) % 1;
     const x = (p.x * (mobile ? .34 : .42) + (mobile ? .62 : .52)
@@ -312,93 +384,173 @@ function drawAutumnThought(ctx, width, height, t, enter) {
     drawWutongLeaf(ctx, x, y, size, rotation, (.43 + p.size * .25) * fade * enter * (mobile ? .72 : 1), tones[i % tones.length]);
   }
 
-  // 清秋冷露：细小菱光缓慢明灭，与第一幕暖金飞絮形成冷暖对照。
-  for (let i = 0; i < 24; i++) {
+  // 清秋疏星留在高处，几颗较亮的星才有细芒。
+  for (let i = 0; i < (mobile ? 11 : 22); i++) {
     const p = motes[126 + i];
-    const x = (p.x * .68 + .29) * width;
-    const y = (.12 + p.y * .48) * height;
-    const glow = Math.max(0, Math.sin(t * (.65 + p.speed) + i * 1.9));
-    ctx.globalAlpha = glow * (.18 + p.size * .43) * enter;
-    ctx.fillStyle = '#c9dfdb';
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.PI / 4);
-    const d = 1 + p.size * 2.4;
-    ctx.fillRect(-d / 2, -d / 2, d, d);
-    ctx.restore();
+    const x = (.32 + p.x * .66) * width;
+    const y = (.045 + p.y * (mobile ? .38 : .28)) * height;
+    const glow = .54 + .46 * Math.sin(t * (.65 + p.speed) + i * 1.9);
+    ctx.globalAlpha = glow * (.28 + p.size * .62) * enter;
+    ctx.fillStyle = '#e1f2ff';
+    const d = .65 + p.size * 1.15;
+    ctx.fillRect(x - d / 2, y - d / 2, d, d);
+    if (p.size > .82) {
+      ctx.globalAlpha *= .52;
+      ctx.fillRect(x - .45, y - 2.5 * d, .9, 5 * d);
+      ctx.fillRect(x - 1.5 * d, y - .45, 3 * d, .9);
+    }
   }
   ctx.restore();
 }
 
+// 四阕的倒影与天气同色。梅瓣分向光的花面与背光的薄边，翻转时由宽变窄。
+const waterTints = ['#ffdf99', '#c9e4ff', '#bbede6', '#ffcdcb'];
+const blossomTints = ['#ffced6', '#ffe6d9', '#f29bad', '#fff3e9'];
+
+// 远岸只见一线月白，近处散成宽窄不一的碎光。相邻的波峰共用一阵起伏。
+function drawRiver(ctx, width, height, t, tint, rain, enter) {
+  const mobile = width <= 740;
+  const horizon = height * (mobile ? .741 : .596) - parY * 4;
+  const axis = boatX - parX * 13;
+  const depth = height * (mobile ? .117 : .156);
+  const spread = Math.min(width * .25, boatWidth * 1.22);
+  ctx.save();
+  ctx.fillStyle = tint;
+  for (let i = 0; i < (mobile ? 88 : 152); i++) {
+    const p = motes[i];
+    const side = 2 * p.x - 1;
+    const crest = Math.sin(p.y * 39 - t * 1.7 + side * 3);
+    const glint = .5 + .5 * Math.sin(i + t * (1.1 + p.speed * 1.9) + crest);
+    const light = glint * glint * (1 - side * side) * (1 - p.y * p.y);
+    if (light < .055) continue;
+    const x = axis + side * spread * (.24 + .65 * p.y) + crest * 6;
+    const y = horizon + p.y * depth + crest * 1.5;
+    const length = (2 + boatWidth * (.02 + .07 * p.y) * p.size) * (.6 + glint);
+    const weight = .6 + (p.size + p.y) * .72;
+    ctx.globalAlpha = enter * light * (rain ? .32 : .83);
+    ctx.beginPath();
+    ctx.moveTo(x - length, y);
+    ctx.quadraticCurveTo(x, y - weight, x + length, y + crest);
+    ctx.quadraticCurveTo(x + length * .25, y + weight, x - length, y);
+    ctx.fill();
+  }
+
+  // 船身随视差缓动；只画水面向光的一段，不在船边套整圈椭圆。
+  const hullX = boatX - boatWidth * .065 - parX * 19;
+  const hullY = boatY - boatWidth * .018 - parY * 8;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = tint;
+  for (let i = 0; i < 8; i++) {
+    const p = motes[i + 93];
+    const phase = (t * (.15 + p.speed * .05) + i / 8) % 1;
+    const span = boatWidth * (.33 + (.29 + p.x * .17) * phase);
+    const y = hullY + phase * boatWidth * (.048 + p.y * .03);
+    const start = .13 + .35 * p.size;
+    const end = start + .32 + p.x * .59;
+    ctx.globalAlpha = Math.sin(phase * Math.PI) * enter * (rain ? .23 : .43);
+    ctx.lineWidth = 1.25 - phase * .65;
+    ctx.beginPath();
+    if (i % 2) ctx.ellipse(hullX, y, span, span * .062, 0, start, end);
+    else ctx.ellipse(hullX, y, span, span * .06, 0, Math.PI - end, Math.PI - start);
+    ctx.stroke();
+  }
+  if (rain) {
+    for (let i = 0; i < (mobile ? 30 : 54); i++) {
+      const p = motes[i];
+      const phase = (p.speed + t * (.65 + p.size * .52)) % 1;
+      const radius = (3 + 13 * p.y) * phase;
+      const x = width * ((mobile ? .37 : .32) + p.x * (mobile ? .63 : .68));
+      const y = horizon + p.y * depth;
+      ctx.globalAlpha = Math.sin(phase * Math.PI) * enter * (.24 + p.size * .32);
+      ctx.lineWidth = 1 - phase * .45;
+      ctx.beginPath();
+      ctx.ellipse(x, y, radius, radius * .16, 0, i, i + 4.8);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawWeather(leaf, width, height, t, enter) {
+  const mobile = width <= 740;
+  const rain = leaf === 2;
+  const tint = waterTints[leaf];
+  if (boatWidth) drawRiver(context, width, height, t, tint, rain, enter);
+  const petals = leaf === 3 ? (mobile ? 21 : 34) : 0;
+  const count = rain ? (mobile ? 110 : motes.length) : (leaf === 1 ? 0 : petals + 40);
+  for (let i = 0; i < count; i++) {
+    const p = motes[i];
+    if (rain) {
+      const y = (p.y + t * (.41 + p.speed * .37)) % 1;
+      const x = (p.x * width + (1 - y) * height * .16) % width;
+      context.fillStyle = tint;
+      context.globalAlpha = (.11 + p.size * .25) * enter;
+      context.setTransform(1, 0, -.16, 1, x, y * height);
+      context.fillRect(0, 0, .55 + p.size * .45, 6 + p.size * 19);
+      context.resetTransform();
+    } else if (i < petals) {
+      const x = (p.x + Math.sin(t * .7 + i) * .035 + 1 - (t * .018) % 1) % 1;
+      const y = (p.y + t * (.025 + p.speed * .049)) % 1;
+      const roll = Math.sin(t * (1 + p.speed) + i);
+      const size = (2 + p.size * 5) * (mobile ? .78 : 1);
+      context.globalAlpha = (.26 + p.size * .62) * Math.min(1, y * 9, (1 - y) * 7) * enter;
+      context.fillStyle = blossomTints[i % blossomTints.length];
+      context.save();
+      context.translate(x * width, y * height);
+      context.rotate(i + t * .7 + roll * .5);
+      context.scale(size, size * (.17 + .83 * Math.abs(roll)));
+      context.beginPath();
+      context.moveTo(-1, 0);
+      context.bezierCurveTo(.2, -.94, 1.12, -.62, .9, .06);
+      context.bezierCurveTo(.61, .83, -.38, .48, -1, 0);
+      context.fill();
+      context.restore();
+    } else {
+      context.globalAlpha = p.size * (.3 + .25*Math.sin(t+i)) * enter;
+      context.fillStyle = tint;
+      context.fillRect(p.x*width+Math.sin(t*.25+i)*12, ((p.y+1-(t*.008)%1)%1)*height, 1.5, 1.5);
+    }
+  }
+  if (leaf === 0) drawSpringCurrent(context, width, height, t, enter);
+  if (leaf === 1) drawAutumnThought(context, width, height, t, enter);
+}
+
+// 换词时承接上一帧各幕的权重，连续快翻也不会闪回完整的一场雨。
+const weatherOpacity = poems.map(() => 0);
+let weatherFrom = weatherOpacity.slice(), weatherStart = leafChangedAt;
 function draw(now) {
   frame = requestAnimationFrame(draw);
   if (now - last < 32) return;
   last = now;
   const {width, height} = canvas;
-  const mobile = width <= 740;
-  const t = now / 1000;
-  const enter = Math.min(1, (now - leafChangedAt) / 520);
   parX += (parTargetX - parX) * .075;
   parY += (parTargetY - parY) * .075;
   updateParallax();
   context.clearRect(0, 0, width, height);
   context.save();
-  // 月下水纹向两侧散开，雨天缩成密集的细圈。
-  const rain = current === 2;
-  context.strokeStyle = rain ? '#bedddd' : '#fff0bf';
-  context.lineWidth = .8;
-  for (let i = 0; i < (rain ? 48 : 12); i++) {
-    const p = motes[i];
-    const phase = (p.speed + t * (rain ? .78 : .17)) % 1;
-    const radius = (rain ? 13 : width * .055) * phase;
-    const x = width * ((mobile ? .76 : .73) + (p.x - .5) * (rain ? .85 : .32));
-    const y = height * ((mobile ? .74 : .595) + p.y * .12);
-    context.globalAlpha = Math.sin(phase * Math.PI) * (rain ? .28 : .32);
-    context.beginPath();
-    context.ellipse(x, y, radius, radius * .13, 0, 0, Math.PI * 2);
-    context.stroke();
+  if (weatherStart !== leafChangedAt) {
+    weatherFrom = weatherOpacity.slice();
+    weatherStart = leafChangedAt;
   }
-  context.fillStyle = '#ffe5a2';
-  for (const [i, p] of motes.entries()) {
-    if (current === 2) {
-      const y = (p.y + t * (.41 + p.speed * .37)) % 1;
-      const x = (p.x + .1 - y * .1) % 1;
-      context.fillStyle = '#c7e3e4';
-      context.globalAlpha = .1 + p.size * .23;
-      context.setTransform(1, 0, -.18, 1, x * width, y * height);
-      context.fillRect(0, 0, .75, 7 + p.size * 22);
-      context.resetTransform();
-    } else if (current === 3 && i < 34) {
-      const x = (p.x + Math.sin(t * .7 + i) * .035 + t * .018) % 1;
-      const y = (p.y + t * (.025 + p.speed * .049)) % 1;
-      context.globalAlpha = (.24 + p.size * .65) * Math.min(1, (1-y)*7);
-      context.fillStyle = '#ffc5a5';
-      context.beginPath();
-      context.ellipse(x*width, y*height, 1.6+p.size*4, .4+Math.abs(Math.sin(t+i))*2, i+t*.7, 0, Math.PI*2);
-      context.fill();
-    } else if (i < 76) {
-      const x = (mobile ? .76 : .73) + (p.x-.5) * (.09 + p.y * .22);
-      const y = (mobile ? .735 : .59) + p.y * .113;
-      context.fillStyle = '#ffe5a2';
-      context.globalAlpha = Math.max(0, Math.sin(t*(1+p.speed)+i)) * .64 * (1-p.y);
-      context.fillRect(x*width + Math.sin(t+i)*6, y*height, 2+p.size*12, 1);
-    } else if (i < 116) {
-      context.globalAlpha = p.size * (.3 + .25*Math.sin(t+i));
-      context.fillStyle = current === 1 ? '#c9dfdb' : '#ffe5a2';
-      context.fillRect(p.x*width+Math.sin(t*.25+i)*12, ((p.y-t*.008+1)%1)*height, 1.5, 1.5);
-    }
+  const age = Math.max(0, Math.min(1, (now - weatherStart) / 920));
+  const fade = age * age * (3 - 2 * age);
+  for (let i = 0; i < weatherOpacity.length; i++) {
+    const alpha = weatherFrom[i] * (1 - fade) + (i === current ? fade : 0);
+    weatherOpacity[i] = alpha;
+    if (alpha > .01) drawWeather(i, width, height, now / 1000, alpha);
   }
-  if (current === 0) drawSpringCurrent(context, width, height, t, enter);
-  if (current === 1) drawAutumnThought(context, width, height, t, enter);
   context.restore();
 }
 function updateMotion() {
+  syncCarousel();
   cancelAnimationFrame(frame);
   context.clearRect(0,0,canvas.width,canvas.height);
   if (reduced.matches) {
     resetParallax();
+    lettering?.cancel();
   }
-  if (coverVisible && !document.documentElement.dataset.entry && !document.hidden && !dialog.open && !reduced.matches) frame = requestAnimationFrame(draw);
+  if (canPlay() && !reduced.matches) frame = requestAnimationFrame(draw);
+  else finishWash();
 }
 
 new IntersectionObserver(([entry]) => {
@@ -417,7 +569,7 @@ scene.addEventListener('pointerleave', () => {
 window.addEventListener('blur', () => {
   parTargetX = parTargetY = 0;
 });
-dialog.addEventListener('toggle', updateMotion);
+dialog.addEventListener('close', updateMotion);
 new ResizeObserver(resize).observe(canvas);
 reduced.addEventListener('change', updateMotion);
 document.addEventListener('visibilitychange', updateMotion);

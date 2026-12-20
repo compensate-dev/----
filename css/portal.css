@@ -27,51 +27,148 @@ header{position:relative;z-index:2;justify-content:space-between;padding:clamp(1
 main{flex:1;display:flex;flex-direction:column}
 /* 一幅通景贯穿题款和卷目，月亮与舟始终沿水面反光的轴线排列。 */
 .painting{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;--axis:73%}
-.mountains,.weather,.painting:after,canvas{position:absolute;inset:0;width:100%;height:100%}
-.mountains{background:url('../assets/image/portal-night.webp') center/100% 100% no-repeat;transform:translate3d(var(--par-far-x,0px),var(--par-far-y,0px),0) scale(1.014);will-change:transform;transition:filter 1.5s}
-.painting:after{content:'';background:linear-gradient(90deg,#04131896,transparent 66%),linear-gradient(0deg,#07191b 0%,transparent 28%)}
-.moon{position:absolute;top:25%;left:var(--axis);width:min(11vw,19svh);aspect-ratio:1;transform:translate(calc(-50% + var(--par-moon-x,0px)),calc(-50% + var(--par-moon-y,0px)));border-radius:50%;background:radial-gradient(ellipse at 45% 39%,#fffae2,#ffedbf 62%,#fad9a4);box-shadow:0 0 21px #ffedbb61,0 0 80px #ffd28c57,0 0 150px #ffeaae40;transition:opacity 1.2s,top 1.5s;will-change:transform}
+.poem-sky,.poem-sky:after,.mountains,.weather,.painting:after,canvas{position:absolute;inset:0;width:100%;height:100%}
+.mountains{transform:translate3d(var(--par-far-x,0px),var(--par-far-y,0px),0) scale(1.014);will-change:transform}
+.painting:after{content:'';background:linear-gradient(90deg,#030f19a6,transparent 64%),linear-gradient(0deg,#040e18f7 0%,transparent 29%),linear-gradient(#04131e5c,transparent 18%)}
+.moon{position:absolute;top:var(--moon-y);left:var(--moon-x);width:min(12.8vw,21.5vh);aspect-ratio:1;transform:translate(calc(-50% + var(--par-moon-x,0px)),calc(-50% + var(--par-moon-y,0px)));border-radius:50%;background:#fff1c6 url('../assets/image/portal-moon.webp') center/cover;box-shadow:0 0 28px #ffefbf80,0 0 95px #ffd78e69,0 0 165px #ffeaae44;will-change:transform}
+.moon:before{content:'';position:absolute;inset:-70%;border-radius:50%;background:radial-gradient(closest-side,#fffbee66 10%,#fff3c040 41%,#ffdd9d1a 55%,transparent 78%);mix-blend-mode:screen}
 .moon:after{content:'';position:absolute;inset:0;border-radius:inherit;background:url('../assets/image/portal-paper.webp') center/160%;mix-blend-mode:multiply;opacity:.32}
-.birds{position:absolute;left:58%;top:29%;width:10%;height:auto;overflow:visible;fill:#0a2027;stroke:none;transform:rotate(-14deg) translate3d(var(--par-bird-x,0px),var(--par-bird-y,0px),0);will-change:transform}
+.birds{position:absolute;left:57%;top:28%;width:10%;height:auto;overflow:visible;fill:#0a2027;stroke:none;transform:rotate(-14deg) translate3d(var(--par-bird-x,0px),var(--par-bird-y,0px),0);animation:crossing 19s ease-in-out infinite alternate;will-change:transform}
+@keyframes crossing{from{translate:-1.4vw 1.6vh}to{translate:1.1vw -1.2vh}}
 .boat{position:absolute;top:65%;left:var(--axis);width:min(19vw,31vh);transform:translate(-52%,-56%);animation:drift 12s ease-in-out infinite alternate}
-.boat img{display:block;width:100%;filter:contrast(1.22) sepia(.23) brightness(.9);mask-image:linear-gradient(#000 54%,#0004 69%,transparent 86%);transform:translate3d(var(--par-boat-x,0px),var(--par-boat-y,0px),0);will-change:transform}
+.boat img{display:block;width:100%;filter:contrast(1.22) sepia(.23) brightness(.9);mask-image:linear-gradient(#000 51%,#0004 60%,transparent 78%);transform:translate3d(var(--par-boat-x,0px),var(--par-boat-y,0px),0);will-change:transform;transition:filter 1.15s}
+[data-leaf='1'] .boat img{filter:grayscale(.85) contrast(1.13) brightness(.91)}
+[data-leaf='2'] .boat img{filter:grayscale(.72) contrast(1.15) brightness(.86)}
+[data-leaf='3'] .boat img{filter:contrast(1.13) sepia(.22) hue-rotate(-38deg) brightness(.95)}
 @keyframes drift{to{transform:translate(-47%,-57%) rotate(.7deg)}}
-.weather{transition:opacity 1.4s;opacity:0;background:linear-gradient(#1b304466,#3049547a)}
-[data-leaf='1'] .moon{mask-image:radial-gradient(circle at 32% 32%,transparent 54%,#000 55%)}
-[data-leaf='1'] .mountains{filter:hue-rotate(25deg) brightness(.78)}
-[data-leaf='2'] .weather{opacity:1}[data-leaf='2'] .moon{opacity:.1}
-[data-leaf='2'] .mountains{filter:saturate(.57)}
-[data-leaf='3'] .mountains{filter:hue-rotate(-23deg) sepia(.32)}
-[data-leaf='3'] .moon{top:30%;opacity:.69}
+/* 四景共用一张山水底片；保留原画明度，分别为天光、远岫和水面着色。 */
+.poem-sky{
+  --moon-x:var(--axis);--moon-y:25%;--river-y:60%;
+  --land:url('../assets/image/portal-night.webp') center/100% 100% no-repeat;
+  --sky:linear-gradient(#081822,#614331 52%,#14252d);
+  --origin:ellipse at var(--axis) var(--river-y);
+  --gleam:#ffdb8c;--shine:#ffb24c;
+  background:var(--sky);isolation:isolate;
+}
+.mountains{
+  background:var(--shading),var(--land),var(--pigment);
+  background-blend-mode:normal,luminosity,normal;
+}
+.weather{
+  transform:translate3d(var(--par-light-x,0px),var(--par-light-y,0px),0) scale(1.03);
+  mix-blend-mode:screen;
+}
+/* 光先掠过，色随后铺满。两张画的遮罩与亮边使用同一条渐变半径。 */
+@property --wash{syntax:'<percentage>';inherits:true;initial-value:0%}
+.poem-sky.arriving{
+  mask-image:radial-gradient(var(--origin),#000 calc(var(--wash) - 30%),transparent var(--wash));
+}
+.poem-sky.arriving:after{
+  content:'';mix-blend-mode:screen;opacity:.68;
+  background:radial-gradient(var(--origin),
+    transparent calc(var(--wash) - 36%),color-mix(in srgb,var(--shine) 30%,transparent) calc(var(--wash) - 24%),
+    var(--gleam) calc(var(--wash) - 15%),transparent calc(var(--wash) - 2%));
+}
+/* 虞美人 · 金陵余照，留住原画的青黛和江心金带。 */
+[data-sky='0'] .mountains{
+  background:linear-gradient(#03112255,transparent 42%,#00162773),
+    radial-gradient(ellipse 30% 35% at 73% 36%,#ffae4587,transparent),
+    radial-gradient(ellipse 35% 15% at 77% 57%,#ffbd6547,transparent),
+    var(--land);
+  background-blend-mode:normal,screen,screen,normal;
+}
+[data-sky='0'] .weather{
+  background:radial-gradient(ellipse 37% 17% at var(--axis) var(--river-y),#ffad4638,transparent),
+    radial-gradient(ellipse 32% 34% at var(--moon-x) var(--moon-y),#ffac3833,transparent);
+}
+/* 相见欢 · 钩月，月晕留在天上，月缺只裁月面。 */
+[data-sky='1']{
+  --origin:circle at var(--moon-x) var(--moon-y);
+  --gleam:#d0f3ff;--shine:#629dff;
+  --sky:linear-gradient(#040921,#162d5a 50%,#0a142b);
+  --pigment:linear-gradient(#22234e,#224579 28%,#548699 51%,#244d70 68%,#171934);
+  --shading:linear-gradient(#05062394,#09133945 39%,#0b1c4033 60%,#070b23aa);
+}
+[data-sky='1'] .moon{
+  mask-image:radial-gradient(circle at 33% 32%,transparent 52%,#000 53%);
+  background-color:#d7e8ff;background-blend-mode:luminosity;filter:brightness(1.08);box-shadow:none;
+}
+[data-sky='1'] .moon:before{display:none}
+[data-sky='1'] .weather{
+  background:radial-gradient(ellipse 25% 33% at var(--moon-x) var(--moon-y),#70aeff59,transparent),
+    radial-gradient(ellipse 13% 24% at var(--axis) var(--river-y),#7fb4ff38,transparent);
+}
+/* 浪淘沙令 · 低云压暗月轮，天青雨幕自高处落向水面。 */
+[data-sky='2']{
+  --origin:ellipse at 92% -85%;--gleam:#bcece1;--shine:#4eb5b3;
+  --sky:linear-gradient(#03161e,#225059 58%,#0c2327);
+  --pigment:linear-gradient(#10333e,#344f63 28%,#5b9489 53%,#326561 64%,#10272e);
+  --shading:linear-gradient(#011a24a1,#07282860 34%,#1d494450 57%,#001d27a6 85%);
+}
+[data-sky='2'] .moon{opacity:.13;filter:blur(5px) grayscale(1)}
+[data-sky='2'] .weather{
+  background:linear-gradient(105deg,transparent 46%,#97cfc721 63%,transparent 77%),
+    radial-gradient(ellipse 50% 23% at 69% 53%,#b7ede326,transparent);
+}
+/* 清平乐 · 梅枝染绛，胭脂霞光倒映江中。 */
+[data-sky='3']{
+  --origin:circle at 98% 19%;--gleam:#ffdad0;--shine:#ff879e;
+  --sky:linear-gradient(#1d1029,#67344c 54%,#27152c);
+  --pigment:linear-gradient(#201f47,#613559 26%,#ab5d71 44%,#de8c69 56%,#654364 65%,#202541 79%);
+  --shading:linear-gradient(#140f31a6,#311e4621 43%,#50213914 60%,#0c1428af 90%);
+}
+[data-sky='3'] .moon{
+  background-color:#ffd9db;background-blend-mode:luminosity;
+  box-shadow:0 0 34px #ffbaa394,0 0 106px #ff8e838c,0 0 180px #fd799052;opacity:.88;
+}
+[data-sky='3'] .weather{
+  background:radial-gradient(ellipse 30% 27% at 80% 37%,#ff977653,transparent),
+    radial-gradient(ellipse 20% 8% at var(--axis) var(--river-y),#ffa1744a,transparent);
+}
 .scene{display:flex;align-items:center;flex:1;padding:4vh 0 5vh 9.4%}
 .inscription{position:relative;max-width:100%}
 .era{display:flex;align-items:center;gap:14px;font-size:clamp(15px,1.2vw,22px);color:#e4c696;letter-spacing:.25em}
-.era i{width:34px;height:1px;background:#cda66f}.era time{font: .8em Georgia,serif;letter-spacing:.18em;margin-left:6px}
+.era i{width:clamp(30px,3.2vw,62px);height:1px;background:linear-gradient(90deg,#d4ad71,transparent)}.era time{font: .8em Georgia,serif;letter-spacing:.18em;margin-left:6px;color:#e8d9b8b8}
 h1{position:relative;width:clamp(380px,min(40vw,69svh),820px);margin:clamp(22px,3vh,48px) 0 0 -.8vw;line-height:0}
 h1 img{width:100%;aspect-ratio:1260/499;filter:invert(1) sepia(.36) brightness(1.04) drop-shadow(0 3px 12px #08101055)}
 h1 .seal{position:absolute;left:100%;top:54%;font-size:clamp(14px,1.2vw,22px);background:#b44129}
 .poems{flex-direction:column;align-items:start;gap:clamp(16px,3.2vh,45px);margin-top:clamp(10px,2vh,30px)}
-#verse{font-size:clamp(18px,1.56vw,30px);letter-spacing:.16em;line-height:1.8;text-align:left;text-shadow:0 2px 8px #051415}
+#verse{font-size:clamp(19px,1.78vw,32px);letter-spacing:.14em;line-height:1.65;text-align:left;text-shadow:0 2px 8px #051415}
 #verse small{display:flex;align-items:center;gap:15px;margin-top:10px;font-size:.77em;color:#e4c696;letter-spacing:.23em}
 #verse small:before{content:'';width:38px;height:1px;background:currentColor}
+.portal-cover{--accent:#ffda98}
+[data-leaf='1'] .portal-cover{--accent:#bbdcff}
+[data-leaf='2'] .portal-cover{--accent:#a9e5da}
+[data-leaf='3'] .portal-cover{--accent:#ffb5c1}
 .pager{display:flex;align-items:center;gap:15px;color:#cfbf9e;font:13px Georgia,serif;letter-spacing:.12em}
-.pager b{font-size:18px;color:#f2d498;font-weight:400}
-.pager span{width:88px;height:1px;background:linear-gradient(90deg,#f9d495 var(--progress,25%),#c1aa7e55 0)}
-.pager button{display:grid;place-items:center;width:42px;height:42px;border:1px solid #e4c69661;border-radius:50%;transition:background .3s}
-.pager button:hover{background:#ebcb8c1a}.pager svg{width:23px;height:12px;stroke-width:2.25}.prev svg{transform:rotate(180deg)}
-/* 用一条连续的金线装裱三个入口，保留整块可点击区域。 */
-nav{display:grid;grid-template-columns:repeat(3,1fr);width:88%;margin:0 auto 5svh;border-block:1px solid #e4bd774a;position:relative}
-nav:before,nav:after{content:'';position:absolute;top:-3px;left:-2px;width:5px;height:5px;transform:rotate(45deg);background:#cfab73}
+.pager b{font-size:19px;color:var(--accent);font-weight:400;transition:color .8s}
+.pager span{position:relative;width:clamp(88px,8.2vw,144px);height:1px;background:#dfd3ba4a}
+.pager span:before,.pager span:after{content:'';position:absolute;top:0;left:0;width:var(--progress,25%);height:1px;background:var(--accent);transition:width .7s,left .7s,background .8s}
+.pager span:after{left:var(--progress,25%);width:5px;height:5px;transform:translate(-50%,-40%) rotate(45deg);box-shadow:0 0 9px var(--accent)}
+.pager button{display:grid;place-items:center;width:42px;height:42px;color:#ebd7ae;transition:color .35s,translate .35s}
+.pager button:hover{color:var(--accent);translate:4px 0}.pager .prev:hover{translate:-4px 0}
+.pager svg{width:36px;height:15px;stroke-width:1.6}.prev svg{transform:rotate(180deg)}
+/* 一卷三窗。各幅小景藏在双线圆框中，横卷两端各钉一枚菱花。 */
+nav{display:grid;grid-template-columns:repeat(3,1fr);width:88%;margin:0 auto 5svh;border-block:1px solid #e4bd7761;position:relative;background:linear-gradient(90deg,transparent,#10282875 47%,transparent)}
+nav:before,nav:after{content:'';position:absolute;z-index:1;top:-3px;left:-2px;width:5px;height:5px;transform:rotate(45deg);background:#cfab73;box-shadow:0 0 8px #fdd19480}
 nav:after{left:auto;right:-2px}
-.door{position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:clamp(14px,1.75vw,40px);row-gap:10px;padding:clamp(31px,4.8vh,80px) 3.3vw;transition:background .5s}
-.door+.door:before{content:'';position:absolute;left:0;top:22%;bottom:22%;width:1px;background:linear-gradient(transparent,#e4bd776b,transparent)}
-.emblem{grid-row:1/3;width:clamp(44px,4.3vw,90px);height:auto;color:#e3bb7b;stroke-width:1.5;transition:transform .55s,filter .55s}
+.door{position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:1fr 1fr;align-items:center;column-gap:clamp(14px,1.7vw,38px);row-gap:9px;padding:clamp(20px,3.5svh,56px) 2.55vw;transition:color .5s;isolation:isolate;overflow:hidden}
+.door+.door:before{content:'';position:absolute;left:0;top:15%;bottom:15%;width:1px;background:linear-gradient(transparent,#e4bd778a,transparent)}
+.story{--picture:url('../assets/image/portal-palace.webp') 79% 30%/175% auto;--art:url('../assets/image/portal-hall.webp')}
+.objects{--picture:url('../assets/image/portal-lotus.webp') 49% 66%/128% auto;--art:url('../assets/image/portal-bloom.webp')}
+.study{--picture:url('../assets/image/portal-study.svg') 54% 55%/103% auto;--art:url('../assets/image/portal-ink.webp')}
+.emblem{grid-row:1/3;position:relative;width:clamp(62px,min(5.8vw,10.5svh),116px);aspect-ratio:1;border-radius:50%;border:1px solid #e5c183;outline:1px solid #e5c18366;outline-offset:4px;box-shadow:0 4px 14px #02091180;transition:transform .65s,outline-color .6s}
+.emblem:before,.emblem:after{content:'';position:absolute;inset:0;border-radius:inherit}
+.emblem:before{background:var(--picture) no-repeat,#e5d9ba;filter:saturate(.84) brightness(.94);transition:filter .5s}
+.emblem:after{box-shadow:inset 0 0 14px #5b371b91;background:linear-gradient(125deg,#fff6d61c,transparent 57%,#89572b2e)}
+.door strong{align-self:end}
 strong{letter-spacing:.17em;font-weight:400;font-size:clamp(23px,2vw,40px)}
-.desc{grid-column:2;font-size:clamp(14px,1.1vw,20px);letter-spacing:.1em;color:#c5c5b3}
+.desc{grid-column:2;align-self:start;font-size:clamp(14px,1.1vw,20px);letter-spacing:.12em;color:#d2cbb8}
 .enter{grid-column:3;grid-row:1/3;color:#e2bf85}
 .enter svg,#read svg{width:clamp(32px,3vw,68px);height:18px;transition:transform .4s}
-.door:is(:hover,:focus-visible){background:radial-gradient(ellipse at 50% 100%,#d8aa561e,transparent 80%)}
-.door:is(:hover,:focus-visible) .emblem{transform:translateY(-3px);filter:drop-shadow(0 0 8px #f2c57399)}
+.door:is(:hover,:focus-visible){background:radial-gradient(ellipse at 30% 65%,#d8aa561e,transparent 80%)}
+.door:is(:hover,:focus-visible) .emblem{transform:scale(1.065);outline-color:#efd192cc}
+.door:is(:hover,:focus-visible) .emblem:before{filter:none}
 .door:is(:hover,:focus-visible) .enter svg,#read:hover svg{transform:translateX(7px)}
 dialog{width:min(92vw,520px);padding:46px clamp(26px,4vw,56px);border:1px solid #ad9271;outline:1px solid #ad92717a;outline-offset:-7px;color:#233631;background:#f7f3e9;max-height:90svh;text-align:center;--red:#a13727}
 dialog::backdrop{background:#05141c91;backdrop-filter:blur(6px)}
@@ -81,7 +178,7 @@ h2{font-weight:400;font-size:32px;letter-spacing:.1em;margin:14px 0 24px}
 #text{font-size:clamp(16px,1.5vw,20px);line-height:2;white-space:pre-line;text-wrap:pretty}
 #text.prose{text-align:left}#read{justify-content:center;margin-top:26px;color:var(--red);gap:12px}#read[hidden]{display:none}
 @media(max-width:1100px){.door{padding-inline:2vw;column-gap:13px}nav{width:92%}.scene{padding-left:7%}.boat{width:22vw}.moon{width:14vw}.desc{letter-spacing:.05em}}
-@media(max-width:850px){.door{padding-inline:1.4vw}.emblem{width:40px}strong{font-size:21px}.desc{font-size:13px}.enter svg{width:26px}.scene{padding-left:6%}h1{width:43vw}#verse{letter-spacing:.09em;font-size:17px}}
+@media(max-width:900px){.door{padding-inline:1.6vw;column-gap:12px}.emblem{width:clamp(46px,6.3vw,56px)}strong{font-size:21px}.desc{font-size:13px;letter-spacing:0}.enter svg{width:26px}.scene{padding-left:6%}h1{width:43vw}#verse{letter-spacing:.09em;font-size:17px}}
 @media(max-width:740px){
   header{padding:13px var(--edge) 0}.brand{font-size:20px;gap:9px}.brand .seal{font-size:13px}.tools{font-size:15px;gap:12px}.tools button+button:before{margin-right:4px}.wave{gap:2px}
   .scene{position:relative;padding:clamp(30px,6svh,70px) 0 0 7%;align-items:start;min-height:440px}
@@ -90,10 +187,11 @@ h2{font-weight:400;font-size:32px;letter-spacing:.1em;margin:14px 0 24px}
   .poems{margin-top:12px}#verse{font-size:clamp(15px,3.85vw,19px);letter-spacing:.07em}#verse small{font-size:14px;margin-top:6px}
   .painting{--axis:76%;top:-57px;height:calc(100% + 80px);background:linear-gradient(#07191f,#102831)}.mountains{top:auto;bottom:-2%;height:69%;width:164%;left:-43.7%;mask-image:linear-gradient(transparent,#000 26%)}
   .painting:after{background:linear-gradient(180deg,#05131b55,transparent 80%,#06171c),linear-gradient(90deg,#04131883,transparent 92%)}
-  .moon{top:32%;left:84%;width:min(16vw,85px)}.birds{top:38%;left:78%;width:14%}.boat{top:78%;width:min(41vw,204px)}
-  .pager{position:absolute;bottom:9%;left:7%;gap:9px;font-size:11px}.pager b{font-size:15px}.pager span{width:40px}.pager button{width:34px;height:34px}
-  nav{width:88%;grid-template-columns:1fr;margin-bottom:3svh}.door{padding:clamp(12px,1.9svh,23px) 3%;column-gap:6vw;row-gap:4px}.emblem{width:42px}.door+.door:before{top:0;right:0;bottom:auto;width:auto;height:1px;background:#e4bd7736}
-  strong{font-size:22px}.desc{font-size:14px}.enter svg{width:43px}
+  .painting .poem-sky{--moon-y:32%;--moon-x:84%;--river-y:74%}
+  .moon{width:min(16vw,85px)}.birds{top:38%;left:78%;width:14%}.boat{top:78%;width:min(41vw,204px)}
+  .pager{position:absolute;bottom:9%;left:7%;gap:9px;font-size:11px}.pager b{font-size:15px}.pager span{width:40px}.pager button{width:40px;height:40px}
+  nav{width:88%;grid-template-columns:1fr;margin-bottom:3svh}.door{padding:clamp(12px,1.65svh,23px) 4%;column-gap:6vw;row-gap:4px}.emblem{width:clamp(43px,5.85svh,60px);outline-offset:3px}.door+.door:before{top:0;right:0;bottom:auto;width:auto;height:1px;background:linear-gradient(90deg,transparent,#e4bd775e 20%,#e4bd775e 80%,transparent)}
+  strong{font-size:22px}.desc{font-size:14px;letter-spacing:.08em}.enter svg{width:43px}
 }
 @media(max-width:365px){#verse{font-size:14px;letter-spacing:0}.tools{gap:7px}.tools button{gap:5px}.scene{min-height:405px}.pager{gap:7px}.pager span{width:25px}}
 /* 窄屏优先留住三个入口的完整文字，收起辅助图标。 */
@@ -105,35 +203,40 @@ h2{font-weight:400;font-size:32px;letter-spacing:.1em;margin:14px 0 24px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 /* 月下江城。江岸、薄云和花枝分开定位，避免窄屏裁掉城楼。 */
-.moon{background:#fff1c6 url('../assets/image/portal-moon.webp') center/cover;width:min(12vw,20vh);box-shadow:0 0 28px #ffefbf80,0 0 95px #ffd78e69,0 0 165px #ffeaae44}
-.haze,.city,.plum{position:absolute;background:center/100% 100% no-repeat}
-.haze{background-image:url('../assets/image/portal-haze.webp');width:61%;height:16%;top:24%;left:39%;opacity:.55;animation:mist 27s ease-in-out infinite alternate;transition:opacity 1.3s,filter 1.3s}
+.haze,.bank-mist,.city,.plum{position:absolute;background:center/100% 100% no-repeat}
+.haze,.bank-mist{background-image:url('../assets/image/portal-haze.webp');width:61%;height:16%;top:24%;left:39%;opacity:.55;animation:mist 27s ease-in-out infinite alternate}
+/* 云在月前，水汽在城下，两层反向游移，掩住远岸与江面过硬的分界。 */
+.bank-mist{top:calc(var(--river-y) - 8%);height:13%;left:22%;width:85%;opacity:.58;mix-blend-mode:screen;animation:mist 21s ease-in-out infinite alternate-reverse;filter:sepia(.4)}
+[data-sky='1'] .bank-mist{opacity:.43;filter:hue-rotate(155deg)}
+[data-sky='2'] .bank-mist{top:calc(var(--river-y) - 13%);height:20%;opacity:.8;filter:grayscale(1)}
+[data-sky='2'] .haze{height:27%;top:15%;animation-duration:14s}
+[data-sky='3'] .bank-mist{filter:sepia(.68) hue-rotate(-45deg)}
 @keyframes mist{from{transform:translateX(-8%)}to{transform:translateX(9%)}}
-.city{background-image:url('../assets/image/portal-city.webp');width:24%;height:21%;right:-3%;bottom:40.5%;mask-image:linear-gradient(transparent 40%,black 51%,black 71%,transparent 100%);opacity:.88;transform:translate3d(var(--par-city-x,0px),var(--par-city-y,0px),0);will-change:transform;transition:filter 1.3s}
-.plum{background-image:url('../assets/image/portal-blossoms.webp');width:min(27vw,44vh);aspect-ratio:1;right:-9%;top:4%;transform:rotate(-20deg);transform-origin:top right;transition:opacity 1.2s,filter 1.2s,transform 1.2s;opacity:.93}
-[data-leaf='2'] .plum{opacity:.45}
-/* 两幕季节气象：第一幕暖金春夜，第二幕冷月清秋。 */
-.painting:before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;mix-blend-mode:screen;transform:translate3d(var(--par-light-x,0px),var(--par-light-y,0px),0) scale(1.025);transition:opacity 1.4s,background 1.4s;will-change:transform}
-[data-leaf='0'] .painting:before{opacity:1;background:radial-gradient(ellipse 42% 52% at 73% 48%,#f6bd691f,transparent 70%),linear-gradient(102deg,transparent 28%,#dd97490b 61%,transparent 91%)}
-[data-leaf='1'] .painting:before{opacity:1;background:radial-gradient(ellipse 38% 48% at 73% 32%,#b8d9dd1f,transparent 68%),linear-gradient(0deg,#1e354029,transparent 48%)}
-[data-leaf='0'] .plum{animation:plumSway 6.8s ease-in-out infinite alternate}
-[data-leaf='0'] .haze{opacity:.68;filter:sepia(.42) saturate(1.08) brightness(1.12)}
-[data-leaf='0'] .moon{animation:moonBreath 6s ease-in-out infinite alternate}
-[data-leaf='1'] .plum{opacity:.24;filter:saturate(.35) hue-rotate(165deg) brightness(.72);transform:rotate(-16.5deg) scale(.96)}
-[data-leaf='1'] .haze{opacity:.7;filter:saturate(.38) hue-rotate(156deg) brightness(.8)}
-[data-leaf='1'] .city{filter:saturate(.54) hue-rotate(155deg) brightness(.7)}
-[data-leaf='1'] .moon{box-shadow:0 0 24px #c6e2e466,0 0 88px #a8ced658,0 0 150px #b9d8db33}
-@keyframes plumSway{from{transform:rotate(-21deg) translate3d(0,-2px,0)}to{transform:rotate(-18.4deg) translate3d(-4px,3px,0)}}
+.city{background-image:url('../assets/image/portal-city.webp');width:26%;height:23%;right:-3.5%;bottom:40%;mask-image:linear-gradient(transparent 37%,black 49%,black 73%,transparent 98%);opacity:.94;transform:translate3d(var(--par-city-x,0px),var(--par-city-y,0px),0);will-change:transform}
+.city:after{content:'';position:absolute;inset:0;mix-blend-mode:screen;animation:lamplight 4.6s ease-in-out infinite alternate;background:radial-gradient(ellipse 15% 8% at 53% 63%,#ffc35580,transparent),radial-gradient(ellipse 9% 6% at 23% 70%,#ffc35554,transparent)}
+@keyframes lamplight{from{opacity:.42}to{opacity:1}}
+.plum{background-image:url('../assets/image/portal-blossoms.webp');width:min(28vw,43vh);aspect-ratio:1;right:-6%;top:2%;transform:rotate(-13deg);transform-origin:top right;transition:opacity 1.2s,filter 1.2s,transform 1.6s;opacity:.94;animation:plumSway 6.8s ease-in-out infinite alternate}
+[data-leaf='2'] .plum{opacity:.54;filter:saturate(.32);transform:rotate(-18deg) scale(.94)}
+[data-leaf='3'] .plum{filter:saturate(1.23) hue-rotate(-15deg) brightness(1.24);transform:rotate(-11deg) scale(1.16)}
+[data-sky='0'] .haze{opacity:.68;filter:sepia(.42) saturate(1.08) brightness(1.12)}
+[data-sky='0'] .moon{animation:moonBreath 6s ease-in-out infinite alternate}
+[data-leaf='1'] .plum{opacity:.32;filter:saturate(.35) hue-rotate(165deg) brightness(.72);transform:rotate(-16.5deg) scale(.96)}
+[data-sky='1'] .haze{opacity:.56;filter:saturate(.38) hue-rotate(156deg) brightness(.8)}
+[data-sky='1'] .city{filter:saturate(.54) brightness(.86)}
+[data-sky='2'] .haze{opacity:.84;filter:grayscale(1) brightness(.8)}
+[data-sky='2'] .city{filter:saturate(.55);opacity:.62}
+[data-sky='3'] .haze{opacity:.69;filter:sepia(.5) hue-rotate(-56deg)}
+[data-sky='3'] .city{filter:sepia(.28) hue-rotate(-26deg)}
+html[data-entry] .poem-sky :is(.haze,.moon,.bank-mist),html[data-entry] .city:after{animation-play-state:paused}
+@keyframes plumSway{from{rotate:-.7deg}to{rotate:.9deg}}
 @keyframes moonBreath{to{box-shadow:0 0 34px #ffefbf96,0 0 112px #ffd78e78,0 0 190px #ffeaae55}}
 .tools{text-shadow:0 1px 6px #021012}.tools button{text-shadow:inherit}
 #verse small{gap:9px}#verse small svg{margin-left:9px;width:1em;height:1em}#tune{padding-right:16px;border-right:1px solid #ccab7169;line-height:1}
-.pager span{background:#c1aa7e55}.pager span:after{content:'';display:block;width:var(--progress,25%);height:1px;background:#f9d495;transition:width .55s}
-/* 以暗纹衬托卷目，焦点移入时才显出完整笔触。 */
-.story{--art:url('../assets/image/portal-hall.webp')}.objects{--art:url('../assets/image/portal-bloom.webp')}.study{--art:url('../assets/image/portal-ink.webp')}
-.door{isolation:isolate;overflow:hidden;background:#10333933}
-.door:after{content:'';position:absolute;inset:0;z-index:-1;background:var(--art) center/cover;filter:invert(1) sepia(.7);opacity:.24;mask-image:linear-gradient(90deg,#0004,#0003 45%,black);transition:transform 1.2s,opacity .6s}
-.study:after{filter:sepia(.7);opacity:.18}
-.door:is(:hover,:focus-visible):after{transform:scale(1.06);opacity:.43}
+/* 各卷保留淡金暗纹，亭阁翻向卷尾，让题字处留白。 */
+.door:after{content:'';position:absolute;inset:0;z-index:-1;background:var(--art) center/cover;filter:invert(1) sepia(.7);opacity:.24;mask-image:linear-gradient(90deg,transparent 28%,#0002 57%,#000 94%,#0005);transition:scale 1.2s,opacity .6s}
+.story:after{transform:scaleX(-1);background-position:left 23%;mask-image:linear-gradient(90deg,#0006,#000 15%,#0002 40%,transparent 67%)}
+.study:after{filter:sepia(.7);opacity:.2}
+.door:is(:hover,:focus-visible):after{scale:1.055;opacity:.42}
 dialog{background:#faf6eb;padding-bottom:88px;box-shadow:0 30px 100px #00121980}
 dialog:before{content:'';position:absolute;inset:auto 0 0;aspect-ratio:3.2;background:url('../assets/image/portal-leaf.webp') center bottom/cover;mask-image:linear-gradient(transparent,#000 64%);mix-blend-mode:multiply;pointer-events:none}
 dialog[open]{animation:unroll .4s ease-out}
@@ -143,9 +246,11 @@ dialog[open]{animation:unroll .4s ease-out}
 dialog:has(.prose) .turns{display:none}
 #read{position:relative;width:fit-content;margin-inline:auto;background:#f8f1dfdb;padding:6px 15px;border:1px solid #aa784650}
 @media(max-width:740px){
- .plum{width:30%;right:-12%;top:6%}.moon{width:min(16vw,85px)}.haze{top:29%;width:85%;left:39%}.city{width:32%;height:14%;bottom:26%;right:-9%}
+ .plum{width:min(37vw,166px);right:-9%;top:8%;mask-image:linear-gradient(transparent,#000 17%,#000 76%,transparent)}.moon{width:min(16vw,85px)}.haze{top:29%;width:85%;left:39%}.city{width:37%;height:14%;bottom:26%;right:-9%}
+ .bank-mist{left:-17%;width:136%}
  .door:after{background-size:60% auto;background-position:right 45%;background-repeat:no-repeat;mask-image:linear-gradient(90deg,transparent 40%,black 95%)}
- .pager button{width:40px;height:40px}dialog{padding-inline:19px;padding-bottom:65px}.turns{left:6%;right:6%}#text{font-size:clamp(14px,4vw,18px)}
+ .story:after{background-position:left 35%;mask-image:linear-gradient(90deg,#000 10%,transparent 60%)}
+ dialog{padding-inline:19px;padding-bottom:65px}.turns{left:6%;right:6%}#text{font-size:clamp(14px,4vw,18px)}
 }
 /* 三个分流入口保留濡墨转场。 */
 #inkgate{display:none;position:fixed;z-index:30;pointer-events:none;width:1px;height:1px}#inkgate.flow{display:block}#inkgate:before,#inkgate:after{content:'';position:absolute;width:200vmax;height:200vmax;left:-100vmax;top:-100vmax;background:radial-gradient(closest-side,#041316 74%,#0e262aee 82%,transparent 100%);border-radius:48% 52% 57% 43%;animation:inkbloom .6s cubic-bezier(.5,.05,.34,1) both}#inkgate:before{opacity:.68;animation-duration:.48s;rotate:62deg}
