@@ -94,6 +94,25 @@ function TransportIcon({ playing, end }) {
   </svg>
 }
 
+// 两件展品共用一个展台。切换器独立于文案，空镜和播放途中也能换展品。
+function ObjectPicker({ variant, onSelect }) {
+  return <div className="object-picker" role="group" aria-label="切换展品">
+    {variants.map(v => <button type="button" key={v.id} aria-pressed={v === variant}
+      onClick={() => onSelect(v)} title={v.chapters[0].title}>
+      <svg viewBox="0 0 28 28" width="25" height="25" fill="none" stroke="currentColor"
+        strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {v.id === 'seal' ?
+          <path d="M5 18h18l1 4H4l1-4ZM6 25h16M8 18v-2c0-2 4-2 3-5L9.8 7.4C8 1.8 20 1.8 18.2 7.4L17 11c-1 3 3 3 3 5v2M11 11h6"/>
+        : <>
+          <path d="M7 3h14v22l-7-5-7 5V3Z"/>
+          <path d="M15.3 6.7a4.2 4.2 0 1 0 2.5 6.8 4 4 0 0 1-2.5-6.8Z" strokeWidth="1"/>
+        </>}
+      </svg>
+      <span>{v.kind}</span>
+    </button>)}
+  </div>
+}
+
 function Hero({ variant, onSelect, onOpen, blocked }) {
   const track = useRef(null), stage = useRef(null), canvas = useRef(null)
   const reduced = useReducedMotion()
@@ -108,6 +127,9 @@ function Hero({ variant, onSelect, onOpen, blocked }) {
   const cue = chapters[reduced || closing ? index : 0] || chapters[0]
   const transportLabel = playing ? '暂停短片' : end ? '重播短片' : immersed || closing ? '继续播放' : '播放短片'
   const item = products.find(p => p.id === variant.productId)
+  useEffect(() => {
+    document.title = `${item.name} · 文创雅集｜一梦江愁`
+  }, [item])
   useLayoutEffect(() => attachSequence({
     track:track.current, stage:stage.current, canvas:canvas.current,
     variant, reduced, onChapter:setIndex, onEnd:setEnd, onImmersion:setImmersed,
@@ -121,44 +143,48 @@ function Hero({ variant, onSelect, onOpen, blocked }) {
     const point = reduced ? chapters[i].progress : chapters[i].shot
     window.scrollTo({ top:top + Math.ceil(range * point), behavior })
   }
-  return <section id="bookmark" className="sequence-track" ref={track} aria-label={variant.label}>
-    <div className={`stage sticky top-0 isolate overflow-hidden${immersed ? ' is-immersed' : ''}`} ref={stage}>
+  function changeObject(next) {
+    if (next === variant) return
+    stop()
+    onSelect(next)
+  }
+  return <section id="bookmark" className="sequence-track" ref={track} aria-label={item.name}>
+    <div className={`stage sticky top-0 isolate overflow-hidden${immersed ? ' is-immersed' : ''}`} ref={stage}
+      data-object={variant.id}>
       <Studio/>
       <motion.div className="film absolute inset-0 pointer-events-none" key={variant.id}
-        initial={{ opacity: .6 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : .6 }}>
-        <canvas className="block w-full h-full" ref={canvas} role="img" aria-label={item.alt}/>
+        initial={{ opacity: .2 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : .55, ease }}>
+        <canvas className="block w-full h-full" ref={canvas} role="img" aria-label={variant.alt || item.alt}/>
         <img className="film-still" src={frameUrl(variant, 0)} alt="" onError={event => {
           event.currentTarget.onerror = null
           if (!event.currentTarget.src.endsWith(item.img.split('/').pop())) event.currentTarget.src = item.img
         }}/>
       </motion.div>
       <div className="engraving absolute inset-0 pointer-events-none"/>
+      {variant.id === 'seal' && !reduced &&
+        <div className="seal-interlude" aria-hidden="true">{chapters[1].title}</div>}
+      <ObjectPicker variant={variant} onSelect={changeObject}/>
       <div className={`exhibit-copy absolute${closing ? ' is-closing' : ''}`} inert={immersed}>
         <div className="edition flex items-center">
-          <i aria-hidden="true"/><span>词意书签</span><b/> <span lang="en">BOOKMARK &nbsp;{format(variants.indexOf(variant) + 1)}</span>
+          <i aria-hidden="true"/><span>词意{variant.kind}</span><b/> <span lang="en">{variant.english} &nbsp;{format(variants.indexOf(variant) + 1)}</span>
         </div>
         <div className="chapter-stack grid" aria-live="polite" aria-atomic="true">
-          <AnimatePresence>
-            <motion.div key={variant.id} className="chapter col-start-1 row-start-1"
-              initial={{opacity:0, y:reduced ? 0 : 16}} animate={{opacity:1, y:0}} exit={{opacity:0, y:reduced ? 0 : -10}}
-              transition={{duration:reduced ? 0 : .38, ease}}>
-              <div className="nameplate flex items-center">
-                <h1>{cue.title}</h1>
-                <span className="seal" aria-label="相见欢">相见欢</span>
-              </div>
-              <p className="verse">{cue.subtitle}</p>
-              <p className="intro">{cue.lines.map(line => <span className="block" key={line}>{line}</span>)}</p>
-            </motion.div>
-          </AnimatePresence>
+          <motion.div key={variant.id} className="chapter col-start-1 row-start-1"
+            initial={{opacity:0, y:reduced ? 0 : 16}} animate={{opacity:1, y:0}}
+            transition={{duration:reduced ? 0 : .38, ease}}>
+            <div className="nameplate flex items-center">
+              <h1>{cue.title}</h1>
+              <span className="seal">{variant.stamp}</span>
+            </div>
+            <p className="verse">{cue.subtitle}</p>
+            <p className="intro">{cue.lines.map(line => <span className="block" key={line}>{line}</span>)}</p>
+          </motion.div>
         </div>
         <div className="exhibit-actions flex items-center">
           {!reduced && <button type="button" className="play-cta inline-flex items-center justify-center"
             onClick={toggle}><TransportIcon playing={playing} end={end}/>{transportLabel}</button>}
           <button type="button" className="details-cta inline-flex items-center justify-center"
-            onClick={() => onOpen(item.id)} aria-haspopup="dialog">细看书签<Arrow angle={-45}/></button>
-          {variants.length > 1 && <select aria-label="选择书签款式" value={variant.id} onChange={e => onSelect(e.target.value)}>
-            {variants.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}
-          </select>}
+            onClick={() => onOpen(item.id)} aria-haspopup="dialog">细看{variant.kind}<Arrow angle={-45}/></button>
         </div>
       </div>
       <div className="stage-bottom absolute flex items-center justify-between">
@@ -171,7 +197,7 @@ function Hero({ variant, onSelect, onOpen, blocked }) {
           <span>{immersed ? transportLabel : last ? '回到卷首' : '滚动探索'}</span>
           {!immersed && <small lang="en">{last ? 'RESTART' : 'SCROLL'}</small>}
         </button>
-        <div className="folio flex items-center" role="group" aria-label="书签分幕">
+        <div className="folio flex items-center" role="group" aria-label={`${variant.kind}分幕`}>
           <AnimatePresence initial={false} mode="wait">
             <motion.span className="current" key={index} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
               transition={{duration:reduced ? 0 : .12}}>{format(index+1)}</motion.span>
@@ -207,9 +233,9 @@ function App() {
     if (location.hash === '#cong-ci-dao-wu') document.getElementById('cong-ci-dao-wu').scrollIntoView({behavior:'instant'})
     return () => window.removeEventListener('storage', sync)
   }, [])
-  function select(id) {
-    setVariant(variants.find(v => v.id === id))
+  function select(next) {
     window.scrollTo({top:0, behavior:'instant'})
+    setVariant(next)
   }
   return <MotionConfig reducedMotion="user">
     <a href="#cong-ci-dao-wu" className="skip-movie">跳过动画，查看器物图录</a>

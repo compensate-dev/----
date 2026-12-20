@@ -15,7 +15,7 @@
   scrollbar-width:thin;
 }
 body { margin:0; color:var(--paper); font:16px/1.6 var(--serif); background:var(--night) }
-button,select { cursor:pointer }
+button { cursor:pointer }
 button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, border-color .28s, background-color .28s }
 :focus-visible { outline:2px solid var(--gold); outline-offset:5px }
 ::selection { background:#ab824d; color:white }
@@ -91,7 +91,46 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
 .details-cta svg { width:21px; transition:translate .3s }
 .details-cta:hover { background-color:#fff1; border-color:var(--paper) }
 .details-cta:hover svg { translate:2px -2px }
-.exhibit-actions select { background:var(--night); padding:8px 12px; border:1px solid var(--line) }
+
+/* 展台侧边的双签始终可点，不跟随分幕展签一起淡出。 */
+.object-picker {
+  position:absolute; z-index:2; right:clamp(14px,2.45vw,52px); top:48%; transform:translateY(-50%);
+  display:flex; flex-direction:column; align-items:center; gap:clamp(18px,3svh,32px);
+  color:#d4c7b3; text-shadow:0 1px 6px #000
+}
+.object-picker::after {
+  content:""; position:absolute; height:clamp(12px,2svh,24px); width:1px; top:50%; left:50%;
+  transform:translate(-50%,-50%); background:var(--line); pointer-events:none
+}
+.object-picker button {
+  display:flex; align-items:center; flex-direction:column; justify-content:center; gap:7px;
+  min-width:48px; padding:4px 0; font:14px/1.4 var(--serif); letter-spacing:.17em; white-space:nowrap
+}
+.object-picker span { padding-left:.17em }
+.is-immersed .object-picker span { text-shadow:0 1px 3px #000,0 0 6px #000,0 0 10px #000 }
+.object-picker svg {
+  width:44px; height:44px; padding:9px; border:1px solid #dfc19363; border-radius:50%;
+  background:#100e0bd6; transition:background .3s,border-color .3s,box-shadow .3s
+}
+.object-picker button:is(:hover,[aria-pressed=true]) { color:#ffda9f }
+.object-picker button:hover svg { border-color:currentColor; background:#382816 }
+.object-picker button[aria-pressed=true] svg {
+  color:#281706; background:#e8bf83; border-color:#ffe4ad; box-shadow:0 0 0 3px #17100a,0 0 0 4px #dcb47b69
+}
+
+/* 印章的光收在朱砂与暖白之间，静帧占位与首帧镜头一致。 */
+[data-object=seal] .studio {
+  background:radial-gradient(ellipse 31% 56% at 69% 46%,#47190f99,transparent 95%),
+    linear-gradient(115deg,#100c0a,transparent 56%)
+}
+[data-object=seal] .pool-light { left:69%; top:80%; background:radial-gradient(ellipse,#d04a242e,transparent 65%) }
+[data-object=seal] .film-still { left:69%; top:48%; height:min(108svh,83.16vw) }
+[data-object=seal] .film canvas { filter:none }
+[data-object=seal] .verse { color:#efb991 }
+[data-object=seal] .play-cta { background:#f1b28b; border-color:#f1b28b }
+[data-object=seal] .play-cta:hover { background:#ffcca7; border-color:#ffcca7 }
+[data-object=seal] .object-picker button[aria-pressed=true] svg { background:#b64129; border-color:#ed9678; color:#fff0d7; box-shadow:0 0 0 3px #170c09,0 0 0 4px #cc654769 }
+.seal-interlude { display:none }
 
 /* 页码与可点击分幕刻度 */
 .stage-bottom { bottom:clamp(22px,5.6svh,74px); inset-inline:var(--gutter); color:#d8d0bf; height:44px }
@@ -120,6 +159,9 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
   .exhibit-copy.is-closing { left:56vw }
   .stage-bottom small { display:none }
   .intro { font-size:14px; letter-spacing:.035em }
+  .object-picker { right:1.8vw }
+  .object-picker button { font-size:12px; min-width:44px }
+  .object-picker svg { width:38px; height:38px; padding:7px }
 }
 @media (max-width:820px) {
   :root { --header-h:70px }
@@ -161,6 +203,25 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
   .segments button { width:clamp(30px,8.8vw,44px); padding-inline:2px }
   .scroll-cue,.archive-link { font-size:13px; gap:8px; letter-spacing:.05em }
   .down { width:28px; height:28px }
+  .object-picker { left:var(--gutter); right:auto; top:29.4%; gap:2.5svh }
+  .object-picker button { gap:5px; font-size:13px }
+  .object-picker svg { width:clamp(34px,4.7svh,44px); height:clamp(34px,4.7svh,44px) }
+  .object-picker::after { height:1.65svh }
+  [data-object=seal] .film-still { left:54%; top:29.8%; height:min(59.4svh,114.48vw) }
+  [data-object=seal] .studio { background:radial-gradient(ellipse 62% 34% at 54% 29%,#41180eab,transparent) }
+  [data-object=seal] .pool-light { left:54%; top:47% }
+  [data-object=seal] .verse { font-size:min(5.95vw,3.1svh) }
+  /* 窄屏空出的下半幅只留四字题签，聚合前随滚动隐去。 */
+  .seal-interlude {
+    position:absolute; top:78%; left:50%; transform:translate(-50%,-50%);
+    display:flex; align-items:center; gap:1em; color:#e0b491; white-space:nowrap;
+    font:clamp(18px,2.6svh,30px)/1.4 var(--kai); letter-spacing:.4em;
+    opacity:var(--interlude,0); pointer-events:none
+  }
+  .seal-interlude::before,.seal-interlude::after {
+    content:""; width:8vw; height:1px; background:linear-gradient(90deg,transparent,#c28f60aa)
+  }
+  .seal-interlude::after { margin-left:-.4em; transform:scaleX(-1) }
 }
 @media (max-width:560px) {
   :root { --gutter:5.3vw; --header-h:clamp(56px,8.6svh,78px) }
@@ -192,6 +253,10 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
   .stage-bottom { bottom:2.4svh }
   .scroll-cue,.archive-link { font-size:12px; gap:8px }
   .down { width:26px; height:26px }
+  .object-picker { gap:12px }
+  .object-picker button { gap:3px; font-size:12px }
+  .object-picker svg { width:34px; height:34px; padding:6px }
+  .object-picker::after { height:8px }
 }
 @media (max-height:380px) {
   .edition { display:none }
@@ -202,6 +267,22 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
   .exhibit-copy.is-closing { left:auto; right:4vw }
   .play-cta,.details-cta { padding-inline:10px }
   .play-cta svg,.details-cta svg { display:none }
+  /* 仅导航中间的留白让出点击区域；左右工具和展开菜单仍正常接收触摸。 */
+  .mast { pointer-events:none }
+  .mast-inner > * { pointer-events:auto }
+  .mast.is-past:not(.is-expanded) { background:linear-gradient(#040404bd,transparent); mask-image:linear-gradient(90deg,#000 33%,transparent 41%,transparent 59%,#000 67%) }
+  .object-picker { top:calc(var(--header-h)/2); right:auto; left:50%; transform:translate(-50%,-50%); flex-direction:row }
+  .object-picker::after { display:none }
+  .object-picker button { padding:0; min-height:44px }
+  .object-picker svg { display:none }
+  .object-picker button[aria-pressed=true] span { border-bottom:1px solid }
+}
+@media (max-width:500px) and (min-aspect-ratio:1/1) and (max-height:509px) {
+  .mast .site-mark { font-size:18px; gap:5px }
+  .mast .site-mark svg { display:none }
+  .mast .desk-toggle span { display:none }
+  .site-tools { gap:8px }
+  .object-picker { gap:0 }
 }
 @media (prefers-reduced-motion:reduce) {
   .sequence-track { height:195svh }

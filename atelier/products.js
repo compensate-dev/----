@@ -64,11 +64,11 @@ export const products = [
   },
 ];
 
-// 每款书签独立配置序列目录与帧数，文件从 frame_000.webp 起连续编号。
+// 每件展品独立配置序列目录与帧数，文件从 frame_000.webp 起连续编号。
 // progress 是分幕起点，shot 则是点按刻度直达的代表镜头，均为整段影片的比例。
 export const variants = [
   {
-    id: 'autumn', productId: 'qian', label: '月钩梧桐签',
+    id: 'autumn', productId: 'qian', kind: '书签', english: 'BOOKMARK', stamp: '相见欢',
     dir: `${images}/bookmarks/autumn-1x`, count: 122,
     detailDir: `${images}/bookmarks/autumn-2x`, frameHeight: 640,
     chapters: [
@@ -83,6 +83,25 @@ export const variants = [
       {
         progress: .67, shot: 1, title: '月留书间', subtitle: '寂寞梧桐深院锁清秋。',
         lines: ['合上书，留一缕流苏垂在书页之外。', '下回循着它翻开，西楼的月色还在。'],
+      },
+    ],
+  },
+  {
+    id: 'seal', productId: 'yin', kind: '印章', english: 'SEAL', stamp: '李煜',
+    dir: `${images}/seal`, count: 97,
+    alt: '素白小印，印面刻着朱红的「煜」字。印身散开，旋转后重新合拢。',
+    chapters: [
+      {
+        progress: 0, shot: 0, title: '煜字小印', subtitle: '剪不断，理还乱，是离愁。',
+        lines: ['取李煜名字里的一个「煜」字，', '刻在方寸素石上，留给一阕词的末尾。'],
+      },
+      {
+        progress: .24, shot: .5, title: '聚散之间', subtitle: '一字未动，碎玉已满天。',
+        lines: ['印石四散，朱红的笔画还停在原处。', '待它转过身来，碎片又一层层合拢。'],
+      },
+      {
+        progress: .7, shot: 1, title: '方寸留朱', subtitle: '别是一般滋味在心头。',
+        lines: ['写到「心头」二字，搁笔，蘸朱。', '在最后一行墨迹旁，轻轻落下一印。'],
       },
     ],
   },

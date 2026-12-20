@@ -10,6 +10,7 @@
 
 # 依赖、版本库、工具缓存
 /node_modules/
+/atelier/
 /.git/
 /.wrangler/
 /.screenshots/

@@ -16,7 +16,7 @@ function ease(from, to, position) {
 
 // 镜头只横移，纵坐标与尺寸仅由视口决定，正放和倒放共用同一条轨迹。
 // 竖屏缩短横移行程，给月钩、叶尖和流苏留出边距。
-function camera(p, width, height, portrait) {
+function bookmarkCamera(p, width, height, portrait) {
   const travel = ease(.025, .91, p)
   const h = portrait ? Math.min(height * .52, width * 1.04) : Math.min(height * .95, width * .71)
   const cx = width * (portrait ? mix(.595, .365, travel) : mix(.68, .285, travel))
@@ -24,15 +24,41 @@ function camera(p, width, height, portrait) {
   return { h, cx, cy }
 }
 
+// 印面先朝向观者。到第 6 帧才开始迸散，预留一段时间让展签先退下；
+// 碎片聚拢时镜头略退，最后让完整的印身停在左侧，空出落款的位置。
+function sealCamera(p, width, height, portrait) {
+  const open = ease(.02, .33, p)
+  const gather = ease(.36, .61, p)
+  const settle = ease(.52, .88, p)
+  const size = mix(1.08, .94, open) - gather * .18 + settle * .075
+  // 横屏给散开的印钮和上方导航留出距离，竖屏留足两侧碎片的出画空间。
+  const headroom = portrait ? 0 : .1 * ease(.12, .27, p) * (1 - gather)
+  const h = (portrait ? Math.min(height * .55, width * 1.06) : Math.min(height, width * .77)) * (size - headroom)
+  const cx = width * (portrait ? .54 - .04 * open - .06 * settle : .69 - .19 * open - .186 * settle)
+  const cy = height * (portrait ? .298 + .15 * open - .15 * settle : .48 + .012 * open - .01 * settle)
+  return { h, cx, cy }
+}
+
+// 将原片末段较长的静止镜头压缩，给印面转身和层叠合印更多滚动行程。
+function sealFrame(p) {
+  if (p < .16) return 5 * p / .16
+  if (p < .37) return mix(5, 30, (p - .16) / .21)
+  if (p < .81) return mix(30, 72, (p - .37) / .44)
+  return mix(72, 96, (p - .81) / .19)
+}
+
 // 与浏览器原生滚动共用一条时间轴。滚动期间只更新画布和 CSS 变量，
 // React 只在切换章节时更新；不劫持滚轮、触屏或键盘事件。
 export function attachSequence({ track, stage, canvas, variant, reduced, onChapter, onEnd, onImmersion }) {
   const ctx = canvas.getContext('2d', { alpha: false })
   const last = variant.count - 1
+  const seal = variant.id === 'seal'
+  const camera = seal ? sealCamera : bookmarkCamera
+  const frameAt = p => Math.round(seal ? sealFrame(p) : p * last)
   const frames = new Map()
   const failed = new Set()
   let pending = new Set(), preview
-  const anchors = variant.chapters.map(cue => Math.round(cue.shot * last))
+  const anchors = variant.chapters.map(cue => frameAt(cue.shot))
   let queue = [], raf = 0, disposed = false, target = 0, shown = -1, chapter = -1
   let width = 0, height = 0, scale = 1, portrait = false, progress = 0
   let detail = false, direction = 1
@@ -172,7 +198,7 @@ export function attachSequence({ track, stage, canvas, variant, reduced, onChapt
     if (next !== progress) {
       progress = next
       const previous = target
-      target = Math.round(progress * last)
+      target = frameAt(progress)
       if (target !== previous) {
         direction = Math.sign(target - previous)
         prioritize()
@@ -184,8 +210,8 @@ export function attachSequence({ track, stage, canvas, variant, reduced, onChapt
       chapter = index
       onChapter(index)
     }
-    // 书签经过画心时不叠文字；先收住右侧的高光，再从右侧引入下一句词。
-    const exit = ease(.01, .225, progress)
+    // 物件经过画心时不叠文字；先收住右侧的高光，再从右侧引入下一句词。
+    const exit = ease(.01, seal ? .165 : .225, progress)
     const shade = ease(.705, .812, progress)
     const enter = ease(.76, .945, progress)
     const hideCopy = exit >= .98 && enter <= .02
@@ -201,6 +227,7 @@ export function attachSequence({ track, stage, canvas, variant, reduced, onChapt
     stage.style.setProperty('--exit', exit.toFixed(5))
     stage.style.setProperty('--shade', shade.toFixed(5))
     stage.style.setProperty('--enter', enter.toFixed(5))
+    if (seal) stage.style.setProperty('--interlude', (ease(.24, .34, progress) * (1 - ease(.6, .7, progress))).toFixed(5))
   }
   measure()
   const observer = new ResizeObserver(measure)
