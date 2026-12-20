@@ -1,0 +1,226 @@
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+gsap.registerPlugin(ScrollTrigger)
+
+export function frameUrl(variant, frame, detail = false) {
+  const dir = detail ? variant.detailDir : variant.dir
+  return `${dir}/frame_${String(frame).padStart(3, '0')}.webp`
+}
+
+const mix = (a, b, t) => a + (b - a) * t
+function ease(from, to, position) {
+  const t = Math.min(1, Math.max(0, (position - from) / (to - from)))
+  return t * t * (3 - 2 * t)
+}
+
+// 镜头只横移，纵坐标与尺寸仅由视口决定，正放和倒放共用同一条轨迹。
+// 竖屏缩短横移行程，给月钩、叶尖和流苏留出边距。
+function camera(p, width, height, portrait) {
+  const travel = ease(.025, .91, p)
+  const h = portrait ? Math.min(height * .52, width * 1.04) : Math.min(height * .95, width * .71)
+  const cx = width * (portrait ? mix(.595, .365, travel) : mix(.68, .285, travel))
+  const cy = height * (portrait ? .294 : .47)
+  return { h, cx, cy }
+}
+
+// 与浏览器原生滚动共用一条时间轴。滚动期间只更新画布和 CSS 变量，
+// React 只在切换章节时更新；不劫持滚轮、触屏或键盘事件。
+export function attachSequence({ track, stage, canvas, variant, reduced, onChapter, onEnd, onImmersion }) {
+  const ctx = canvas.getContext('2d', { alpha: false })
+  const last = variant.count - 1
+  const frames = new Map()
+  const failed = new Set()
+  let pending = new Set(), preview
+  const anchors = variant.chapters.map(cue => Math.round(cue.shot * last))
+  let queue = [], raf = 0, disposed = false, target = 0, shown = -1, chapter = -1
+  let width = 0, height = 0, scale = 1, portrait = false, progress = 0
+  let detail = false, direction = 1
+  let immersed, atEnd
+  // 素材边缘收黑，横移时不露出矩形画框。
+  const fade = ctx?.createLinearGradient(0, 0, 0, 1)
+  fade?.addColorStop(0, '#000')
+  fade?.addColorStop(.07, 'transparent')
+  fade?.addColorStop(.88, 'transparent')
+  fade?.addColorStop(1, '#000')
+  const sides = ctx?.createLinearGradient(0, 0, 1, 0)
+  sides?.addColorStop(0, '#000')
+  sides?.addColorStop(.055, 'transparent')
+  sides?.addColorStop(.945, 'transparent')
+  sides?.addColorStop(1, '#000')
+
+  function render() {
+    raf = 0
+    if (!ctx || !width || !height) return
+    // 切档期间即使连续改变窗口大小，也优先重绘上一档的同一帧。
+    if (preview && shown === target && !frames.has(target)) {
+      draw(preview)
+      return
+    }
+    if (!frames.size || (shown === -1 && target === 0 && pending.has(0))) return
+    // 尚未解码或缺帧时临时采用最近帧，目标帧到达即重绘。
+    let nearest = target
+    for (let d = 1; !frames.has(nearest) && d <= last; d++) {
+      nearest = frames.has(target - d) ? target - d : target + d
+    }
+    const image = frames.get(nearest)
+    if (!image) return
+    preview = undefined
+    draw(image)
+    if (shown !== nearest) {
+      shown = nearest
+      canvas.dataset.frame = String(shown)
+    }
+  }
+  function draw(image) {
+    const { h, cx, cy } = camera(progress, width, height, portrait)
+    const w = image.naturalWidth / image.naturalHeight * h
+    ctx.resetTransform()
+    ctx.fillStyle = '#000'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.setTransform(w * scale, 0, 0, h * scale, (cx - w / 2) * scale, (cy - h / 2) * scale)
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(image, 0, 0, 1, 1)
+    ctx.fillStyle = fade
+    ctx.fillRect(0, 0, 1, .07)
+    ctx.fillRect(0, .88, 1, .12)
+    ctx.fillStyle = sides
+    ctx.fillRect(0, 0, .055, 1)
+    ctx.fillRect(.945, 0, .055, 1)
+  }
+  function requestDraw() {
+    if (!raf && !disposed) raf = requestAnimationFrame(render)
+  }
+  function measure() {
+    width = canvas.clientWidth
+    height = canvas.clientHeight
+    portrait = getComputedStyle(stage).getPropertyValue('--stack').trim() === '1'
+    // 以书签在屏幕上的实际像素高度选帧，画布最多覆盖一张 4K 屏。
+    scale = Math.min(window.devicePixelRatio || 1, Math.sqrt(3840 * 2160 / Math.max(1, width * height)))
+    const w = Math.round(width * scale), h = Math.round(height * scale)
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w
+      canvas.height = h
+    }
+    const next = !!variant.detailDir && !navigator.connection?.saveData &&
+      camera(progress, width, height, portrait).h * scale > variant.frameHeight
+    if (next !== detail) {
+      detail = next
+      // 切换屏幕时保留正在显示的帧，直到新清晰度解码完毕。
+      preview = frames.get(shown) || preview
+      frames.clear()
+      failed.clear()
+      pending = new Set()
+      if (queue.length) prioritize()
+    }
+    requestDraw()
+  }
+
+  // 双倍帧解码后每张约 12.5 MiB，缩短预读窗口，保留三个分幕定位帧。
+  function prioritize() {
+    queue = [target]
+    if (!reduced) {
+      for (let d = 1; d <= (detail ? 4 : 10); d++) {
+        queue.push(target + d * direction)
+        if (d <= (detail ? 1 : 5)) queue.push(target - d * direction)
+      }
+      queue.push(...anchors)
+    }
+    for (const i of frames.keys()) {
+      if (i !== shown && !queue.includes(i)) frames.delete(i)
+    }
+    load()
+  }
+  async function decode(i, high) {
+    const image = new Image()
+    image.decoding = 'async'
+    image.fetchPriority = i === target ? 'high' : 'low'
+    image.src = frameUrl(variant, i, high)
+    await image.decode()
+    return image
+  }
+  function load() {
+    if (disposed || !ctx) return
+    for (const i of queue) {
+      if (pending.size >= (detail ? 3 : 4)) break
+      if (i < 0 || i > last || pending.has(i) || frames.has(i) || failed.has(i)) continue
+      const batch = pending
+      batch.add(i)
+      const high = detail
+      decode(i, high).catch(error => {
+        if (!high || disposed || pending !== batch || !queue.includes(i)) throw error
+        return decode(i, false)
+      }).then(image => {
+        if (disposed || pending !== batch || !queue.includes(i)) return
+        frames.set(i, image)
+        if (shown === -1 || i === target || Math.abs(i - target) < Math.abs(shown - target)) requestDraw()
+      }).catch(() => {
+        if (batch === pending && queue.includes(i)) {
+          failed.add(i)
+          if (i === target) requestDraw()
+        }
+      }).finally(() => {
+        if (batch !== pending) return
+        batch.delete(i)
+        load()
+      })
+    }
+  }
+  function update(position) {
+    const next = reduced ? 0 : position
+    if (next !== progress) {
+      progress = next
+      const previous = target
+      target = Math.round(progress * last)
+      if (target !== previous) {
+        direction = Math.sign(target - previous)
+        prioritize()
+      }
+      requestDraw()
+    }
+    const index = variant.chapters.reduce((at, cue, i) => position >= cue.progress ? i : at, 0)
+    if (index !== chapter) {
+      chapter = index
+      onChapter(index)
+    }
+    // 书签经过画心时不叠文字；先收住右侧的高光，再从右侧引入下一句词。
+    const exit = ease(.01, .225, progress)
+    const shade = ease(.705, .812, progress)
+    const enter = ease(.76, .945, progress)
+    const hideCopy = exit >= .98 && enter <= .02
+    if (immersed !== hideCopy) {
+      immersed = hideCopy
+      onImmersion(immersed)
+    }
+    if (atEnd !== (position >= .9995)) {
+      atEnd = position >= .9995
+      onEnd(atEnd)
+    }
+    stage.style.setProperty('--progress', position.toFixed(5))
+    stage.style.setProperty('--exit', exit.toFixed(5))
+    stage.style.setProperty('--shade', shade.toFixed(5))
+    stage.style.setProperty('--enter', enter.toFixed(5))
+  }
+  measure()
+  const observer = new ResizeObserver(measure)
+  observer.observe(canvas)
+  window.addEventListener('resize', measure)
+  const trigger = ScrollTrigger.create({
+    trigger: track,
+    start: 'top top',
+    end: () => `+=${Math.max(1, track.offsetHeight - stage.offsetHeight)}`,
+    onUpdate: self => update(self.progress),
+    onRefresh: self => update(self.progress),
+  })
+  update(trigger.progress)
+  prioritize()
+  return () => {
+    disposed = true
+    trigger.kill()
+    cancelAnimationFrame(raf)
+    observer.disconnect()
+    window.removeEventListener('resize', measure)
+    frames.clear()
+  }
+}

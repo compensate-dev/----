@@ -1,0 +1,230 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
+import './style.css'
+import { Mark, Studio } from './Ornament.jsx'
+import { Archive, ShowcaseDialog } from './Archive.jsx'
+import { products, variants } from './products.js'
+import { attachSequence, frameUrl } from './sequence.js'
+import usePlayback from './usePlayback.js'
+
+const deskKey = 'liyu-wenwu-desk-v1'
+const format = n => String(n).padStart(2, '0')
+const ease = [.22, .68, .22, 1]
+
+function readDesk() {
+  try {
+    const list = JSON.parse(localStorage.getItem(deskKey))
+    return Array.isArray(list) ? [...new Set(list.filter(id => products.some(p => p.id === id)))] : []
+  } catch { return [] }
+}
+
+function Arrow({ angle = 0 }) {
+  return <svg width="28" height="16" viewBox="0 0 28 16" fill="none" aria-hidden="true" style={{transform:`rotate(${angle}deg)`}}>
+    <path d="M1 8h25m-7-6 7 6-7 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+  </svg>
+}
+
+function Sound() {
+  const music = useRef(null)
+  const [playing, setPlaying] = useState(false)
+  const [error, setError] = useState(false)
+  async function toggle() {
+    if (!music.current.paused) return music.current.pause()
+    music.current.volume = .32
+    setError(false)
+    try { await music.current.play() } catch { setError(true) }
+  }
+  return <>
+    <audio ref={music} preload="none" loop src="../assets/audio/background-music.mp3"
+      onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}/>
+    <button type="button" className="sound-control inline-flex items-center justify-center"
+      aria-label={playing ? '暂停背景音乐' : '播放背景音乐'} aria-pressed={playing} onClick={toggle}>
+      {[5, 12, 19, 10, 15].map((height, i) => <i key={i} style={{height, animationDelay:`-${i * .31}s`}}/>)}
+    </button>
+    {error && <span role="status" className="music-error">音乐暂时无法播放</span>}
+  </>
+}
+
+function Header({ count, onDesk }) {
+  const [menu, setMenu] = useState(false)
+  const [past, setPast] = useState(false)
+  const trigger = useRef(null)
+  useEffect(() => {
+    const check = () => setPast(window.scrollY > 54)
+    const close = e => {
+      if (menu && e.key === 'Escape') { setMenu(false); trigger.current.focus() }
+    }
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    window.addEventListener('keydown', close)
+    return () => {
+      window.removeEventListener('scroll', check)
+      window.removeEventListener('keydown', close)
+    }
+  }, [menu])
+  return <header className={`mast fixed top-0 inset-x-0 z-30 ${past ? 'is-past' : ''} ${menu ? 'is-expanded' : ''}`}
+    onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false) }}>
+    <div className="mast-inner flex items-center justify-between">
+      <a href="../index.html" className="site-mark inline-flex items-center" aria-label="一梦江愁，返回首页"><Mark/>一梦江愁</a>
+      <nav id="site-links" className="site-links flex items-center" aria-label="主导航" onClick={() => setMenu(false)}>
+        <a href="story.html">生平叙事</a>
+        <a aria-current="page" href="#bookmark">文创雅集</a>
+        <a href="learn.html">词学书斋</a>
+        <a href="#cong-ci-dao-wu" className="mobile-link">器物图录</a>
+      </nav>
+      <div className="site-tools flex items-center">
+        <button className="desk-toggle flex items-center" onClick={() => { setMenu(false); onDesk() }} aria-haspopup="dialog">
+          <svg width="18" height="21" viewBox="0 0 18 21" fill="none" aria-hidden="true"><path d="M2.5 2h13v17L9 14.3 2.5 19Z" fill={count ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.15"/></svg>
+          <span>案头</span>{count > 0 && <small>{count}</small>}
+        </button>
+        <span className="tool-rule"/><Sound/>
+        <button ref={trigger} className="menu-toggle" aria-expanded={menu} aria-controls="site-links"
+          aria-label={menu ? '收起导航' : '展开导航'} onClick={() => setMenu(!menu)}><i/><i/></button>
+      </div>
+    </div>
+  </header>
+}
+
+function TransportIcon({ playing, end }) {
+  return <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
+    {playing ? <path d="M4 3h4v14H4zm8 0h4v14h-4z"/>
+      : end ? <path d="M4 6a7 7 0 1 1-.7 6M4 2v4h4" stroke="currentColor" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6"/>
+      : <path d="M5 3.6a1 1 0 0 1 1.52-.85l10.28 6.4a1 1 0 0 1 0 1.7l-10.28 6.4A1 1 0 0 1 5 16.4Z"/>}
+  </svg>
+}
+
+function Hero({ variant, onSelect, onOpen, blocked }) {
+  const track = useRef(null), stage = useRef(null), canvas = useRef(null)
+  const reduced = useReducedMotion()
+  const [index, setIndex] = useState(0)
+  const [end, setEnd] = useState(false)
+  const [immersed, setImmersed] = useState(false)
+  const { playing, toggle, stop } = usePlayback(track, stage, blocked || reduced)
+  const { chapters } = variant
+  const last = index === chapters.length - 1
+  // 在文字完全退场的空镜中换排版；滚动方向改变时不依赖定时器。
+  const closing = !reduced && last
+  const cue = chapters[reduced || closing ? index : 0] || chapters[0]
+  const transportLabel = playing ? '暂停短片' : end ? '重播短片' : immersed || closing ? '继续播放' : '播放短片'
+  const item = products.find(p => p.id === variant.productId)
+  useLayoutEffect(() => attachSequence({
+    track:track.current, stage:stage.current, canvas:canvas.current,
+    variant, reduced, onChapter:setIndex, onEnd:setEnd, onImmersion:setImmersed,
+  }), [variant, reduced])
+
+  function jump(i) {
+    stop()
+    const behavior = reduced ? 'instant' : 'smooth'
+    const range = track.current.offsetHeight - stage.current.offsetHeight
+    const top = track.current.getBoundingClientRect().top + window.scrollY
+    const point = reduced ? chapters[i].progress : chapters[i].shot
+    window.scrollTo({ top:top + Math.ceil(range * point), behavior })
+  }
+  return <section id="bookmark" className="sequence-track" ref={track} aria-label={variant.label}>
+    <div className={`stage sticky top-0 isolate overflow-hidden${immersed ? ' is-immersed' : ''}`} ref={stage}>
+      <Studio/>
+      <motion.div className="film absolute inset-0 pointer-events-none" key={variant.id}
+        initial={{ opacity: .6 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : .6 }}>
+        <canvas className="block w-full h-full" ref={canvas} role="img" aria-label={item.alt}/>
+        <img className="film-still" src={frameUrl(variant, 0)} alt="" onError={event => {
+          event.currentTarget.onerror = null
+          if (!event.currentTarget.src.endsWith(item.img.split('/').pop())) event.currentTarget.src = item.img
+        }}/>
+      </motion.div>
+      <div className="engraving absolute inset-0 pointer-events-none"/>
+      <div className={`exhibit-copy absolute${closing ? ' is-closing' : ''}`} inert={immersed}>
+        <div className="edition flex items-center">
+          <i aria-hidden="true"/><span>词意书签</span><b/> <span lang="en">BOOKMARK &nbsp;{format(variants.indexOf(variant) + 1)}</span>
+        </div>
+        <div className="chapter-stack grid" aria-live="polite" aria-atomic="true">
+          <AnimatePresence>
+            <motion.div key={variant.id} className="chapter col-start-1 row-start-1"
+              initial={{opacity:0, y:reduced ? 0 : 16}} animate={{opacity:1, y:0}} exit={{opacity:0, y:reduced ? 0 : -10}}
+              transition={{duration:reduced ? 0 : .38, ease}}>
+              <div className="nameplate flex items-center">
+                <h1>{cue.title}</h1>
+                <span className="seal" aria-label="相见欢">相见欢</span>
+              </div>
+              <p className="verse">{cue.subtitle}</p>
+              <p className="intro">{cue.lines.map(line => <span className="block" key={line}>{line}</span>)}</p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+        <div className="exhibit-actions flex items-center">
+          {!reduced && <button type="button" className="play-cta inline-flex items-center justify-center"
+            onClick={toggle}><TransportIcon playing={playing} end={end}/>{transportLabel}</button>}
+          <button type="button" className="details-cta inline-flex items-center justify-center"
+            onClick={() => onOpen(item.id)} aria-haspopup="dialog">细看书签<Arrow angle={-45}/></button>
+          {variants.length > 1 && <select aria-label="选择书签款式" value={variant.id} onChange={e => onSelect(e.target.value)}>
+            {variants.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}
+          </select>}
+        </div>
+      </div>
+      <div className="stage-bottom absolute flex items-center justify-between">
+        <button className="scroll-cue inline-flex items-center"
+          aria-label={immersed ? transportLabel : last ? '回到卷首' : '滚动探索，前往下一幕'}
+          onClick={immersed ? toggle : () => jump(last ? 0 : index+1)}>
+          <span className="down flex items-center justify-center">
+            {immersed ? <TransportIcon playing={playing} end={end}/> : <Arrow angle={last ? -90 : 90}/>}
+          </span>
+          <span>{immersed ? transportLabel : last ? '回到卷首' : '滚动探索'}</span>
+          {!immersed && <small lang="en">{last ? 'RESTART' : 'SCROLL'}</small>}
+        </button>
+        <div className="folio flex items-center" role="group" aria-label="书签分幕">
+          <AnimatePresence initial={false} mode="wait">
+            <motion.span className="current" key={index} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
+              transition={{duration:reduced ? 0 : .12}}>{format(index+1)}</motion.span>
+          </AnimatePresence>
+          <div className="segments flex">{chapters.map((ch, i) =>
+            <button key={ch.progress} onClick={() => jump(i)} aria-current={index === i ? 'step' : undefined}
+              style={{'--start':ch.progress,'--length':(chapters[i+1]?.progress ?? 1) - ch.progress}}
+              aria-label={`第${i+1}幕：${ch.title}`} title={ch.title}><i/></button>)}</div>
+          <span className="total">{format(chapters.length)}</span>
+        </div>
+        <a href="#cong-ci-dao-wu" onClick={stop} className="archive-link inline-flex items-center">
+          <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M1 1h5.5v5.5H1ZM10.5 1H16v5.5h-5.5ZM1 10.5h5.5V16H1ZM10.5 10.5H16V16h-5.5Z"/>
+          </svg>器物图录<small lang="en">ARCHIVE</small>
+        </a>
+      </div>
+    </div>
+  </section>
+}
+
+function App() {
+  const [saved, setSaved] = useState(readDesk)
+  const [view, setView] = useState(null)
+  const [variant, setVariant] = useState(variants[0])
+  function toggle(id) {
+    const next = saved.includes(id) ? saved.filter(key => key !== id) : [...saved, id]
+    setSaved(next)
+    try { localStorage.setItem(deskKey, JSON.stringify(next)) } catch { /* 隐私模式下仅保留本页收藏 */ }
+  }
+  useEffect(() => {
+    const sync = event => { if (!event.key || event.key === deskKey) setSaved(readDesk()) }
+    window.addEventListener('storage', sync)
+    if (location.hash === '#cong-ci-dao-wu') document.getElementById('cong-ci-dao-wu').scrollIntoView({behavior:'instant'})
+    return () => window.removeEventListener('storage', sync)
+  }, [])
+  function select(id) {
+    setVariant(variants.find(v => v.id === id))
+    window.scrollTo({top:0, behavior:'instant'})
+  }
+  return <MotionConfig reducedMotion="user">
+    <a href="#cong-ci-dao-wu" className="skip-movie">跳过动画，查看器物图录</a>
+    <Header count={saved.length} onDesk={() => setView('desk')}/>
+    <main id="main-content">
+      <Hero variant={variant} onOpen={setView} onSelect={select} blocked={!!view}/>
+      <Archive saved={saved} onOpen={setView} onToggle={toggle}/>
+    </main>
+    <footer className="atelier-foot flex flex-wrap items-center justify-between">
+      <a href="../index.html" className="site-mark inline-flex items-center"><Mark/>一梦江愁</a>
+      <button onClick={() => document.querySelector('.ai-guide-seal')?.click()} aria-controls="aiGuidePanel">问梦客</button>
+      <a href="#bookmark" className="flex items-center gap-3">回到卷首 <Arrow angle={-90}/></a>
+    </footer>
+    <ShowcaseDialog view={view} onClose={() => setView(null)} onOpen={setView} saved={saved} onToggle={toggle}/>
+  </MotionConfig>
+}
+
+createRoot(document.getElementById('atelier')).render(<App/>)

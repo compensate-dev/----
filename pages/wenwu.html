@@ -1,27 +1,28 @@
-<!doctype html><html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>文创雅集｜一梦江愁</title>
-<link rel="stylesheet" href="../css/style.css?v=f179"><link rel="stylesheet" href="../css/halls.css">
-<script defer src="../js/script.js?v=f178"></script><script defer src="../js/ai-guide.js?v=f143"></script><script defer src="../js/mode.js"></script></head>
-<body class="collection">
-<header class="hallbar"><a href="../index.html"><b>煜</b> 一梦江愁</a><nav aria-label="主导航"><a href="story.html">生平叙事</a><a aria-current="page" href="wenwu.html">文创雅集</a><a href="learn.html">词学书斋</a></nav></header>
-<main id="main-content"><section class="feature"><img id="exhibit" alt="月钩梧桐签" src="../assets/image/shop-bookmark.jpg"><div><small>南唐词意　／　器物六品</small><h1>文创雅集</h1><p>无言独上西楼，月如钩。</p><button id="inspect">细看 · 月钩梧桐签　⟶</button><div class="folio"><button aria-label="上一件">←</button><output>02</output><i></i> 06 <button aria-label="下一件">→</button></div></div></section>
-<section class="catalog" id="cong-ci-dao-wu"><h2>案上清供 <small>概念陈列 · 非卖品</small></h2>
-<!-- 复用原有器物资料、梦客问答和本机案头收藏。 -->
-<div class="shop-shell" data-concept-gallery></div></section></main>
-<script>
-// 展签沿用下方陈列顺序，切换展品不影响读者的筛选结果。
-window.addEventListener('DOMContentLoaded',()=>{
-  const items=[...document.querySelectorAll('.concept-art')],hero=document.querySelector('.feature'),image=hero.querySelector('img');
-  let at=1;
-  hero.querySelector('#inspect').onclick=()=>items[at].click();
-  hero.querySelectorAll('.folio button').forEach((button,i)=>button.onclick=()=>{
-    at=(at+(i?1:-1)+items.length)%items.length;
-    const item=items[at],name=item.closest('article').querySelector('.concept-name').textContent;
-    image.src=item.querySelector('img').src;image.alt=name;
-    hero.querySelector('p').textContent=item.closest('article').querySelector('.concept-meta').textContent;
-    hero.querySelector('output').textContent=String(at+1).padStart(2,'0');
-    hero.querySelector('#inspect').textContent='细看 · '+name+'　⟶';
-    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)image.animate([{opacity:.35,transform:'scale(1.03)'},{opacity:1,transform:'none'}],{duration:620});
-  });
-});
-</script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090a0b">
+  <meta name="description" content="从李煜《相见欢》的一钩月，看到书页间的一叶梧桐。文创雅集，珍藏词中的六件器物。">
+  <title>月钩梧桐签 · 文创雅集｜一梦江愁</title>
+  <link rel="preload" href="../assets/image/bookmarks/autumn-1x/frame_000.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="../assets/font/atelier-brush.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face{font-family:AtelierBrush;src:url("../assets/font/atelier-brush.woff2") format("woff2");font-display:swap}
+    @font-face{font-family:AtelierKai;src:url("../assets/font/atelier-kai.woff2") format("woff2");font-display:swap}
+  </style>
+  <link rel="stylesheet" href="../js/wenwu-build/atelier.css?v=moon-pan">
+  <script defer src="../js/mode.js"></script>
+  <script defer src="../js/ai-guide.js?v=atelier1"></script>
+  <script defer src="../js/wenwu-build/atelier.js?v=moon-detail"></script>
+</head>
+<body class="atelier-page" style="background-color:#090a0b">
+  <div id="atelier">
+    <div class="opening-still">
+      <img src="../assets/image/bookmarks/autumn-1x/frame_000.webp" fetchpriority="high" alt="月钩梧桐签">
+      <noscript><p>月钩梧桐签 · 无言独上西楼，月如钩。</p><a href="../index.html">返回一梦江愁</a></noscript>
+    </div>
+  </div>
+</body>
+</html>
