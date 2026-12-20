@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
+import { MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import './style.css'
 import { Mark, Studio } from './Ornament.jsx'
 import { Archive, ShowcaseDialog } from './Archive.jsx'
@@ -94,19 +94,28 @@ function TransportIcon({ playing, end }) {
   </svg>
 }
 
-// 两件展品共用一个展台。切换器独立于文案，空镜和播放途中也能换展品。
+function ObjectGlyph({ id }) {
+  if (id === 'tape') return <>
+    <ellipse cx="16" cy="11" rx="9" ry="7"/>
+    <ellipse cx="16" cy="11" rx="4.4" ry="3.2"/>
+    <path d="M25 11v6c0 4-4 7-9 7H3l2-3-2-3h13M7 11v7"/>
+    <path d="M9 21q1.5-1.4 3 0t3 0" strokeWidth="1"/>
+  </>
+  if (id === 'seal') return <path d="M5 18h18l1 4H4l1-4ZM6 25h16M8 18v-2c0-2 4-2 3-5L9.8 7.4C8 1.8 20 1.8 18.2 7.4L17 11c-1 3 3 3 3 5v2M11 11h6"/>
+  return <>
+    <path d="M7 3h14v22l-7-5-7 5V3Z"/>
+    <path d="M15.3 6.7a4.2 4.2 0 1 0 2.5 6.8 4 4 0 0 1-2.5-6.8Z" strokeWidth="1"/>
+  </>
+}
+
+// 切换器独立于文案，空镜和播放途中也能换展品。
 function ObjectPicker({ variant, onSelect }) {
   return <div className="object-picker" role="group" aria-label="切换展品">
     {variants.map(v => <button type="button" key={v.id} aria-pressed={v === variant}
       onClick={() => onSelect(v)} title={v.chapters[0].title}>
       <svg viewBox="0 0 28 28" width="25" height="25" fill="none" stroke="currentColor"
         strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        {v.id === 'seal' ?
-          <path d="M5 18h18l1 4H4l1-4ZM6 25h16M8 18v-2c0-2 4-2 3-5L9.8 7.4C8 1.8 20 1.8 18.2 7.4L17 11c-1 3 3 3 3 5v2M11 11h6"/>
-        : <>
-          <path d="M7 3h14v22l-7-5-7 5V3Z"/>
-          <path d="M15.3 6.7a4.2 4.2 0 1 0 2.5 6.8 4 4 0 0 1-2.5-6.8Z" strokeWidth="1"/>
-        </>}
+        <ObjectGlyph id={v.id}/>
       </svg>
       <span>{v.kind}</span>
     </button>)}
@@ -119,7 +128,7 @@ function Hero({ variant, onSelect, onOpen, blocked }) {
   const [index, setIndex] = useState(0)
   const [end, setEnd] = useState(false)
   const [immersed, setImmersed] = useState(false)
-  const { playing, toggle, stop } = usePlayback(track, stage, blocked || reduced)
+  const { playing, toggle, stop } = usePlayback(track, stage, blocked || reduced, variant.duration)
   const { chapters } = variant
   const last = index === chapters.length - 1
   // 在文字完全退场的空镜中换排版；滚动方向改变时不依赖定时器。
@@ -161,8 +170,8 @@ function Hero({ variant, onSelect, onOpen, blocked }) {
         }}/>
       </motion.div>
       <div className="engraving absolute inset-0 pointer-events-none"/>
-      {variant.id === 'seal' && !reduced &&
-        <div className="seal-interlude" aria-hidden="true">{chapters[1].title}</div>}
+      {variant.interlude && !reduced &&
+        <div className="object-interlude" aria-hidden="true">{chapters[1].title}</div>}
       <ObjectPicker variant={variant} onSelect={changeObject}/>
       <div className={`exhibit-copy absolute${closing ? ' is-closing' : ''}`} inert={immersed}>
         <div className="edition flex items-center">
@@ -197,17 +206,6 @@ function Hero({ variant, onSelect, onOpen, blocked }) {
           <span>{immersed ? transportLabel : last ? '回到卷首' : '滚动探索'}</span>
           {!immersed && <small lang="en">{last ? 'RESTART' : 'SCROLL'}</small>}
         </button>
-        <div className="folio flex items-center" role="group" aria-label={`${variant.kind}分幕`}>
-          <AnimatePresence initial={false} mode="wait">
-            <motion.span className="current" key={index} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
-              transition={{duration:reduced ? 0 : .12}}>{format(index+1)}</motion.span>
-          </AnimatePresence>
-          <div className="segments flex">{chapters.map((ch, i) =>
-            <button key={ch.progress} onClick={() => jump(i)} aria-current={index === i ? 'step' : undefined}
-              style={{'--start':ch.progress,'--length':(chapters[i+1]?.progress ?? 1) - ch.progress}}
-              aria-label={`第${i+1}幕：${ch.title}`} title={ch.title}><i/></button>)}</div>
-          <span className="total">{format(chapters.length)}</span>
-        </div>
         <a href="#cong-ci-dao-wu" onClick={stop} className="archive-link inline-flex items-center">
           <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" aria-hidden="true">
             <path d="M1 1h5.5v5.5H1ZM10.5 1H16v5.5h-5.5ZM1 10.5h5.5V16H1ZM10.5 10.5H16V16h-5.5Z"/>

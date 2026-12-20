@@ -92,18 +92,19 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
 .details-cta:hover { background-color:#fff1; border-color:var(--paper) }
 .details-cta:hover svg { translate:2px -2px }
 
-/* 展台侧边的双签始终可点，不跟随分幕展签一起淡出。 */
+/* 分隔线随每一对相邻展签排布，不穿过中间的图标。 */
 .object-picker {
+  --picker-gap:clamp(16px,2.7svh,30px);
   position:absolute; z-index:2; right:clamp(14px,2.45vw,52px); top:48%; transform:translateY(-50%);
-  display:flex; flex-direction:column; align-items:center; gap:clamp(18px,3svh,32px);
+  display:flex; flex-direction:column; align-items:center; gap:var(--picker-gap);
   color:#d4c7b3; text-shadow:0 1px 6px #000
 }
-.object-picker::after {
-  content:""; position:absolute; height:clamp(12px,2svh,24px); width:1px; top:50%; left:50%;
-  transform:translate(-50%,-50%); background:var(--line); pointer-events:none
+.object-picker button+button::before {
+  content:""; position:absolute; height:calc(var(--picker-gap) * .68); width:1px;
+  top:calc(var(--picker-gap) * -.5); transform:translateY(-50%); background:var(--line); pointer-events:none
 }
 .object-picker button {
-  display:flex; align-items:center; flex-direction:column; justify-content:center; gap:7px;
+  position:relative; display:flex; align-items:center; flex-direction:column; justify-content:center; gap:7px;
   min-width:48px; padding:4px 0; font:14px/1.4 var(--serif); letter-spacing:.17em; white-space:nowrap
 }
 .object-picker span { padding-left:.17em }
@@ -130,9 +131,28 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
 [data-object=seal] .play-cta { background:#f1b28b; border-color:#f1b28b }
 [data-object=seal] .play-cta:hover { background:#ffcca7; border-color:#ffcca7 }
 [data-object=seal] .object-picker button[aria-pressed=true] svg { background:#b64129; border-color:#ed9678; color:#fff0d7; box-shadow:0 0 0 3px #170c09,0 0 0 4px #cc654769 }
-.seal-interlude { display:none }
+.object-interlude { display:none }
 
-/* 页码与可点击分幕刻度 */
+/* 胶带：纸面保留原有明度，花色只染展签，烟青色衬出卷边。 */
+[data-object=tape] .studio {
+  background:radial-gradient(ellipse 33% 54% at 70% 47%,#28383893,transparent 96%),
+    linear-gradient(115deg,#100d0f,transparent 58%)
+}
+[data-object=tape] .pool-light { left:65%; top:77%; background:radial-gradient(ellipse,#dfaa9d14,transparent 68%) }
+[data-object=tape] .film-still {
+  left:63%; top:50%; height:min(86svh,51vw);
+  mask-image:linear-gradient(transparent,#000 13%,#000 78%,transparent)
+}
+[data-object=tape] .film canvas { filter:none }
+[data-object=tape] .verse,[data-object=tape] .object-interlude { color:#edbfb5 }
+[data-object=tape] .play-cta { background:#e8b6ab; border-color:#e8b6ab; color:#281615 }
+[data-object=tape] .play-cta:hover { background:#ffcec2; border-color:#ffcec2 }
+[data-object=tape] .object-picker button[aria-pressed=true] { color:#f2c6ba }
+[data-object=tape] .object-picker button[aria-pressed=true] svg {
+  color:#341e20; background:#e6b4aa; border-color:#ffe1d8; box-shadow:0 0 0 3px #140f10,0 0 0 4px #ce978f80
+}
+
+/* 画面下沿只保留探索和图录两个入口。 */
 .stage-bottom { bottom:clamp(22px,5.6svh,74px); inset-inline:var(--gutter); color:#d8d0bf; height:44px }
 .stage-bottom button,.archive-link { min-height:44px }
 .stage-bottom small { color:#ab9f8a; font-size:10px }
@@ -141,13 +161,6 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
 .down svg { width:19px; transition:translate .25s }
 .scroll-cue:hover .down svg { translate:0 3px }
 .archive-link svg,.scroll-cue:hover,.archive-link:hover { color:var(--gold) }
-.folio { position:absolute; left:50%; transform:translateX(-50%); gap:18px; font:17px/1 Georgia,serif; color:#edd2a3; font-variant-numeric:tabular-nums; letter-spacing:.06em }
-.total { font-size:14px; color:#a79e91 }
-.segments button { width:clamp(40px,4.3vw,76px); padding:0 3px; position:relative }
-.segments i { display:block; height:2px; background:#9d918055; transition:background .25s }
-.segments i:after { content:""; display:block; height:100%; background:#edc88e; transform-origin:left; transform:scaleX(clamp(0,(var(--progress) - var(--start)) / var(--length),1)) }
-.segments button[aria-current] i { background:#b89461 }
-.segments button:hover i { background:#efce94 }
 .atelier-foot { padding:50px var(--gutter) 70px; color:var(--muted); gap:24px }
 .atelier-foot .site-mark { font-size:26px }
 .atelier-foot .site-mark svg { width:34px }
@@ -199,29 +212,34 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
   .exhibit-actions { margin-top:2.35svh }
   .play-cta,.details-cta { height:clamp(40px,5.4svh,52px); font-size:14px; padding:0 clamp(14px,4.5vw,26px); gap:8px }
   .stage-bottom { bottom:max(2.8svh,env(safe-area-inset-bottom)); }
-  .folio { gap:10px; font-size:15px }
-  .segments button { width:clamp(30px,8.8vw,44px); padding-inline:2px }
   .scroll-cue,.archive-link { font-size:13px; gap:8px; letter-spacing:.05em }
   .down { width:28px; height:28px }
-  .object-picker { left:var(--gutter); right:auto; top:29.4%; gap:2.5svh }
-  .object-picker button { gap:5px; font-size:13px }
+  .object-picker { left:var(--gutter); right:auto; top:29.4%; --picker-gap:clamp(5px,2svh,21px) }
+  .object-picker button { gap:4px; font-size:13px; padding:2px 0 }
   .object-picker svg { width:clamp(34px,4.7svh,44px); height:clamp(34px,4.7svh,44px) }
-  .object-picker::after { height:1.65svh }
   [data-object=seal] .film-still { left:54%; top:29.8%; height:min(59.4svh,114.48vw) }
   [data-object=seal] .studio { background:radial-gradient(ellipse 62% 34% at 54% 29%,#41180eab,transparent) }
   [data-object=seal] .pool-light { left:54%; top:47% }
   [data-object=seal] .verse { font-size:min(5.95vw,3.1svh) }
+  [data-object=tape] .film-still { left:54%; top:29.8%; height:min(43svh,72vw) }
+  [data-object=tape] .studio { background:radial-gradient(ellipse 64% 30% at 60% 29%,#23343299,transparent) }
+  [data-object=tape] .pool-light { left:55%; top:46% }
+  [data-object=tape] .verse { font-size:min(5.55vw,3svh); letter-spacing:.075em }
   /* 窄屏空出的下半幅只留四字题签，聚合前随滚动隐去。 */
-  .seal-interlude {
+  .object-interlude {
     position:absolute; top:78%; left:50%; transform:translate(-50%,-50%);
     display:flex; align-items:center; gap:1em; color:#e0b491; white-space:nowrap;
     font:clamp(18px,2.6svh,30px)/1.4 var(--kai); letter-spacing:.4em;
     opacity:var(--interlude,0); pointer-events:none
   }
-  .seal-interlude::before,.seal-interlude::after {
-    content:""; width:8vw; height:1px; background:linear-gradient(90deg,transparent,#c28f60aa)
+  .object-interlude::before,.object-interlude::after {
+    content:""; width:8vw; height:1px; opacity:.62; background:linear-gradient(90deg,transparent,currentColor)
   }
-  .seal-interlude::after { margin-left:-.4em; transform:scaleX(-1) }
+  .object-interlude::after { margin-left:-.4em; transform:scaleX(-1) }
+  @media (max-height:680px) {
+    .object-picker { --picker-gap:1svh; top:30% }
+    .object-picker button { gap:2px; font-size:12px; padding:1px 0 }
+  }
 }
 @media (max-width:560px) {
   :root { --gutter:5.3vw; --header-h:clamp(56px,8.6svh,78px) }
@@ -253,17 +271,22 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
   .stage-bottom { bottom:2.4svh }
   .scroll-cue,.archive-link { font-size:12px; gap:8px }
   .down { width:26px; height:26px }
-  .object-picker { gap:12px }
+  .object-picker { --picker-gap:clamp(5px,2.2svh,12px); top:50% }
   .object-picker button { gap:3px; font-size:12px }
   .object-picker svg { width:34px; height:34px; padding:6px }
-  .object-picker::after { height:8px }
 }
 @media (max-height:380px) {
   .edition { display:none }
   .stage-bottom { bottom:0 }
   .exhibit-copy { top:49% }
 }
-@media (max-width:620px) and (min-aspect-ratio:1/1) and (max-height:509px) {
+/* 接近方形的横屏给展品切换器留一列，末幕入场也不覆盖按钮。 */
+@media (min-width:686px) and (max-width:860px) and (orientation:landscape) {
+  .exhibit-copy.is-closing { left:52vw; transform:translate3d(calc((1 - var(--enter))*2vw),-48%,0) }
+  .play-cta,.details-cta { padding-inline:13px; gap:6px; font-size:13px }
+  .verse { font-size:min(2.8vw,22px) }
+}
+@media (max-width:720px) and (min-aspect-ratio:1/1) and (max-height:509px) {
   .exhibit-copy.is-closing { left:auto; right:4vw }
   .play-cta,.details-cta { padding-inline:10px }
   .play-cta svg,.details-cta svg { display:none }
@@ -271,8 +294,8 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
   .mast { pointer-events:none }
   .mast-inner > * { pointer-events:auto }
   .mast.is-past:not(.is-expanded) { background:linear-gradient(#040404bd,transparent); mask-image:linear-gradient(90deg,#000 33%,transparent 41%,transparent 59%,#000 67%) }
-  .object-picker { top:calc(var(--header-h)/2); right:auto; left:50%; transform:translate(-50%,-50%); flex-direction:row }
-  .object-picker::after { display:none }
+  .object-picker { top:calc(var(--header-h)/2); right:auto; left:50%; transform:translate(-50%,-50%); flex-direction:row; gap:2px }
+  .object-picker button+button::before { display:none }
   .object-picker button { padding:0; min-height:44px }
   .object-picker svg { display:none }
   .object-picker button[aria-pressed=true] span { border-bottom:1px solid }

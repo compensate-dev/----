@@ -47,14 +47,44 @@ function sealFrame(p) {
   return mix(72, 96, (p - .81) / .19)
 }
 
+// 原片已有微距推进，交卷时略退，让纸带的弧线越过画心；
+// 收尾跟着卷芯向左停住，把右侧的薄雾留给落款。
+function tapeCamera(p, width, height, portrait) {
+  const unfold = ease(.055, .37, p)
+  const macro = ease(.37, .53, p) * (1 - ease(.58, .73, p))
+  const rest = ease(.61, .88, p)
+  const middle = unfold - rest
+  const bookend = portrait ? Math.min(height * .43, width * .72) : Math.min(height * .86, width * .51)
+  const full = portrait ? Math.min(height * .59, width * .9) : Math.min(height * 1.04, width * .62)
+  const h = mix(bookend, full, middle) * (1 - .09 * macro)
+  const cx = width * (portrait ? .54 - .055 * unfold - .055 * macro + .01 * rest
+    : .63 - .14 * unfold - .04 * macro - .215 * rest)
+  const cy = height * (portrait ? .298 + .16 * middle : .5 + .026 * middle)
+  return { h, cx, cy }
+}
+
+// 纸带在第 93 帧横贯画面；给这一弧和第 150 帧开始的生花各留一拍。
+function tapeFrame(p) {
+  if (p < .18) return mix(0, 33, p / .18)
+  if (p < .42) return mix(33, 93, (p - .18) / .24)
+  if (p < .62) return mix(93, 150, (p - .42) / .2)
+  if (p < .86) return mix(150, 205, (p - .62) / .24)
+  return mix(205, 241, (p - .86) / .14)
+}
+
+const shots = {
+  autumn: { camera: bookmarkCamera, frame: (p, last) => p * last },
+  seal: { camera: sealCamera, frame: sealFrame },
+  tape: { camera: tapeCamera, frame: tapeFrame },
+}
+
 // 与浏览器原生滚动共用一条时间轴。滚动期间只更新画布和 CSS 变量，
 // React 只在切换章节时更新；不劫持滚轮、触屏或键盘事件。
 export function attachSequence({ track, stage, canvas, variant, reduced, onChapter, onEnd, onImmersion }) {
   const ctx = canvas.getContext('2d', { alpha: false })
   const last = variant.count - 1
-  const seal = variant.id === 'seal'
-  const camera = seal ? sealCamera : bookmarkCamera
-  const frameAt = p => Math.round(seal ? sealFrame(p) : p * last)
+  const { camera, frame } = shots[variant.id]
+  const frameAt = p => Math.round(frame(p, last))
   const frames = new Map()
   const failed = new Set()
   let pending = new Set(), preview
@@ -66,8 +96,10 @@ export function attachSequence({ track, stage, canvas, variant, reduced, onChapt
   // 素材边缘收黑，横移时不露出矩形画框。
   const fade = ctx?.createLinearGradient(0, 0, 0, 1)
   fade?.addColorStop(0, '#000')
-  fade?.addColorStop(.07, 'transparent')
-  fade?.addColorStop(.88, 'transparent')
+  const topFade = variant.id === 'tape' ? .13 : .07
+  const bottomFade = variant.id === 'tape' ? .78 : .88
+  fade?.addColorStop(topFade, 'transparent')
+  fade?.addColorStop(bottomFade, 'transparent')
   fade?.addColorStop(1, '#000')
   const sides = ctx?.createLinearGradient(0, 0, 1, 0)
   sides?.addColorStop(0, '#000')
@@ -109,8 +141,8 @@ export function attachSequence({ track, stage, canvas, variant, reduced, onChapt
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(image, 0, 0, 1, 1)
     ctx.fillStyle = fade
-    ctx.fillRect(0, 0, 1, .07)
-    ctx.fillRect(0, .88, 1, .12)
+    ctx.fillRect(0, 0, 1, topFade)
+    ctx.fillRect(0, bottomFade, 1, 1 - bottomFade)
     ctx.fillStyle = sides
     ctx.fillRect(0, 0, .055, 1)
     ctx.fillRect(.945, 0, .055, 1)
@@ -211,7 +243,7 @@ export function attachSequence({ track, stage, canvas, variant, reduced, onChapt
       onChapter(index)
     }
     // 物件经过画心时不叠文字；先收住右侧的高光，再从右侧引入下一句词。
-    const exit = ease(.01, seal ? .165 : .225, progress)
+    const exit = ease(.01, variant.id === 'seal' ? .165 : .225, progress)
     const shade = ease(.705, .812, progress)
     const enter = ease(.76, .945, progress)
     const hideCopy = exit >= .98 && enter <= .02
@@ -227,7 +259,7 @@ export function attachSequence({ track, stage, canvas, variant, reduced, onChapt
     stage.style.setProperty('--exit', exit.toFixed(5))
     stage.style.setProperty('--shade', shade.toFixed(5))
     stage.style.setProperty('--enter', enter.toFixed(5))
-    if (seal) stage.style.setProperty('--interlude', (ease(.24, .34, progress) * (1 - ease(.6, .7, progress))).toFixed(5))
+    if (variant.interlude) stage.style.setProperty('--interlude', (ease(.24, .34, progress) * (1 - ease(.6, .7, progress))).toFixed(5))
   }
   measure()
   const observer = new ResizeObserver(measure)

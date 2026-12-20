@@ -65,7 +65,7 @@ export const products = [
 ];
 
 // 每件展品独立配置序列目录与帧数，文件从 frame_000.webp 起连续编号。
-// progress 是分幕起点，shot 则是点按刻度直达的代表镜头，均为整段影片的比例。
+// progress 是分幕起点，shot 是预读与「滚动探索」使用的代表镜头，均为整段影片的比例。
 export const variants = [
   {
     id: 'autumn', productId: 'qian', kind: '书签', english: 'BOOKMARK', stamp: '相见欢',
@@ -89,6 +89,7 @@ export const variants = [
   {
     id: 'seal', productId: 'yin', kind: '印章', english: 'SEAL', stamp: '李煜',
     dir: `${images}/seal`, count: 97,
+    interlude: true,
     alt: '素白小印，印面刻着朱红的「煜」字。印身散开，旋转后重新合拢。',
     chapters: [
       {
@@ -102,6 +103,25 @@ export const variants = [
       {
         progress: .7, shot: 1, title: '方寸留朱', subtitle: '别是一般滋味在心头。',
         lines: ['写到「心头」二字，搁笔，蘸朱。', '在最后一行墨迹旁，轻轻落下一印。'],
+      },
+    ],
+  },
+  {
+    id: 'tape', productId: 'jiao', kind: '胶带', english: 'WASHI TAPE', stamp: '浪淘沙令',
+    dir: `${images}/tape`, count: 242, duration: 9600, interlude: true,
+    alt: '两卷和纸胶带依次展开，粉色花枝掠过青灰水纹。双卷相叠，细藤绕上纸面，薄雾向右舒展。',
+    chapters: [
+      {
+        progress: 0, shot: 0, title: '落花流水纹', subtitle: '流水落花春去也，天上人间。',
+        lines: ['把李煜笔下的暮春，分作两卷和纸。', '一卷绘淡粉花枝，一卷印青灰水纹。'],
+      },
+      {
+        progress: .22, shot: .42, title: '花随水转', subtitle: '一枝花，渡过一江水。',
+        lines: ['轻轻牵起纸角，花枝在空中打了个弯。', '两卷交错的一瞬，落花恰好浮在水上。'],
+      },
+      {
+        progress: .7, shot: 1, title: '春留纸上', subtitle: '一纸春光，寄与故人。',
+        lines: ['沿信封的折口，贴一痕流水。', '再撕下一小枝花，封住这封春信。'],
       },
     ],
   },

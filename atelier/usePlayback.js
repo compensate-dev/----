@@ -1,10 +1,9 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
-const duration = 5440
 const scrollKeys = new Set(['Escape', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '])
 
 // 播放只推动原生滚动条，不另建动画时间轴；手动接管后可从停下的位置续播。
-export default function usePlayback(trackRef, stageRef, blocked) {
+export default function usePlayback(trackRef, stageRef, blocked, duration = 5440) {
   const [playing, setPlaying] = useState(false)
   const cancel = useRef(null)
   const stop = useCallback(() => {

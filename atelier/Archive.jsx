@@ -3,7 +3,9 @@ import { products } from './products.js'
 import './archive.css'
 
 const categories = ['全部', ...new Set(products.map(item => item.cat))]
-const folio = item => String(products.indexOf(item) + 1).padStart(2, '0')
+// 横卷作扉页；编号跟随整册，分类、视图和案头共用，不随筛选重排。
+const catalogue = [...products].sort((a, b) => Number(b.id === 'juan') - Number(a.id === 'juan'))
+const folio = item => String(catalogue.indexOf(item) + 1).padStart(2, '0')
 
 function Save({ item, saved, onToggle, compact = false }) {
   const active = saved.includes(item.id)
@@ -21,43 +23,66 @@ function Save({ item, saved, onToggle, compact = false }) {
   )
 }
 
+function ViewSwitch({ list, onChange }) {
+  return (
+    <div className="at-layout" role="group" aria-label="图录版式">
+      <button type="button" aria-label="画册视图" title="画册视图" aria-pressed={!list} onClick={() => onChange(false)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+      </button>
+      <button type="button" aria-label="目录视图" title="目录视图" aria-pressed={list} onClick={() => onChange(true)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/></svg>
+      </button>
+    </div>
+  )
+}
+
+function CatalogueEntry({ item, saved, onOpen, onToggle }) {
+  const scroll = item.id === 'juan'
+  return (
+    <article className={`at-entry${scroll ? ' at-frontispiece' : ''}`}>
+      <button type="button" className="at-inspect" onClick={() => onOpen(item.id)}
+        aria-label={`细看${item.name}`} aria-haspopup="dialog">
+        <span className="at-photo">
+          <img src={item.img} alt={item.alt} loading="lazy" decoding="async" />
+        </span>
+        <span className="at-caption">
+          <span className="at-index">{folio(item)}</span>
+          <strong>{item.name}</strong>
+          <small>{item.meta}</small>
+        </span>
+        <span className="at-verse">{item.verse}</span>
+        <span className="at-description">{item.desc}</span>
+        <span className="at-view" aria-hidden="true">
+          <span>{scroll ? '展卷细看' : '细看器物'}</span>
+          <svg viewBox="0 0 38 14" fill="none"><path d="M1 7h35l-8-5m8 5-8 5" stroke="currentColor" strokeWidth="1.2"/></svg>
+        </span>
+      </button>
+      <Save compact item={item} saved={saved} onToggle={onToggle} />
+    </article>
+  )
+}
+
 export function Archive({ saved, onOpen, onToggle }) {
   const [category, setCategory] = useState('全部')
-  const items = products.filter(item => category === '全部' || item.cat === category)
+  const [list, setList] = useState(false)
+  const items = catalogue.filter(item => category === '全部' || item.cat === category)
   return (
     <section className="at-archive" id="cong-ci-dao-wu" aria-labelledby="at-title">
       <div className="at-archive-head">
-        <div>
-          <p className="at-label">ARCHIVE</p>
-          <h2 id="at-title">器物图录</h2>
+        <div className="at-heading">
+          <p className="at-label" lang="en">Object Archive</p>
+          <h2 id="at-title">器物图录<span className="seal" aria-hidden="true">雅集</span></h2>
         </div>
         <div className="at-filters" role="group" aria-label="按类别查看">
           {categories.map(cat => (
             <button type="button" key={cat} aria-pressed={category === cat}
-              onClick={() => setCategory(cat)}>{cat}</button>
+              onClick={() => setCategory(cat)} aria-controls="at-items">{cat}</button>
           ))}
         </div>
+        <ViewSwitch list={list} onChange={setList} />
       </div>
-      <div className="at-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map(item => (
-          <article key={item.id} className="at-entry">
-            <button type="button" className="at-inspect" onClick={() => onOpen(item.id)}
-              aria-label={`细看${item.name}`} aria-haspopup="dialog">
-              <span className="at-photo">
-                <img src={item.img} alt={item.alt} loading="lazy" decoding="async" />
-                <span className="at-view" aria-hidden="true">细看 ↗</span>
-              </span>
-              <span className="at-caption">
-                <span className="at-index">{folio(item)}</span>
-                <span>
-                  <strong>{item.name}</strong>
-                  <small>{item.meta}</small>
-                </span>
-              </span>
-            </button>
-            <Save compact item={item} saved={saved} onToggle={onToggle} />
-          </article>
-        ))}
+      <div id="at-items" className={list ? 'at-list' : 'at-grid'} key={`${category}-${list}`}>
+        {items.map(item => <CatalogueEntry key={item.id} item={item} saved={saved} onOpen={onOpen} onToggle={onToggle} />)}
       </div>
       <div className="at-colophon">
         <span aria-live="polite">{category} · 共 {items.length} 件</span>
