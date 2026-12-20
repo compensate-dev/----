@@ -74,6 +74,14 @@ function Header({ count, onDesk }) {
         <a href="#cong-ci-dao-wu" className="mobile-link">器物图录</a>
       </nav>
       <div className="site-tools flex items-center">
+        <a href="../index.html" className="home-back">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"/>
+          </svg>
+          <span className="home-back-long">回到首页</span>
+          <span className="home-back-short" aria-hidden="true">首页</span>
+        </a>
         <button className="desk-toggle flex items-center" onClick={() => { setMenu(false); onDesk() }} aria-haspopup="dialog">
           <svg width="18" height="21" viewBox="0 0 18 21" fill="none" aria-hidden="true"><path d="M2.5 2h13v17L9 14.3 2.5 19Z" fill={count ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.15"/></svg>
           <span>案头</span>{count > 0 && <small>{count}</small>}

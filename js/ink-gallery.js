@@ -11,6 +11,7 @@ window.createInkGallery = function (hall, works, inspect) {
   let position=0, target=0, current=0, frame=0, last=0, drag, moved=false;
   let width, height, focal, angleStep, edgeAngle, spacing, transition, wheelTimer, gridMode=false;
   let walk, loading=false, unavailable=false;
+  let wantWalk=false;
   let introPending=false, dismissIntro;
   function endIntro(){
     introPending=false;
@@ -39,6 +40,8 @@ window.createInkGallery = function (hall, works, inspect) {
   const hint=find('.ink-navigation p');
   const originalHint=hint.textContent;
   const gardenButton=find('[data-mode=garden]');
+  const enterButton=find('.ink-enter');
+  const isWalking=()=>hall.classList.contains('is-walking') && walk && !loading;
   const modes=mode=>controls.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
   function garden(enabled){
     if(enabled)endIntro();
@@ -56,15 +59,17 @@ window.createInkGallery = function (hall, works, inspect) {
   const currentFrame=()=>frames.find(item=>item.el.tabIndex===0 && !item.el.hidden);
   activeTitle.onclick=()=>{
     if(transition)return;
-    if(walk && !loading){endIntro();walk.open();}
+    if(isWalking()){endIntro();walk.open();}
     else open(currentFrame());
   };
   function startWalk() {
     if(unavailable || loading || walk || gridMode || hall.hidden)return;
+    wantWalk=true;
     if(location.protocol==='file:' || !window.WebGL2RenderingContext){
       unavailable=true;
+      wantWalk=false;
       endIntro();
-      find('.ink-enter').hidden=location.protocol!=='file:';
+      enterButton.hidden=true;
       return;
     }
     loading=true;
@@ -73,7 +78,9 @@ window.createInkGallery = function (hall, works, inspect) {
     function fail(error){
       if(unavailable)return;
       unavailable=true;
+      wantWalk=false;
       endIntro();
+      enterButton.hidden=true;
       console.warn('三维回廊未能载入',error);
       loading=false;
       notice.hidden=true;
@@ -100,12 +107,15 @@ window.createInkGallery = function (hall, works, inspect) {
             }
             loading=false;
             notice.hidden=true;
-            hall.classList.add('is-walking');
-            gardenButton.hidden=false;
-            garden(hall.classList.contains('is-garden'));
-            updateCurrent(current);
-            if(gridMode || hall.hidden)walk.pause();
-            else beginIntro();
+            if(wantWalk){
+              hall.classList.add('is-walking');
+              enterButton.hidden=true;
+              gardenButton.hidden=false;
+              garden(hall.classList.contains('is-garden'));
+              updateCurrent(current);
+              if(gridMode || hall.hidden)walk.pause();
+              else beginIntro();
+            }
           },
           garden,change:updateCurrent,inspect:inspectWork,fail
         },current);
@@ -113,6 +123,38 @@ window.createInkGallery = function (hall, works, inspect) {
     };
     document.head.append(script);
   }
+  // 三维回廊只由「进入三维回廊」按钮开启；退出时回到平面展厅，不销毁场景。
+  function enterWalk(){
+    if(unavailable || loading || gridMode || hall.hidden)return;
+    if(walk){
+      endIntro();
+      wantWalk=true;
+      introPending=!unavailable && !hall.classList.contains('architecture-only');
+      walk.resume(current);
+      hall.classList.add('is-walking');
+      enterButton.hidden=true;
+      gardenButton.hidden=false;
+      garden(hall.classList.contains('is-garden'));
+      updateCurrent(current);
+      beginIntro();
+      return;
+    }
+    startWalk();
+  }
+  function exitWalk(){
+    if(!walk)return;
+    wantWalk=false;
+    endIntro();
+    walk.pause();
+    hall.classList.remove('is-walking','is-garden');
+    gardenButton.hidden=true;
+    garden(false);
+    enterButton.hidden=unavailable;
+    updateCurrent(current);
+    select(current);
+  }
+  enterButton.onclick=enterWalk;
+  window.addEventListener('ink:exit-walk',exitWalk);
   // 相机位于圆周上，正对直径另一端。投影横坐标为 f·tan(θ/2)，
   // 放大率恰为 1+(x/f)²，故同一圆墙的上下边缘投影都是二次曲线。
   const eye=.398, radiusInView=.368;
@@ -194,7 +236,7 @@ window.createInkGallery = function (hall, works, inspect) {
     if(current!==wrap(selected))updateCurrent(selected);
   }
   function measure() {
-    if(hall.hidden || gridMode || (walk && !loading))return;
+    if(hall.hidden || gridMode || (walk && !loading && hall.classList.contains('is-walking')))return;
     width=track.clientWidth;
     height=track.clientHeight;
     if(!width || !height)return;
@@ -243,7 +285,7 @@ window.createInkGallery = function (hall, works, inspect) {
     stop();
     updateCurrent(n);
     position=target=current;
-    if(walk && !gridMode && !hall.hidden)walk.resume(current);
+    if(walk && !gridMode && !hall.hidden && hall.classList.contains('is-walking'))walk.resume(current);
     if(!gridMode && !hall.hidden)measure();
   }
   function open(item) {
@@ -289,7 +331,16 @@ window.createInkGallery = function (hall, works, inspect) {
     track.hidden=find('.ink-navigation').hidden=gridMode;
     grid.hidden=!gridMode;
     if(gridMode)walk?.pause();
-    else startWalk();
+    else {
+      if(walk){
+        walk.pause();
+        wantWalk=false;
+        hall.classList.remove('is-walking','is-garden');
+        gardenButton.hidden=true;
+      }
+      garden(false);
+      enterButton.hidden=unavailable;
+    }
     select(current);
     window.scrollTo({top:0,behavior:'instant'});
     if(!reduce.matches)(gridMode?grid:track).animate([{opacity:.1},{opacity:1}],{duration:370});
@@ -297,17 +348,17 @@ window.createInkGallery = function (hall, works, inspect) {
   controls.forEach(btn=>btn.onclick=()=>{
     const mode=btn.dataset.mode;
     switchMode(mode==='grid');
-    if(!gridMode && walk && !loading)walk.viewGarden(mode==='garden');
+    if(!gridMode && isWalking())walk.viewGarden(mode==='garden');
   });
   const advance=dir=>{
-    if(walk && !loading)return walk.advance(dir);
+    if(isWalking())return walk.advance(dir);
     clearTimeout(wheelTimer);
     move(Math.round(target)+dir);
   };
   find('.ink-prev').onclick=()=>advance(-1);
   find('.ink-next').onclick=()=>advance(1);
   document.addEventListener('keydown',e=>{
-    if(walk)return;
+    if(isWalking())return;
     if(hall.hidden || gridMode || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]'))return;
     if(e.key==='Escape' && transition){ select(current);return; }
     if(transition || (e.target!==document.body && !hall.contains(e.target)))return;
@@ -321,7 +372,7 @@ window.createInkGallery = function (hall, works, inspect) {
     }
   });
   hall.addEventListener('wheel',e=>{
-    if(walk && !loading)return;
+    if(isWalking())return;
     if(gridMode || e.ctrlKey || e.metaKey || drag)return;
     const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
     if(!delta)return;
@@ -336,13 +387,14 @@ window.createInkGallery = function (hall, works, inspect) {
     }
   },{passive:false});
   track.onpointerdown=e=>{
-    if(walk && !loading)return;
+    if(isWalking())return;
     if(!e.isPrimary || e.button!==0 || transition)return;
     clearTimeout(wheelTimer);
     moved=false;
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,origin:position};
   };
   track.onpointermove=e=>{
+    if(isWalking())return;
     if(e.pointerId!==drag?.id)return;
     const dx=drag.x-e.clientX, dy=drag.y-e.clientY;
     if(!moved){
@@ -365,6 +417,7 @@ window.createInkGallery = function (hall, works, inspect) {
   return {
     enter(n,{fromGrade=false}={}) {
       endIntro();
+      wantWalk=false;
       // 只有从书斋入廊（含直达链接）才安排一次开场；切换视图、评鉴折返不重播。
       if(!fromGrade && gridMode)switchMode(false);
       introPending=!fromGrade && !unavailable && !hall.classList.contains('architecture-only');
@@ -390,10 +443,10 @@ window.createInkGallery = function (hall, works, inspect) {
         new ResizeObserver(measure).observe(track);
       }
       select(n);
-      startWalk();
+      enterButton.hidden=unavailable;
       beginIntro();
     },
-    leave(){endIntro();stop();walk?.pause();}, select,
+    leave(){endIntro();wantWalk=false;stop();walk?.pause();}, select,
     get current(){return current;}
   };
 };

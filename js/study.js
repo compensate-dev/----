@@ -8,6 +8,8 @@
   const heading = q('.studyhead');
   const home = q('.study-lobby');
   const nav = q('.hallbar [aria-current]');
+  const back = q('.hallbar .hall-back');
+  const backLabel = back?.querySelector('span');
   const works=window.inkCollection;
   const versions=q('.ink-versions');
   function showVersions(work) {
@@ -32,6 +34,25 @@
   const number = n => String(n).padStart(2,'0');
   let current=0, sample=0, lastView;
   const gallery=window.createInkGallery(hall,works,inspect);
+  // 三维漫游中顶栏「回到首页」改为退出三维，回到平面展览馆。
+  const syncBack=()=>{
+    if(!back || !backLabel)return;
+    const exit=document.body.dataset.study==='brush'
+      && hall.classList.contains('is-walking')
+      && !hall.classList.contains('is-grid');
+    back.classList.toggle('is-exit',exit);
+    backLabel.textContent=exit?'返回平面展厅':'回到首页';
+    back.setAttribute('aria-label',exit?'退出三维回廊，返回平面展厅':'回到首页');
+  };
+  back?.addEventListener('click',event=>{
+    if(document.body.dataset.study==='brush'
+      && hall.classList.contains('is-walking')
+      && !hall.classList.contains('is-grid')){
+      event.preventDefault();
+      window.dispatchEvent(new Event('ink:exit-walk'));
+    }
+  });
+  new MutationObserver(syncBack).observe(hall,{attributes:true,attributeFilter:['class']});
   function showSample() {
     const work=works[sample];
     const subject=[work.poemTitle,work.style,work.focus].join(' · ');
@@ -99,6 +120,7 @@
     nav.textContent=view==='home'?'词学书斋':'← 返回书斋';
     document.title=`${({home:'词学书斋',brush:'书法展厅',grade:'书法评鉴',write:'填词写作',voice:'吟诵书架'})[view]}｜一梦江愁`;
     document.querySelector('meta[name=theme-color]').content=view==='voice'?'#682b30':'#f2ecd9';
+    syncBack();
     if(view==='voice')window.dispatchEvent(new Event('ci:voice'));
     if(view==='brush')gallery.enter(lastRouteWasGrade ? sample : gallery.current,{fromGrade:lastRouteWasGrade});
     else gallery.leave();

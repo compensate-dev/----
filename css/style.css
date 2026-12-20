@@ -36,6 +36,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .main-nav a:hover,.main-nav a:focus-visible{transform:translateY(-2px)}
 .main-nav a:hover,.main-nav a.active{color:var(--pine)}
 .main-nav a.active:after{content:"";position:absolute;height:2px;width:19px;bottom:23px;left:calc(50% - 9px)}
+/* 回到首页：导航栏右侧一枚细线药丸，随各分支页面主题走 currentColor。 */
+.site-header .home-back{display:inline-flex;align-items:center;gap:9px;height:42px;padding:0 18px;border:1px solid rgba(101,113,102,.34);border-radius:999px;color:inherit;font:400 14px/1 "Liyu Xingkai UI",var(--serif);letter-spacing:.12em;white-space:nowrap;flex-shrink:0;transition:color .25s,border-color .25s,transform .25s}
+.site-header .home-back-short{display:none}
+.site-header .home-back svg{opacity:.82}
+.site-header .home-back:is(:hover,:focus-visible){color:var(--pine);border-color:currentColor;transform:translateY(-1px)}
 .sound-toggle{background:none;border:1px solid #cfd5ca;border-radius:99px;padding:9px 15px;display:flex;align-items:center;gap:7px;font-family:"Liyu Xingkai",var(--serif);font-size:15px;cursor:pointer;transition:.2s}
 .sound-toggle:hover{background:var(--pine);border-color:var(--pine);color:#fff}
 .sound-icon{color:var(--rust);font-size:15px}
@@ -3219,4 +3224,8 @@ body.student-mode .ai-guide-tutor-reveal{display:none!important}
   .ai-guide-tutor,.ai-guide-citecheck,.ai-guide-cite-toggle{animation:none!important;transition:none!important}
 }
 
+/* 回到首页 · 移动端收窄 */
+@media(max-width:700px){.site-header .home-back{height:36px;padding:0 13px;font-size:13px}.site-header .home-back svg{display:none}.site-header .home-back-long{display:none}.site-header .home-back-short{display:inline}}
+@media(max-width:420px){.site-header .volume-control{display:none}}
+@media(max-width:340px){.site-header .home-back{width:38px;padding:0;justify-content:center;gap:0}.site-header .home-back svg{display:block}.site-header .home-back span{display:none}}
 

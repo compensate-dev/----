@@ -19,6 +19,9 @@
 #library:not([data-study="voice"]) .hallbar nav a:is([aria-current],:hover) { color:#922f20 }
 #library:not([data-study="voice"]) .hallbar nav a[aria-current]::after { background:#9d3521; box-shadow:none }
 #library:not([data-study="voice"]) :focus-visible { outline:2px solid #a94829; outline-offset:3px }
+/* 书法展厅只看平面图录与入口按钮，顶栏不再挂分支导航。 */
+#library[data-study="brush"] .hallbar nav { display:none }
+#library[data-study="brush"] .hallbar .hall-back.is-exit span { display:inline }
 .study-lobby {
   position:relative;
   isolation:isolate;

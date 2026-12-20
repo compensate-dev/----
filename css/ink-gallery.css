@@ -338,10 +338,12 @@
   .ink-mount .ink-label { display:none }
 }
 @media (prefers-reduced-motion:reduce) {
-  .ink-hall * { transition:none !important }
+  .ink-hall * { transition:none !important; animation:none !important }
 }
 .ink-world { position:absolute; inset:0; opacity:0; pointer-events:none; z-index:4 }
 .ink-world canvas { touch-action:none; cursor:grab; outline:none }
+.ink-world * { pointer-events:none!important }
+.ink-hall.is-walking .ink-world * { pointer-events:auto!important }
 .ink-hall.is-walking .ink-track { isolation:isolate; z-index:0 }
 .ink-hall.is-walking .ink-track::before,.ink-hall.is-walking .ink-track::after { display:none }
 .ink-loading {
@@ -413,13 +415,24 @@
 .ink-hall:not(.is-walking,.is-grid) .ink-navigation:has(.ink-enter:not([hidden])) p { display:none }
 .ink-hall:not(.is-walking,.is-grid) .ink-enter {
   grid-area:1/5/3/6; justify-self:end; display:flex; align-items:center; justify-content:center; gap:1em;
-  padding:.84em 1.4em; letter-spacing:.12em; white-space:nowrap; font-size:clamp(15px,1.23vw,23px);
-  color:#fff3d6; background:#21483f; border:1px solid #193930; outline:1px solid #dcc49499;
-  outline-offset:-4px; box-shadow:0 5px 12px #5137161a; transition:background .25s;
+  padding:.62em 1.15em .62em 1em; letter-spacing:.08em; white-space:nowrap;
+  color:#f7e3bb; background:linear-gradient(158deg,#2b1a0e,#180e08 58%,#0f0805);
+  border:1px solid #c9a15f; outline:1px solid #d8b06b; outline-offset:-6px;
+  box-shadow:inset 0 0 0 1px #6b4f2c,0 7px 20px #2a160b80;
+  font-family:inherit; transition:background .3s,box-shadow .3s,transform .3s;
+  animation:ink-enter-breathe 3.4s ease-in-out infinite;
 }
-.ink-enter svg { width:1em; height:1em; color:#e6cb94; transition:transform .25s }
-.ink-hall:not(.is-walking,.is-grid) .ink-enter:hover { background:#30594f }
+.ink-enter::before { content:""; flex:none; width:7px; height:7px; background:#a63a26; border:1px solid #efc67f; transform:rotate(45deg) }
+.ink-enter .ink-enter-label { display:grid; justify-items:start; line-height:1.25 }
+.ink-enter-label b { font:normal clamp(16px,1.18vw,22px)/1.2 Kai,KaiTi,serif; letter-spacing:.16em }
+.ink-enter-label small { font:12px/1.4 Kai,KaiTi,serif; letter-spacing:.3em; color:#d7b98a }
+.ink-enter svg { width:1.05em; height:1.05em; color:#e6cb94; transition:transform .25s }
+.ink-hall:not(.is-walking,.is-grid) .ink-enter:hover { background:linear-gradient(158deg,#3a2413,#22140b 58%,#170e08); transform:translateY(-1px) }
 .ink-enter:hover svg { transform:translate(2px,-2px) }
+@keyframes ink-enter-breathe {
+  0%,100% { box-shadow:inset 0 0 0 1px #6b4f2c,0 7px 20px #2a160b80 }
+  50% { box-shadow:inset 0 0 0 1px #8d6d3c,0 7px 22px #57341e,0 0 0 6px #d8b06b10 }
+}
 .ink-track:has(.ink-loading:not([hidden])) + .ink-heading { visibility:hidden }
 @media (max-width:980px), (max-height:570px) {
   .ink-hall:not(.is-walking,.is-grid) .ink-steps { display:none }
@@ -441,7 +454,9 @@
   .ink-hall:not(.is-walking,.is-grid) .ink-navigation .ink-number { grid-area:3/2; padding-inline:1.4em }
   .ink-hall:not(.is-walking,.is-grid) .ink-navigation .ink-next { grid-area:3/3 }
   .ink-hall:not(.is-walking,.is-grid) .ink-navigation :is(.ink-enter,p) { grid-area:4/1/5/4; justify-self:center }
-  .ink-hall:not(.is-walking,.is-grid) .ink-enter { padding:.65em 1.2em }
+  .ink-hall:not(.is-walking,.is-grid) .ink-enter { padding:.6em 1.05em; gap:.6em }
+  .ink-hall:not(.is-walking,.is-grid) .ink-enter-label b { font-size:clamp(15px,4vw,19px) }
+  .ink-hall:not(.is-walking,.is-grid) .ink-enter-label small { font-size:10px; letter-spacing:.22em }
   .ink-hall:not(.is-walking,.is-grid) .ink-options { gap:14px }
 }
 @media (max-width:760px) and (orientation:portrait) and (max-height:720px) {
@@ -456,7 +471,9 @@
 }
 @media (max-height:570px) and (orientation:landscape) {
   .ink-hall:not(.is-walking,.is-grid) .ink-navigation { inset:auto 3% 2.5%; gap:0 1vw }
-  .ink-hall:not(.is-walking,.is-grid) .ink-enter { padding:.62em .95em; font-size:13px; gap:.44em; letter-spacing:.025em }
+  .ink-hall:not(.is-walking,.is-grid) .ink-enter { padding:.5em .9em; gap:.44em; letter-spacing:.02em }
+  .ink-hall:not(.is-walking,.is-grid) .ink-enter-label b { font-size:13px }
+  .ink-hall:not(.is-walking,.is-grid) .ink-enter-label small { display:none }
   .ink-hall:not(.is-walking,.is-grid) .ink-current-work { font-size:clamp(13px,2.35vw,18px) }
   .ink-hall:not(.is-walking,.is-grid) .ink-caption { font-size:12px }
   .ink-hall:not(.is-walking,.is-grid) .ink-navigation :is(.ink-prev,.ink-next) { height:36px; width:36px }
