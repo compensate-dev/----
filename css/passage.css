@@ -1,0 +1,119 @@
+/* 同一幅小景用于首页圆窗、离场末帧和新页首帧，避免换页时换图、跳位。 */
+[data-portal="story"] { --picture:url('../assets/image/portal-palace.webp') 79% 30%/175% auto }
+[data-portal="objects"] { --picture:url('../assets/image/portal-lotus.webp') 49% 66%/128% auto }
+[data-portal="study"] { --picture:url('../assets/image/portal-study.svg') 54% 55%/103% auto }
+
+#inkgate {
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:2147483646;
+  pointer-events:none;
+  overflow:hidden;
+  --size:clamp(82px,14vmin,156px);
+  --ease:cubic-bezier(.22,.64,.22,1);
+}
+html[data-portal] #inkgate { display:block }
+.door.is-departing .emblem { visibility:hidden }
+#inkgate::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(ellipse 44% 58% at center,#d7bd7726,transparent 76%),
+    linear-gradient(#061a21ec,#051c24be 53%,#04141bf2),
+    url('../assets/image/portal-night.webp') center/cover,#071a20;
+}
+/* 金线在圆窗背后穿过，圆窗隐去时也随之收淡。 */
+#inkgate::after, #inkgate i {
+  position:absolute;
+  top:50%;
+  left:50%;
+  translate:-50% -50%;
+}
+#inkgate::after {
+  content:"";
+  width:min(78vw,730px);
+  height:1px;
+  background:linear-gradient(90deg,transparent,#e3bd7366 26%,#ffedbb,#e3bd7366 74%,transparent);
+}
+#inkgate i {
+  box-sizing:border-box;
+  z-index:1;
+  width:var(--size);
+  aspect-ratio:1;
+  border:1px solid #ffe4ad;
+  border-radius:50%;
+  background:var(--picture) no-repeat,#e5d9ba;
+  box-shadow:inset 0 0 17px #7442228c,0 0 16px #ffdb8661,0 0 68px #ffda8526;
+}
+#inkgate i::before,#inkgate i::after {
+  content:"";
+  position:absolute;
+  inset:-7px;
+  border:1px solid #fada9ab3;
+  border-radius:inherit;
+}
+#inkgate i::after { inset:-15px; border-color:#fada993d }
+
+/* 不支持渐变插值时只做淡化，绝不让遮罩停在半途。 */
+@property --gate-wash { syntax:"<percentage>"; inherits:false; initial-value:0% }
+html[data-passage="leave"] #inkgate::before { animation:gate-cover .43s ease both }
+html[data-passage="leave"] #inkgate i { animation:gate-lift .45s cubic-bezier(.32,.02,.22,1) both }
+html[data-passage="leave"] #inkgate::after { animation:gate-thread .32s .12s var(--ease) both }
+html[data-passage="leave"][data-feather] #inkgate::before {
+  mask-image:radial-gradient(circle farthest-corner at var(--origin),#000 calc(var(--gate-wash) - 32%),transparent var(--gate-wash));
+}
+@keyframes gate-lift {
+  from { transform:translate(var(--dx),var(--dy)) scale(var(--ratio)) }
+  to { transform:translate(0,0) scale(1) }
+}
+@keyframes gate-cover {
+  from { --gate-wash:0%; opacity:0 }
+  to { --gate-wash:134%; opacity:1 }
+}
+@keyframes gate-thread { from { transform:scaleX(0); opacity:0 } }
+
+html[data-passage="reveal"] #inkgate::before { animation:gate-part .8s cubic-bezier(.32,.1,.24,1) both }
+html[data-passage="reveal"] #inkgate::after { animation:gate-glint .48s var(--ease) both }
+html[data-passage="reveal"] #inkgate i { animation:gate-dissolve .27s ease-out both }
+html[data-passage="reveal"] #inkgate i::after { animation:gate-ripple .27s ease-out both }
+html[data-passage="reveal"][data-feather] #inkgate::before {
+  mask-image:radial-gradient(circle farthest-corner at center,transparent calc(var(--gate-wash) - 34%),#000 var(--gate-wash));
+}
+/* 三页都从圆心揭幕：叙事横向对开，文创向四周扩散，书斋上下展开。 */
+html[data-passage="reveal"][data-feather][data-portal="story"] #inkgate::before {
+  mask-image:radial-gradient(ellipse 55% 135% at center,transparent calc(var(--gate-wash) - 34%),#000 var(--gate-wash));
+}
+html[data-passage="reveal"][data-feather][data-portal="study"] #inkgate::before {
+  mask-image:radial-gradient(ellipse 125% 55% at center,transparent calc(var(--gate-wash) - 34%),#000 var(--gate-wash));
+}
+@keyframes gate-part {
+  from { --gate-wash:0%; opacity:1 }
+  to { --gate-wash:144%; opacity:0 }
+}
+@keyframes gate-glint { to { transform:scaleX(1.65); opacity:0 } }
+@keyframes gate-dissolve { to { transform:scale(1.32); opacity:0 } }
+@keyframes gate-ripple { to { transform:scale(1.45); opacity:0 } }
+
+/* 回访时横卷已经揭开，跳过原先叠加的四秒淡入；初次翻书仍由叙事页控制。 */
+body.home-page.book-opened.book-return > :is(.site-header,main,.site-footer) {
+  animation:none;
+  will-change:auto;
+}
+/* 窄屏书封与首页圆窗共用视口中心，不让隐藏中的导航撑宽画面。 */
+@media (max-width:440px) { body.home-page .site-header { gap:10px } }
+html[data-passage="reveal"] .exhibit-copy:not(.is-closing) {
+  animation:gate-copy .7s .12s cubic-bezier(.2,.7,.3,1) backwards;
+}
+html[data-passage="reveal"] [data-study="home"] .study-scroll {
+  animation:gate-hang .62s .16s cubic-bezier(.22,.73,.25,1) backwards;
+}
+html[data-passage="reveal"] .study-scroll:nth-child(2) { animation-delay:.24s }
+html[data-passage="reveal"] .study-scroll:nth-child(3) { animation-delay:.32s }
+@keyframes gate-copy { from { translate:-22px 0 } }
+@keyframes gate-hang { from { translate:0 -34px; opacity:0 } }
+@media (prefers-reduced-motion:reduce) {
+  html[data-portal] #inkgate { display:none }
+  html[data-passage] :is(.exhibit-copy,.study-scroll) { animation:none!important }
+}

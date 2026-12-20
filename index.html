@@ -15,15 +15,17 @@
   <link rel="icon" href="assets/image/mengke-seal.png">
   <link rel="preload" as="image" href="assets/image/portal-night.webp">
   <link rel="preload" as="font" type="font/ttf" href="assets/font/portal-kai.ttf" crossorigin>
-  <script src="js/entrance.js"></script>
-  <link rel="stylesheet" href="css/portal.css">
+  <script src="js/entrance.js?v=doors2"></script>
+  <link rel="stylesheet" href="css/portal.css?v=doors2">
+  <link rel="stylesheet" href="css/passage.css">
+  <script src="js/passage.js" defer data-home></script>
   <link rel="stylesheet" href="css/moon-scroll.css">
   <script src="js/portal.js" defer></script>
   <script src="js/moon-current.js" defer></script>
   <script src="js/moon-scroll.js" defer></script>
 </head>
 <body>
-  <div id="inkgate" aria-hidden="true"></div>
+  <div id="inkgate" aria-hidden="true"><i></i></div>
   <a class="skip" href="#doors">跳至入口</a>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="arrow" viewBox="0 0 54 16"><path d="M1 8h50L40 2m11 6-7 5"/></symbol>
@@ -69,17 +71,17 @@
     </section>
     <!-- 三个入口都保留原生链接，脚本尚未加载时也可以直接进站。 -->
     <nav id="doors" aria-label="选择入口">
-      <a class="door story" href="pages/story.html">
+      <a class="door story" data-portal="story" href="pages/story.html">
         <span class="emblem" aria-hidden="true"></span>
         <strong>生平叙事</strong><span class="desc">从金陵到汴京</span>
         <span class="enter"><svg aria-hidden="true"><use href="#arrow"/></svg></span>
       </a>
-      <a class="door objects" href="pages/wenwu.html">
+      <a class="door objects" data-portal="objects" href="pages/wenwu.html">
         <span class="emblem" aria-hidden="true"></span>
         <strong>文创雅集</strong><span class="desc">从一阕词到一件物</span>
         <span class="enter"><svg aria-hidden="true"><use href="#arrow"/></svg></span>
       </a>
-      <a class="door study" href="pages/learn.html">
+      <a class="door study" data-portal="study" href="pages/learn.html">
         <span class="emblem" aria-hidden="true"></span>
         <strong>词学书斋</strong><span class="desc">读词、填词、习字</span>
         <span class="enter"><svg aria-hidden="true"><use href="#arrow"/></svg></span>

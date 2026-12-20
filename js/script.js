@@ -1527,6 +1527,7 @@
       return homeRevealPromise;
     };
     if (sessionStorage.getItem(introStorageKey) === "true") {
+      if (document.documentElement.dataset.passage) document.body.classList.add("book-return");
       document.body.classList.add("book-opened");
       bookOpening.remove();
       calligraphySequence.remove();
@@ -4139,7 +4140,8 @@
   let atmosphere = null;
   const camNow = { x: 0, y: 0, z: 0, roll: 0, fov: 46 };
   let lastTick = 0;
-  if (typeof THREE !== "undefined") {
+  function initAtmosphere() {
+    if (typeof THREE === "undefined") return;
     try {
       const canvas = document.createElement("canvas");
       canvas.className = "scene-atmosphere";
@@ -4265,6 +4267,10 @@
     }
   }
 
+  // 跨页揭卷时先画书封/正文，等入场结束后再创建 WebGL 上下文。
+  let pendingAtmosphere = Boolean(document.documentElement.dataset.passage);
+  if (!pendingAtmosphere) initAtmosphere();
+
   /* ---------- 五、拖动墨痕（鼠标/触控笔按住拖动，留下渐淡的墨） ---------- */
   const brush = document.createElement("canvas");
   brush.className = "brush-trail";
@@ -4337,6 +4343,10 @@
   const lerp = (from, to, k) => from + (to - from) * k;
   const tick = (now) => {
     window.requestAnimationFrame(tick);
+    if (pendingAtmosphere && !document.hidden && !document.documentElement.dataset.passage) {
+      pendingAtmosphere = false;
+      initAtmosphere();
+    }
     if (document.hidden || !narrativeReady()) return;
     const dt = Math.min(0.05, lastTick ? (now - lastTick) / 1000 : 0.016);
     lastTick = now;

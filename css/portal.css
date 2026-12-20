@@ -154,9 +154,9 @@ nav:before,nav:after{content:'';position:absolute;z-index:1;top:-3px;left:-2px;w
 nav:after{left:auto;right:-2px}
 .door{position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:1fr 1fr;align-items:center;column-gap:clamp(14px,1.7vw,38px);row-gap:9px;padding:clamp(20px,3.5svh,56px) 2.55vw;transition:color .5s;isolation:isolate;overflow:hidden}
 .door+.door:before{content:'';position:absolute;left:0;top:15%;bottom:15%;width:1px;background:linear-gradient(transparent,#e4bd778a,transparent)}
-.story{--picture:url('../assets/image/portal-palace.webp') 79% 30%/175% auto;--art:url('../assets/image/portal-hall.webp')}
-.objects{--picture:url('../assets/image/portal-lotus.webp') 49% 66%/128% auto;--art:url('../assets/image/portal-bloom.webp')}
-.study{--picture:url('../assets/image/portal-study.svg') 54% 55%/103% auto;--art:url('../assets/image/portal-ink.webp')}
+.story{--art:url('../assets/image/portal-hall.webp')}
+.objects{--art:url('../assets/image/portal-bloom.webp')}
+.study{--art:url('../assets/image/portal-ink.webp')}
 .emblem{grid-row:1/3;position:relative;width:clamp(62px,min(5.8vw,10.5svh),116px);aspect-ratio:1;border-radius:50%;border:1px solid #e5c183;outline:1px solid #e5c18366;outline-offset:4px;box-shadow:0 4px 14px #02091180;transition:transform .65s,outline-color .6s}
 .emblem:before,.emblem:after{content:'';position:absolute;inset:0;border-radius:inherit}
 .emblem:before{background:var(--picture) no-repeat,#e5d9ba;filter:saturate(.84) brightness(.94);transition:filter .5s}
@@ -252,7 +252,4 @@ dialog:has(.prose) .turns{display:none}
  .story:after{background-position:left 35%;mask-image:linear-gradient(90deg,#000 10%,transparent 60%)}
  dialog{padding-inline:19px;padding-bottom:65px}.turns{left:6%;right:6%}#text{font-size:clamp(14px,4vw,18px)}
 }
-/* 三个分流入口保留濡墨转场。 */
-#inkgate{display:none;position:fixed;z-index:30;pointer-events:none;width:1px;height:1px}#inkgate.flow{display:block}#inkgate:before,#inkgate:after{content:'';position:absolute;width:200vmax;height:200vmax;left:-100vmax;top:-100vmax;background:radial-gradient(closest-side,#041316 74%,#0e262aee 82%,transparent 100%);border-radius:48% 52% 57% 43%;animation:inkbloom .6s cubic-bezier(.5,.05,.34,1) both}#inkgate:before{opacity:.68;animation-duration:.48s;rotate:62deg}
-@keyframes inkbloom{from{transform:scale(.004) rotate(-16deg)}to{transform:scale(2)}}
 @media(hover:hover) and (pointer:fine){body,body :is(a,button){cursor:url('../assets/image/brush-cursor.svg') 3 32,auto}body :is(a,button){cursor:url('../assets/image/brush-cursor.svg') 3 32,pointer}}

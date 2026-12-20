@@ -21,20 +21,6 @@ const guestEntry = (() => {
 })();
 
 document.addEventListener('DOMContentLoaded', () => {
-  const gate = document.querySelector('#inkgate');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   // 长卷脚本未能加载时保留原生首页导航。
   if (!document.querySelector('.moon-scroll.is-ready')) guestEntry.showHome();
-  // 由落笔处晕向四边，保留新标签打开、键盘访问与浏览器后退语义。
-  for (const link of document.querySelectorAll('.door')) link.addEventListener('click', e => {
-    if (motion.matches || e.defaultPrevented || e.button || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return;
-    e.preventDefault();
-    if (gate.classList.contains('flow')) return;
-    const box = link.getBoundingClientRect();
-    gate.style.left = (e.detail ? e.clientX : box.left + box.width / 2) + 'px';
-    gate.style.top = (e.detail ? e.clientY : box.top + box.height / 2) + 'px';
-    gate.classList.add('flow');
-    setTimeout(() => location.assign(link.href), 550);
-  });
-  window.addEventListener('pageshow', () => gate.classList.remove('flow'));
 });
