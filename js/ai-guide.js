@@ -44,8 +44,8 @@
   // hints[].sel 是该处段落的选择器（取页面上第一个匹配元素）；
   // text 是印章旁浮出的话；question 是点「问问他」后自动替你发的问题
   const PAGES = {
-    home: {
-      name: "首页",
+    story: {
+      name: "南唐卷首",
       greet: "我是一路陪你读词的 AI 梦客。读到哪一句不明白，点右下角这方「梦」印问我。",
       lead: "我是李煜。这一程从一场梦开始，你想先问什么？",
       chips: ["用一句话介绍李煜", "你为什么被叫作词中之帝", "从哪一幕开始看比较好", "南唐是个什么样的国家", "你是怎样一步步失去南唐的"],
@@ -86,26 +86,6 @@
           interpret: "北邙山下，他们以王礼葬我。洛阳往北，再也望不见金陵——好在词替我回去了。", question: "你葬在北邙山哪里？" },
       ],
     },
-    ci: {
-      name: "词间春水",
-      greet: "词是心里的话。这四阕，每一阕我都记得写它那晚。",
-      lead: "词是心里的话。这里的每一阕，都能拆开细看。",
-      chips: ["《虞美人》为什么被称作绝命词", "「春花秋月何时了」妙在哪", "这四阕词按什么选的"],
-      hints: [
-        { sel: ".works", text: "这四阕词，都是我当时的心境。哪一阕读不懂，问我。", question: "这四阕词，分别写于你人生的什么时候？" },
-      ],
-      // 段落语境：滚到哪一阕，快捷问题与解读就跟到哪一阕（id 用属性选择器，兼容中文 id）
-      sections: [
-        { sel: '[id="虞美人"]', key: "yumeiren", chips: ["《虞美人》为什么被称作绝命词", "「一江春水」为什么写愁", "这首写在哪一年"],
-          interpret: "这一阕是汴京小楼上写的。春花秋月年年照旧，只是我不在金陵了。", question: "《虞美人》为什么成了绝命词？" },
-        { sel: '[id="相见欢"]', key: "xiangjianhuan", chips: ["西楼在哪一座城", "「剪不断，理还乱」怎么读", "为什么写梧桐"],
-          interpret: "无言独上西楼——那晚我不想说话，月亮只剩一钩。深院里的梧桐，锁住了整个秋天。", question: "「剪不断，理还乱」妙在哪里？" },
-        { sel: '[id="浪淘沙令"]', key: "langtaosha", chips: ["「身是客」指的是什么", "梦里贪欢是哪一段日子", "「天上人间」怎么解"],
-          interpret: "帘外雨声一直到五更，衾被薄得挡不住寒。梦里我还当自己是江南国主。", question: "「梦里不知身是客」是什么意思？" },
-        { sel: '[id="清平乐"]', key: "qingpingyue", chips: ["这首是写给谁的", "「落梅如雪」的画面", "为什么用春草写离恨"],
-          interpret: "砌下落梅像雪，拂掉了又落满一身——那年春天，我等的人没来。", question: "「离恨恰如春草」好在哪里？" },
-      ],
-    },
     wanxiang: {
       name: "帘外余音",
       greet: "后人一直在重写我。戏台上那个我，有几分真，你看了再问我。",
@@ -122,33 +102,6 @@
           interpret: "一幅旧画像，四场当代的重逢。画上的我都不是我，可每一笔都照见了画的人。", question: "这些演绎里，哪个最接近我？" },
         { sel: ".living-echo", key: "echo", chips: ["为什么至今还有人写你", "词为什么能活得比人久", "后人续写的句子像你吗"],
           interpret: "词没有写完，后来的人替我续。他们写的不是我，是我留下的那点余音。", question: "为什么这么多年过去，还有人写我？" },
-      ],
-    },
-    listen: {
-      name: "枕上低语",
-      greet: "挑一阕词，让声音替你读。读不懂的地方，我在。",
-      lead: "挑一阕词，让声音读完；也可以把没说完的那句，交给我续。",
-      chips: ["《破阵子》写的是什么", "《乌夜啼》该怎么读", "帮我把这句续下去"],
-      hints: [
-        { sel: ".recite-card", text: "挑一阕，让人读给你听。读不懂的地方，我在。", question: "《破阵子》写的是什么？" },
-        { sel: ".poem-form", text: "那句说不出的话，写下来，我替你续。", question: "帮我想一句开头，要有一点月色。" },
-      ],
-      // 段落语境：五张诵读卡各自一段，往下是填词区与终幕引子
-      sections: [
-        { sel: ".recite-list .recite-card:nth-child(1)", key: "yumeiren", chips: ["这首读起来该慢还是快", "「一江春水」为什么写愁", "诵读时哪一句最重"],
-          interpret: "读这一阕，前两句要慢。到「一江春水向东流」，气别断——愁是流不完的。", question: "《虞美人》该怎么读？" },
-        { sel: ".recite-list .recite-card:nth-child(2)", key: "xiangjianhuan", chips: ["「月如钩」该怎么念", "这首的节奏为什么短", "梧桐为什么代表愁"],
-          interpret: "「剪不断，理还乱」六个字，一拍一拍地顿。中间那口气，恰恰是缠住人的地方。", question: "《相见欢》该怎么读？" },
-        { sel: ".recite-list .recite-card:nth-child(3)", key: "langtaosha", chips: ["「帘外雨潺潺」的雨声感", "梦里贪欢是哪一段日子", "「天上人间」怎么收"],
-          interpret: "开篇像雨声渐近，越读越轻。收尾「天上人间」，像一扇门轻轻合上。", question: "《浪淘沙令》该怎么读？" },
-        { sel: ".recite-list .recite-card:nth-child(4)", key: "pozhenzi", chips: ["《破阵子》写的是哪一天", "「教坊犹奏别离歌」的画面", "为什么说这是亡国之痛"],
-          interpret: "「最是仓皇辞庙日」——那天的记忆我一直记得。念到这里，声音是要抖的。", question: "《破阵子》写的是什么？" },
-        { sel: ".recite-list .recite-card:nth-child(5)", key: "wuyeti", chips: ["「林花谢了春红」的伤春", "「胭脂泪」指的是什么", "「长恨水长东」怎么落"],
-          interpret: "「太匆匆」三字最急，往后一路慢下来。人生长恨，水却只是一直向东。", question: "《乌夜啼》该怎么读？" },
-        { sel: ".listen-interactive", key: "write", chips: ["帮我续一句带月色的", "「故园」这个意象怎么用", "我想写想念却不直说"],
-          interpret: "写不出的时候，先挑一个意象。月色、春雨、故园、春水——都是能替你说话的东西。", question: "帮我想一句开头，要有一点月色。" },
-        { sel: ".finale-gate", key: "gate", chips: ["终幕里会发生什么", "为什么用「归」字收尾", "故事到这儿就结束了吗"],
-          interpret: "灯还亮着，江上还有一盏。别急着走——终幕那一页，是给读到最后的人的。", question: "终幕讲的是什么？" },
       ],
     },
     map: {
@@ -203,58 +156,8 @@
     },
   };
 
-  // 判断当前页：首页用 body 类，其余按路径文件名映射
-  const resolvePageKey = () => {
-    if (document.body.classList.contains("home-page")) return "home";
-    const file = location.pathname.split("/").pop() || "index.html";
-    const table = {
-      "life.html": "life",
-      "ci.html": "ci",
-      "wanxiang.html": "wanxiang",
-      "listen.html": "listen",
-      "map.html": "map",
-      "wenwu.html": "wenwu",
-      "finale.html": "finale",
-    };
-    return table[file] || "home";
-  };
-
-  const pageKey = resolvePageKey();
-  const page = PAGES[pageKey] || PAGES.home;
-
-  // 当前词作 slug：导学模式需要它来锁定一首词
-  // 优先级：URL ?poem= → 锚点对应的 [data-slug] → 视口中心最近的一阕 → body[data-poem-slug]
-  const POEM_SLUG_BY_TITLE = {
-    虞美人: "yu-mei-ren-chun-hua-qiu-yue",
-    相见欢: "xiang-jian-huan-wu-yan-du-shang",
-    浪淘沙令: "lang-tao-sha-lian-wai-yu-chan",
-    清平乐: "qing-ping-yue-bie-lai-chun-ban",
-  };
-  const resolvePoemSlug = () => {
-    try {
-      const param = new URLSearchParams(location.search).get("poem");
-      if (param) return param;
-    } catch (error) {
-      // 老浏览器不支持 URLSearchParams 时继续走下面的兜底
-    }
-    const hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
-    const byHash = hash ? document.getElementById(hash) : null;
-    if (byHash && byHash.dataset.slug) return byHash.dataset.slug;
-    if (hash && POEM_SLUG_BY_TITLE[hash]) return POEM_SLUG_BY_TITLE[hash];
-    const candidates = Array.from(document.querySelectorAll("[data-slug]")).filter((el) => el.getClientRects().length);
-    let best = "";
-    let bestDist = Infinity;
-    const mid = window.innerHeight / 2;
-    candidates.forEach((el) => {
-      const rect = el.getBoundingClientRect();
-      const dist = Math.abs(rect.top + rect.height / 2 - mid);
-      if (dist < bestDist) {
-        bestDist = dist;
-        best = el.dataset.slug || "";
-      }
-    });
-    return best || document.body.dataset.poemSlug || "";
-  };
+  const pageKey = location.pathname.split("/").pop().replace(/\.html$/, "");
+  const page = PAGES[pageKey] || PAGES.story;
 
   // 对话历史：仅保存在内存，最多保留 6 条；刷新即清空
   const history = [];
@@ -714,11 +617,17 @@
   //   navigate：带路卡（跳某一页 / life 年份锚点 / map 站点直达）
   //   poem：词卡（点击自动追问这首词）
   const inPages = /\/pages\//.test(location.pathname);
+  // 静态页面与梦客服务可能分批更新，旧回答中的带路卡只显示现有站内目的地。
+  const guideTargets = new Set([
+    "index.html", ...Object.keys(PAGES).map((key) => `pages/${key}.html`),
+    "pages/jianyu.html", "pages/learn.html", "pages/learn.html#voice",
+    "pages/learn.html#brush", "pages/learn.html#write",
+  ]);
 
   // 跟随带路卡：同页走平滑交互（不整页刷新），跨页拼相对站点根的路径
   const followNavigate = (card) => {
     if (card.page === pageKey) {
-      // 同在月色故人：滚到对应年份段落
+      // 同在江山旧梦：滚到对应年份段落
       if (card.page === "life" && card.anchor) {
         const el = document.getElementById(card.anchor);
         if (el) {
@@ -758,6 +667,7 @@
       label.className = "ai-guide-card-label";
       const arrow = document.createElement("i");
       if (card.type === "navigate") {
+        if (!guideTargets.has(card.href)) return;
         btn.className = "ai-guide-card is-navigate";
         label.textContent = card.label || "去看看";
         arrow.textContent = "↗";
@@ -1046,7 +956,7 @@
     } else if (mode === "search") {
       input.placeholder = "输入意象或词句，如「春水」「西楼」";
     } else if (mode === "tutor") {
-      input.placeholder = "先说说你读到哪里、哪里不明白……";
+      input.placeholder = "带上词名提问，如《清平乐》如何写离恨？";
     } else {
       input.placeholder = "问词、问人、问这一年……";
     }
@@ -1133,11 +1043,8 @@
   const TUTOR_FOCUS_LABEL = { observation: "观察", craft: "手法", emotion: "情感" };
   const submitTutor = async (text) => {
     if (!text || busy) return;
-    const poemSlug = resolvePoemSlug();
-    if (!poemSlug) {
-      appendMessage("system", "请先打开一首词，再开始导学。");
-      return;
-    }
+    // 无指定词作时，服务端从提问中识别词名，不再依赖已移除的词卡锚点。
+    const poemSlug = new URLSearchParams(location.search).get("poem");
     appendMessage("me", text);
     input.value = "";
     busy = true;
@@ -1218,7 +1125,10 @@
           }),
         });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "请求失败");
+        if (!response.ok || !data.hint) {
+          appendMessage("system", data.error || data.answer || "暂时没有导学提示。");
+          return;
+        }
         if (reveal) revealed = true;
         loading.remove();
         renderHint(data, level);
@@ -1344,16 +1254,15 @@
     submit("ask");
   });
 
-  // ---------- 两个写作区的 AI 伴写 / 解读 ----------
-  // 首页「心情笺」与枕上低语「填词」共用同一套工具条：续成一首词 / 请李煜解读。
+  // ---------- 南唐卷首「心情笺」的 AI 伴写 / 解读 / 评分 ----------
   // 结果先落在表单下方的小笺里，可一键采纳，不打断原有的「随风去」提交流程。
   const initWriteTools = () => {
-    document.querySelectorAll(".mood-form, .poem-form").forEach((formEl) => {
+    document.querySelectorAll(".mood-form").forEach((formEl) => {
       const field = formEl.querySelector("textarea");
-      const feedback = formEl.querySelector(".mood-feedback, .poem-feedback");
+      const feedback = formEl.querySelector(".mood-feedback");
       if (!field || !feedback) return;
 
-      // 工具条：两枚小按钮，语气与站点一致
+      // 工具条：语气与站点一致
       const tools = document.createElement("div");
       tools.className = "ai-write-tools";
       tools.innerHTML = `
@@ -1560,7 +1469,7 @@
   const initGreeting = () => {
     whenSealVisible(() => {
       window.setTimeout(() => {
-        const key = pageKey === "home" ? "liyu-ai-greet-home-v2" : `liyu-ai-greet-${pageKey}`;
+        const key = `liyu-ai-greet-${pageKey}`;
         sayOnce(key, page.greet, page.chips[0]);
       }, 2600);
     });

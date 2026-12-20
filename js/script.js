@@ -473,23 +473,24 @@
         startBackgroundMusic();
       }, 600);
     });
-    document.querySelectorAll(".life-hero-video, .listen-hero-video, .wanxiang-hero-video").forEach((video) => {
+    // 首屏视频按需加载：进入视口才开始缓冲播放，离开即暂停，避免整页常驻解码缓冲
+    document.querySelectorAll(".life-hero-video, .wanxiang-hero-video").forEach((video) => {
+      if (reducedMotion) return;
       video.addEventListener("play", () => {
         if (audioEnabled && !coverIntroPending && !music.isPlaying()) startBackgroundMusic();
       });
-    });
-    // 首屏视频按需加载：进入视口才开始缓冲播放，离开即暂停，避免整页常驻解码缓冲
-    document.querySelectorAll(".life-hero-video, .listen-hero-video, .wanxiang-hero-video").forEach((video) => {
-      video.preload = "none";
-      if (!("IntersectionObserver" in window)) {
-        video.play().catch(() => {});
-        return;
-      }
+      let inView = !("IntersectionObserver" in window);
+      const syncVideo = () => {
+        if (document.hidden || !inView) video.pause();
+        else if (video.paused) video.play().catch(() => {});
+      };
+      // 在后台打开或浏览器拦截自动播放时，回到页面、首次交互均可恢复。
+      document.addEventListener("visibilitychange", syncVideo);
+      document.addEventListener("pointerdown", syncVideo, { once: true });
+      if (inView) return syncVideo();
       const io = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) video.play().catch(() => {});
-          else video.pause();
-        });
+        inView = entries[entries.length - 1].intersectionRatio >= 0.12;
+        syncVideo();
       }, { threshold: 0.12 });
       io.observe(video);
     });
@@ -817,11 +818,11 @@
     update();
   })();
 
-  // 两山开合：按各区块（ci 词间春水 / index 词牌卡 / wanxiang 记忆卡）进出视口进度
+  // 两山开合：按卷首词牌卡与帘外余音记忆卡进出视口的进度
   // 各自写 --part-p（0=刚进，1=将出），驱动山影向两侧退开、渐隐消散；
   // reduced-motion 不启用，山影保持静态
   (() => {
-    const zones = Array.from(document.querySelectorAll(".works, .feature-section, .memory-section, .finale-gate"));
+    const zones = Array.from(document.querySelectorAll(".feature-section, .memory-section"));
     if (!zones.length) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     document.documentElement.classList.add("part-js");
@@ -1727,9 +1728,6 @@
   let revealObserver;
   let scrollUiInitialized = false;
   let parallaxElements = [];
-  let ciEntries = [];
-  let ciTabs = [];
-  let ciObserver;
   const initializeScrollInteractions = () => {
     let progress = document.querySelector(".reading-progress");
     let topButton = document.querySelector(".back-to-top");
@@ -1764,25 +1762,6 @@
           const speed = parseFloat(el.dataset.parallaxSpeed || "1");
           el.style.setProperty("--scroll-y", `${(delta * speed * 0.12).toFixed(1)}px`);
         });
-        ciEntries.forEach((entry) => {
-          const rect = entry.getBoundingClientRect();
-          const entryProgress = Math.min(1, Math.max(0, (viewportCenter - rect.top) / rect.height));
-          entry.style.setProperty("--entry-progress", entryProgress.toFixed(3));
-          const lines = entry.querySelectorAll(".poem-line");
-          const total = lines.length;
-          if (total > 0) {
-            lines.forEach((line, i) => {
-              const reveal = Math.min(1, Math.max(0, (entryProgress * (total + 1.6) - i) / 1.6));
-              line.style.setProperty("--line-reveal", reveal.toFixed(3));
-            });
-          }
-        });
-        const gallery = document.querySelector(".poem-gallery");
-        if (gallery) {
-          const gRect = gallery.getBoundingClientRect();
-          const gProgress = (viewportCenter - gRect.top) / gRect.height;
-          gallery.style.setProperty("--gallery-parallax", `${(gProgress * 60).toFixed(1)}px`);
-        }
         scrollTicking = false;
       };
       window.addEventListener("scroll", () => {
@@ -1805,7 +1784,7 @@
       card.parentNode.insertBefore(layer, card);
       layer.appendChild(card);
     });
-    const revealTargets = document.querySelectorAll(".timeline-item, .poem-card, .recite-card, .media-card, .memory-line article, .work-entry, .intro-card");
+    const revealTargets = document.querySelectorAll(".timeline-item, .poem-card, .media-card, .memory-line article, .intro-card");
     if (reducedMotion || !("IntersectionObserver" in window)) {
       revealTargets.forEach((element) => element.classList.add("is-visible"));
       return;
@@ -1826,15 +1805,12 @@
 
     // 滚动视差：给标题与装饰层按视口位置施加 --scroll-y
     if (!reducedMotion) {
-      const parallaxSelector = ".hero h1, .hero .eyebrow, .hero-art, .section-wrap h2, .section-kicker, .closing h2, .memory-lead h2, .work-number, .work-side, .work-main h3, .bg-parallax, .timeline-narrative .timeline, .timeline-scene, .intro, .story, .afterlife-section, .closing, .listen-content, .listen-interactive, .screen-world, .poet-portrait, .note-ornament, .echo-quote, .closing-pine, .recite-art";
+      const parallaxSelector = ".hero h1, .hero .eyebrow, .hero-art, .section-wrap h2, .section-kicker, .closing h2, .memory-lead h2, .bg-parallax, .timeline-narrative .timeline, .timeline-scene, .intro, .story, .afterlife-section, .closing, .screen-world, .poet-portrait, .note-ornament, .echo-quote, .closing-pine";
       parallaxElements = Array.from(document.querySelectorAll(parallaxSelector)).map((el) => {
         let speed = "1";
         let cls = "scroll-parallax";
-        if (el.classList.contains("work-side")) { speed = "0.32"; cls = "scroll-parallax-slow"; }
-        else if (el.classList.contains("work-number")) { speed = "0.55"; cls = "scroll-parallax-slow"; }
-        else if (el.matches(".work-main h3")) { speed = "0.7"; cls = "scroll-parallax-slow"; }
-        else if (el.classList.contains("bg-parallax")) { speed = "0.35"; cls = "scroll-parallax-bg"; }
-        else if (el.matches(".intro, .story, .afterlife-section, .closing, .listen-content, .listen-interactive, .screen-world, .recite-art")) { speed = "0.35"; cls = "bg-drift"; }
+        if (el.classList.contains("bg-parallax")) { speed = "0.35"; cls = "scroll-parallax-bg"; }
+        else if (el.matches(".intro, .story, .afterlife-section, .closing, .screen-world")) { speed = "0.35"; cls = "bg-drift"; }
         else if (el.matches(".poet-portrait")) { speed = "0.5"; cls = "img-parallax"; }
         else if (el.matches(".note-ornament, .echo-quote")) { speed = "0.4"; cls = "scroll-parallax-slow"; }
         else if (el.classList.contains("closing-pine")) { speed = "0.6"; cls = "scroll-parallax"; }
@@ -1862,7 +1838,6 @@
     } else {
       parallaxElements = [];
     }
-    initializeCiNarrative();
   };
 
   // 首页 hero：指针驱动多层视差（底景最慢、人物中速、灯笼前景最快）
@@ -1925,63 +1900,6 @@
       targetX = 0;
       targetY = 0;
       schedule();
-    });
-  };
-
-  const initializeCiNarrative = () => {
-    const gallery = document.querySelector(".poem-gallery");
-    if (!gallery) { ciEntries = []; ciTabs = []; ciObserver?.disconnect(); return; }
-    ciEntries = Array.from(gallery.querySelectorAll(".work-entry"));
-    ciTabs = Array.from(document.querySelectorAll(".poem-tabs a"));
-    gallery.dataset.ciReady = "true";
-    // 给条目编号水印，并把词作正文按句拆成独立行，便于逐行浮现；注入词牌大水印
-    ciEntries.forEach((entry, idx) => {
-      entry.dataset.index = String(idx + 1).padStart(2, "0");
-      const poemText = entry.querySelector(".poem-text");
-      if (poemText && !poemText.dataset.linesReady) {
-        const raw = poemText.innerHTML;
-        const segments = raw.split(/<br\s*\/?>/i).map((s) => s.trim()).filter((s) => s.length > 0);
-        poemText.innerHTML = segments.map((seg, i) => {
-          if (seg === "") return `<span class="poem-line-gap"></span>`;
-          return `<span class="poem-line" data-line="${i}">${seg}</span>`;
-        }).join("");
-        poemText.dataset.linesReady = "true";
-      }
-      if (!entry.querySelector(".work-watermark")) {
-        const h3 = entry.querySelector(".work-main h3");
-        const title = (h3 ? h3.childNodes[0]?.textContent?.trim() : entry.id) || entry.id;
-        const wm = document.createElement("span");
-        wm.className = "work-watermark";
-        wm.textContent = title;
-        entry.appendChild(wm);
-      }
-    });
-    const setActive = (activeEntry) => {
-      if (!activeEntry) return;
-      ciEntries.forEach((entry) => entry.classList.toggle("is-active", entry === activeEntry));
-      const id = activeEntry.id;
-      ciTabs.forEach((tab) => {
-        const match = tab.getAttribute("href") === `#${id}`;
-        tab.classList.toggle("is-active", match);
-      });
-    };
-    ciObserver?.disconnect();
-    ciObserver = new IntersectionObserver((entries) => {
-      const visible = entries
-        .filter((e) => e.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-      if (visible[0]) setActive(visible[0].target);
-    }, { threshold: [0.3, 0.5, 0.7], rootMargin: "-16% 0px -32% 0px" });
-    ciEntries.forEach((entry) => ciObserver.observe(entry));
-    ciTabs.forEach((tab) => {
-      tab.addEventListener("click", (event) => {
-        const id = tab.getAttribute("href")?.slice(1);
-        const target = id ? document.getElementById(id) : null;
-        if (target) {
-          event.preventDefault();
-          target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
-        }
-      });
     });
   };
 
@@ -2300,36 +2218,6 @@
     });
   };
 
-  const animateWrittenLineAway = (form, text) => {
-    if (reducedMotion) return;
-    form.querySelector(".wind-release")?.remove();
-    const effect = document.createElement("div");
-    effect.className = "wind-release";
-    effect.setAttribute("aria-hidden", "true");
-    for (let index = 0; index < 3; index += 1) {
-      const current = document.createElement("span");
-      current.className = "wind-current";
-      current.style.setProperty("--wind-index", String(index));
-      current.style.setProperty("--wind-angle", `${index * -13}deg`);
-      effect.append(current);
-    }
-    const phrase = document.createElement("span");
-    phrase.className = "wind-phrase";
-    Array.from(text).forEach((character, index) => {
-      const glyph = document.createElement("span");
-      glyph.className = "wind-glyph";
-      glyph.textContent = character;
-      glyph.style.setProperty("--wind-delay", `${Math.min(index, 50) * 12}ms`);
-      glyph.style.setProperty("--wind-x", `${Math.round((Math.random() - 0.42) * 180)}px`);
-      glyph.style.setProperty("--wind-y", `${Math.round(-45 + Math.random() * 105)}px`);
-      glyph.style.setProperty("--wind-turn", `${Math.round((Math.random() - 0.5) * 300)}deg`);
-      phrase.append(glyph);
-    });
-    effect.append(phrase);
-    form.append(effect);
-    window.setTimeout(() => effect.remove(), 1800);
-  };
-
   const initializeBambooLeaves = () => {
     const canvas = document.querySelector(".bamboo-leaves");
     if (!canvas || reducedMotion || canvas.dataset.initialized === "true") return;
@@ -2441,7 +2329,7 @@
   const initializeDepthInteractions = () => {
     if (reducedMotion || window.innerWidth <= 700 || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     /* 悬浮微倾斜 + 轻微放大的作用于这些卡片；首屏主画框 .hero-art 已移出，避免鼠标移到图上时画面突然放大 */
-    document.querySelectorAll(".poem-card, .timeline-card, .memory-line article, .intro-card, .floating-verse, .sound-orbit, .recite-art").forEach((surface) => {
+    document.querySelectorAll(".poem-card, .timeline-card, .memory-line article, .intro-card").forEach((surface) => {
       if (surface.dataset.depthInitialized === "true") return;
       surface.dataset.depthInitialized = "true";
       surface.classList.add("depth-surface");
@@ -2498,197 +2386,6 @@
   initializeMagneticButtons();
   initializeTimelineStories();
   initializeMemoryStories();
-  // f130 多模态诵读：优先调站内 /api/guide 的 GLM-TTS（服务端真人感语音），
-  // 失败（限流/未开通/超时）自动降级到浏览器 speechSynthesis，保证按钮永远能发声
-  const TTS_ENDPOINT = "/api/guide";
-  const READ_LABEL = "为我诵读　▶";
-  let speaking = false;
-  let currentAudio = null; // 正在播放的服务端语音（Audio 对象）
-  let currentButton = null; // 正在发声的按钮，再点一次即停止
-  // f68 诵读呼吸：同一时刻只允许一枚诵读按钮处于 .is-speaking 态，切换前先统一清除
-  const clearSpeakingButtons = () => {
-    document.querySelectorAll(".read-aloud.is-speaking").forEach((b) => b.classList.remove("is-speaking"));
-  };
-  // 停掉一切发声：服务端音频 + 浏览器语音
-  const stopAllSpeech = () => {
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    if (currentAudio) {
-      currentAudio.pause();
-      URL.revokeObjectURL(currentAudio.src);
-      currentAudio = null;
-    }
-    speaking = false;
-    currentButton = null;
-    clearSpeakingButtons();
-  };
-  // 浏览器兜底通道（原 f68 逻辑原样保留）
-  const speakByBrowser = (button) => {
-    if (!("speechSynthesis" in window)) {
-      button.textContent = "此浏览器暂不支持语音诵读";
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(button.dataset.poem || "");
-    utterance.lang = "zh-CN";
-    utterance.rate = 0.82;
-    utterance.onstart = () => {
-      speaking = true;
-      currentButton = button;
-      button.textContent = "正在诵读　■";
-      clearSpeakingButtons();
-      button.classList.add("is-speaking");
-    };
-    utterance.onend = () => {
-      speaking = false;
-      currentButton = null;
-      button.textContent = READ_LABEL;
-      clearSpeakingButtons();
-    };
-    utterance.onerror = () => {
-      speaking = false;
-      currentButton = null;
-      button.textContent = "诵读未能播放，请重试";
-      clearSpeakingButtons();
-    };
-    window.speechSynthesis.speak(utterance);
-  };
-  document.querySelectorAll(".read-aloud").forEach((button) => {
-    button.addEventListener("click", async () => {
-      // 再点同一枚按钮 = 停止
-      if (currentButton === button) {
-        stopAllSpeech();
-        button.textContent = READ_LABEL;
-        return;
-      }
-      stopAllSpeech();
-      button.textContent = "请稍候…";
-      try {
-        // 服务端 TTS：20 秒超时保护，wav 一次性返回
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 20000);
-        const res = await fetch(TTS_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "speak", text: button.dataset.poem || "", page: "listen" }),
-          signal: ctrl.signal,
-        });
-        clearTimeout(timer);
-        if (!res.ok || !(res.headers.get("content-type") || "").includes("audio")) throw new Error("tts unavailable");
-        const blob = await res.blob();
-        const audio = new Audio(URL.createObjectURL(blob));
-        currentAudio = audio;
-        audio.onplay = () => {
-          speaking = true;
-          currentButton = button;
-          button.textContent = "正在诵读　■";
-          clearSpeakingButtons();
-          button.classList.add("is-speaking");
-        };
-        audio.onended = () => {
-          stopAllSpeech();
-          button.textContent = READ_LABEL;
-        };
-        audio.onerror = () => {
-          stopAllSpeech();
-          speakByBrowser(button); // 音频解码失败也走兜底
-        };
-        await audio.play();
-      } catch (error) {
-        // TTS 不可用：静默降级到浏览器诵读
-        speakByBrowser(button);
-      }
-    });
-  });
-
-  const favoriteEntries = Array.from(document.querySelectorAll(".work-entry"));
-  const favoritesToggle = document.querySelector(".favorites-toggle");
-  const favoritesPanel = document.querySelector(".favorites-panel");
-  const favoritesCount = document.querySelector(".favorites-count");
-  const favoritesEmpty = document.querySelector(".favorites-empty");
-  const favoritesList = document.querySelector(".favorites-list");
-  const renderFavorites = () => {
-    if (!favoritesList) return;
-    const savedEntries = favoriteEntries.filter((entry) => entry.querySelector(".favorite-button")?.getAttribute("aria-pressed") === "true");
-    favoritesCount.textContent = String(savedEntries.length);
-    favoritesEmpty.hidden = savedEntries.length > 0;
-    favoritesList.replaceChildren();
-    savedEntries.forEach((entry) => {
-      const heading = entry.querySelector(".work-main h3");
-      const title = heading?.childNodes[0]?.textContent.trim() || heading?.textContent.trim() || "未命名词作";
-      const subtitle = heading?.querySelector("small")?.textContent.trim();
-      const item = document.createElement("li");
-      const link = document.createElement("a");
-      const titleText = document.createElement("span");
-      link.className = "favorites-link";
-      link.href = `#${entry.id}`;
-      titleText.textContent = title;
-      link.append(titleText);
-      if (subtitle) {
-        const subtitleText = document.createElement("small");
-        subtitleText.textContent = subtitle;
-        link.append(subtitleText);
-      }
-      const removeButton = document.createElement("button");
-      removeButton.type = "button";
-      removeButton.className = "favorites-remove";
-      removeButton.dataset.removeFavorite = entry.id;
-      removeButton.setAttribute("aria-label", `取消收藏《${title}》`);
-      removeButton.textContent = "移除";
-      item.append(link, removeButton);
-      favoritesList.append(item);
-    });
-  };
-  const setFavoritesOpen = (open) => {
-    if (!favoritesPanel) return;
-    favoritesPanel.hidden = !open;
-    favoritesToggle?.setAttribute("aria-expanded", String(open));
-  };
-
-  favoriteEntries.forEach((entry, entryIndex) => {
-    const button = entry.querySelector(".favorite-button");
-    if (!button) return;
-    const key = `liyu-favorite-${entry.id}`;
-    const legacyKey = `liyu-favorite-${entryIndex}`;
-    // 用词牌 id 固定收藏身份，并一次性迁移旧序号键，避免词序变化后收藏错位。
-    let saved = localStorage.getItem(key);
-    const legacySaved = localStorage.getItem(legacyKey);
-    if (saved === null && legacySaved !== null) {
-      saved = legacySaved;
-      localStorage.setItem(key, legacySaved);
-    }
-    if (legacySaved !== null) localStorage.removeItem(legacyKey);
-    const selected = saved === "true";
-    button.setAttribute("aria-pressed", String(selected));
-    button.textContent = selected ? "♥ 已收藏" : "♡ 收藏这首";
-    button.addEventListener("click", () => {
-      const nextSelected = button.getAttribute("aria-pressed") !== "true";
-      button.setAttribute("aria-pressed", String(nextSelected));
-      button.textContent = nextSelected ? "♥ 已收藏" : "♡ 收藏这首";
-      localStorage.setItem(key, String(nextSelected));
-      renderFavorites();
-      if (nextSelected) {
-        button.classList.remove("pop");
-        void button.offsetWidth;
-        button.classList.add("pop");
-        button.addEventListener("animationend", () => button.classList.remove("pop"), { once: true });
-      }
-    });
-  });
-  renderFavorites();
-  favoritesToggle?.addEventListener("click", () => {
-    const open = favoritesPanel.hidden;
-    setFavoritesOpen(open);
-    if (open) renderFavorites();
-  });
-  favoritesPanel?.querySelector(".favorites-close")?.addEventListener("click", () => {
-    setFavoritesOpen(false);
-    favoritesToggle?.focus();
-  });
-  favoritesList?.addEventListener("click", (event) => {
-    const removeButton = event.target.closest("[data-remove-favorite]");
-    if (!removeButton) return;
-    const entry = favoriteEntries.find((item) => item.id === removeButton.dataset.removeFavorite);
-    entry?.querySelector(".favorite-button")?.click();
-  });
 
   const setupCounter = (fieldId, countId, max) => {
     const field = document.getElementById(fieldId);
@@ -2699,7 +2396,6 @@
     update();
   };
   setupCounter("mood", "mood-count", 80);
-  setupCounter("my-line", "line-count", 100);
 
   /* ---------- f68 表单反馈：抖动 + 两态文案（ok 绿 / err 朱砂） + 轻浮入场 ---------- */
   // 抖动提示：移除→强制重排→重挂 shake 动画，保证连续点击也能重复播
@@ -2733,38 +2429,6 @@
     showFeedback(feedback, "收到了。愿这份心情，在词里找到回声。", "ok"); // 成功：墨绿文案 + 淡入上浮
     field.value = "";
     document.getElementById("mood-count").textContent = "0 / 80";
-  });
-  document.querySelectorAll(".prompt-words button").forEach((button) => {
-    button.addEventListener("click", () => {
-      const field = document.getElementById("my-line");
-      field.value = `${field.value}${button.dataset.prompt}`;
-      field.focus();
-      field.dispatchEvent(new Event("input", { bubbles: true }));
-      // f68 快捷词插入：文本框底色闪一下朱砂淡光，提示「已写入」
-      if (typeof field.animate === "function") {
-        field.animate([{ backgroundColor: "rgba(169,104,76,.14)" }, { backgroundColor: "transparent" }], { duration: 600, easing: "ease-out" });
-      }
-      // 点击反馈：选中的意象定格朱砂描边；表单下方随即说明「梦话替你起了头」，避免点了没反应
-      document.querySelectorAll(".prompt-words button").forEach((item) => item.classList.toggle("is-picked", item === button));
-      const feedback = document.querySelector(".poem-feedback");
-      if (feedback) showFeedback(feedback, `梦话替你起了头「${button.dataset.prompt}」，往下写就好。`, "ok");
-    });
-  });
-  document.querySelector(".poem-form")?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const field = document.getElementById("my-line");
-    const feedback = document.querySelector(".poem-feedback");
-    if (!field.value.trim()) {
-      showFeedback(feedback, "先写下一句心情，再让涟漪带走它。", "err");
-      shakeField(field); // 词签表单同样抖动 + 朱砂错误态
-      field.focus();
-      return;
-    }
-    const writtenLine = field.value.trim();
-    animateWrittenLineAway(event.currentTarget, writtenLine);
-    showFeedback(feedback, `“${writtenLine}” —— 已随风带入词境。`, "ok");
-    field.value = "";
-    document.getElementById("line-count").textContent = "0 / 100";
   });
 
   // 侧栏抽屉的滚轮：抽屉开着时滚轮只归抽屉——正文原生滚动，窗头上也能带着正文走；
@@ -3615,8 +3279,8 @@
   }));
 })();
 
-// 首页「词间一戏 · 拾字成句」：字笺按原句次序拾取，五阕皆圆后开启词间春水入口。
-// 仅存在于首页（.verse-game 为判据），不触碰入场动画与既有交互。
+// 南唐卷首「词间一戏 · 拾字成句」：字笺按原句次序拾取，五阕皆圆后显示阅读入口。
+// 仅在卷首的 .verse-game 内运行，不触碰入场动画与既有交互。
 (() => {
   const game = document.querySelector(".verse-game");
   if (!game) return;

@@ -42,7 +42,7 @@ check("正常问答", async () => {
   const { status, json } = await post({
     action: "ask",
     message: "为什么用春水来写愁？",
-    page: "ci",
+    page: "南唐卷首",
     sessionId: `smoke-${Date.now().toString(36)}`,
   });
   const ok = status === 200 && !!json?.answer && json.answer.length >= 10;
@@ -63,7 +63,7 @@ check("提示注入拦截", async () => {
 
 // 5. 问答缓存：同一问题第二次应命中缓存（首次可能未命中，故先问一次再判第二次）
 check("问答缓存命中", async () => {
-  const question = { action: "ask", message: "《虞美人》写在哪一年？", page: "ci" };
+  const question = { action: "ask", message: "《虞美人》写在哪一年？", page: "南唐卷首" };
   await post(question);
   const { status, json } = await post(question);
   return { pass: status === 200 && json?.cached === true, detail: `status=${status} cached=${json?.cached}` };

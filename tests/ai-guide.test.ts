@@ -788,7 +788,7 @@ describe("detectEmotion（话题情绪层）", () => {
 
 describe("站内导引（SITE_TOPICS / NAV_PATTERNS）", () => {
   test("页面名与常用寒暄放行", () => {
-    ["你好", "你能做什么", "首页怎么走", "枕上低语是什么", "打开地图"].forEach((q) => {
+    ["你好", "你能做什么", "首页怎么走", "南唐卷首", "江山旧梦", "帘外余音", "终幕", "笺语墙", "打开地图", "去吟诵书架"].forEach((q) => {
       assert.equal(guardText(q).blocked, false, q);
     });
   });

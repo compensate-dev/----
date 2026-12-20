@@ -30,7 +30,7 @@ create table if not exists public.guide_logs (
   id         bigint generated always as identity primary key,
   session_id text,
   mode       text not null default 'ask',   -- ask / search / compose / interpret
-  page       text,                          -- 来源页面标识（home / life / ci / listen / map / finale）
+  page       text,                          -- 来源页面标识（如 story / life / wanxiang / map / finale）
   question   text,
   answer     text,
   model      text,

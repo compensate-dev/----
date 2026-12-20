@@ -98,7 +98,8 @@ const MIME = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
-  // 音频：浏览器 <audio> 依赖正确 Content-Type 与 Range 才能流式播放，缺失会报 ERR_ABORTED
+  // 首屏视频、背景音乐均使用正确的媒体类型并支持分段请求。
+  ".mp4": "video/mp4",
   ".mp3": "audio/mpeg",
   ".wav": "audio/wav",
   ".aac": "audio/aac",

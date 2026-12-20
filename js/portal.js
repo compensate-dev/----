@@ -119,7 +119,10 @@ function openLeaf(title, content, isIntro = false) {
   find('#text').textContent = content;
   find('#text').classList.toggle('prose', isIntro);
   find('#read').hidden = isIntro;
-  find('#read').href = `pages/ci.html#${title}`;
+  if (!isIntro) {
+    const firstLine = content.split(/[，。？、！]/, 1)[0];
+    find('#read').href = `pages/learn.html?read=${encodeURIComponent(firstLine)}#voice`;
+  }
   if (!dialog.open) {
     dialog.showModal();
     updateMotion();

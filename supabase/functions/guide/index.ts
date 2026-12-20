@@ -95,7 +95,8 @@ export const HISTORY_TOPICS = [
 // 这些原本不在白名单里，「带我去看看」「打开地图」被封成无关话题，导引直接失效。
 export const SITE_TOPICS = [
   "首页", "书封", "开场", "五幕", "页面", "站内", "导航", "导览", "带路", "地图", "足迹",
-  "时间轴", "年表", "月色故人", "梦里词话", "帘外余音", "枕上低语", "水墨行迹", "终幕",
+  "时间轴", "年表", "生平叙事", "南唐卷首", "江山旧梦", "帘外余音", "水墨行迹", "终幕", "笺语墙",
+  "词学书斋", "书法展厅", "吟诵书架", "填词写作", "文创雅集",
   "怎么用", "如何使用", "能做什么", "你会什么", "有什么功能", "功能", "帮助", "指南", "教程",
   "你好", "您好", "在吗", "谢谢", "再见", "你是谁", "介绍一下",
 ];
@@ -103,7 +104,7 @@ export const SITE_TOPICS = [
 // 站内导引句式：不点名页面也能识别（「带我去看看」「打开地图」「切换到年表」）
 export const NAV_PATTERNS = [
   /带(我|你)?(去|到|看看|看)/,
-  /(去|到|打开|切换到|逛逛|看看)[^。！？\n]{0,10}(页|地图|时间轴|年表|词话|故人|余音|低语|行迹|终幕|首页|站)/,
+  /(去|到|打开|切换到|逛逛|看看)[^。！？\n]{0,10}(页|地图|时间轴|年表|卷首|旧梦|余音|行迹|终幕|笺语墙|书斋|书架|吟诵|填词|书法|文创|站)/,
   /(怎么用|如何使用|能做什么|你会什么|有什么功能|你是谁|介绍一下)/,
 ];
 
@@ -279,14 +280,14 @@ const LOG_DIR = join(ROOT_DIR, "logs");
 
 // 站点的叙事底盘：让模型知道“这是哪儿、在讲什么”，回答才贴合页面
 const SITE_CONTEXT = `网站名「一梦江愁 · 李煜词境」，是一座关于南唐后主李煜的静态叙事站，用“一场梦”串起他的生平与词。
-页面依次为：
-1. 首页：书封开场，五幕换景，把读者带进词境；
-2. 月色故人（pages/life.html）：937—978 年的时间轴，写他从皇子、国主到囚徒的一生；
-3. 梦里词话（pages/ci.html）：四阕代表词，讲写作背景与心绪；
-4. 帘外余音（pages/wanxiang.html）：历代绘画、戏曲、影视、游戏如何重写李煜；
-5. 枕上低语（pages/listen.html）：诵读词作，并提供填词续写；
-6. 水墨行迹（pages/map.html）：按他的足迹游南唐地图；
-7. 终幕（pages/finale.html）：收束全站。
+首页（home）有三个入口：生平叙事、词学书斋、文创雅集。括号内为带路卡的 page 参数。
+生平叙事依次为：
+1. 南唐卷首（story）：翻开书封，读生平与词句，写心情笺；
+2. 江山旧梦（life）：937—978 年的时间轴，写他从皇子、国主到囚徒的一生；亦可沿水墨行迹（map）游南唐地图；
+3. 帘外余音（wanxiang）：历代绘画、戏曲、影视、游戏如何重写李煜；
+4. 终幕（finale）：收束叙事，之后可到笺语墙（jianyu）留言。
+想读词、听词或练习吟诵，请到词学书斋（learn）的吟诵书架（voice）；另有书法展厅（brush）、填词写作（write）。
+文创雅集（wenwu）展示从词中取意的器物。
 站点语气：克制、典雅、不煽情；解释史实时要区分“史实”与“传说/戏说”。
 时代边界：词境只讲到 978 年（李煜卒年）为止，可以谈五代十国的旧事，再往后不在这一场梦里。`;
 
@@ -867,12 +868,17 @@ export const checkFutureQuestion = (text: string): string | null => {
 // 站内页面 → 相对站点根目录的路径（前端按当前所在目录自行解析）
 const PAGE_HREFS: Record<string, string> = {
   home: "index.html",
+  story: "pages/story.html",
   life: "pages/life.html",
-  ci: "pages/ci.html",
   wanxiang: "pages/wanxiang.html",
-  listen: "pages/listen.html",
   map: "pages/map.html",
   finale: "pages/finale.html",
+  jianyu: "pages/jianyu.html",
+  learn: "pages/learn.html",
+  voice: "pages/learn.html#voice",
+  brush: "pages/learn.html#brush",
+  write: "pages/learn.html#write",
+  wenwu: "pages/wenwu.html",
 };
 
 // 调智谱 Embedding-3 把文本变成向量（RAG 检索用）
@@ -1973,7 +1979,7 @@ const fetchLocation = async (slug: string) => {
 // slug 精确 → slug 去连字符 → 标题包含 → 词牌包含 的顺序找。
 // 命中多首（如《虞美人》有两阕）时不硬猜，把候选清单还给模型让它再挑。
 const findPoemFuzzy = async (raw: string): Promise<{ poem?: any; candidates?: any[] }> => {
-  const q = raw.trim().toLowerCase().replace(/[《》\s]/g, "");
+  const q = raw.trim().toLowerCase().replace(/[《》·\s]/g, "");
   if (!q) return {};
   const all = await loadPoems();
   const exact = all.find((p) => p.slug === q || p.slug.replace(/-/g, "") === q.replace(/-/g, ""));
@@ -2062,7 +2068,7 @@ const TOOLS = [
       parameters: {
         type: "object",
         properties: {
-          page: { type: "string", enum: ["home", "life", "ci", "wanxiang", "listen", "map", "finale"], description: "目标页面" },
+          page: { type: "string", enum: Object.keys(PAGE_HREFS), description: "目标页面" },
           label: { type: "string", description: "卡片上的短引导语，如「去看 975 年 · 金陵城破」" },
           anchor: { type: "string", description: "life 页年份锚点：y937/y954/y961/y964/y971/y974/y975/y976/y978/y978b" },
           spot: { type: "string", description: "map 页站点：jinling/zhongshan/hongzhou/caishi/jiangzhou/bianjing/beimang" },
@@ -2887,8 +2893,14 @@ if (typeof Deno !== "undefined") {
     }
 
     if (action === "tutor") {
-      const target = poemSlug ? await fetchPoem(poemSlug) : null;
-      if (!target) return jsonResponse({ error: "请先选择一首词。" }, 400);
+      const title = message.match(/《([^》]+)》/)?.[1];
+      const { poem: target, candidates } = await findPoemFuzzy(poemSlug || title || message);
+      if (!target) {
+        const error = candidates
+          ? `请写明想读哪一阕，例如《${candidates[0].title}》。`
+          : "请带上词名提问，如《清平乐·别来春半》如何写离恨？";
+        return jsonResponse({ error }, 400);
+      }
       const metas = loadPoemMeta(ROOT_DIR);
       const fallback = tutorFallback(hintLevel, target, metas[target.slug]);
       let prompt = fallback.prompt;

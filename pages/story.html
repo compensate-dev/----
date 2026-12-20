@@ -18,10 +18,10 @@
   <link rel="preconnect" href="https://fonts.font.im">
   <script src="../js/passage.js"></script>
   <link rel="stylesheet" href="../css/passage.css">
-  <link rel="stylesheet" href="../css/style.css?v=home1">
+  <link rel="stylesheet" href="../css/style.css?v=story4">
   <script src="../js/three.min.js" defer></script>
-  <script src="../js/script.js?v=doors2" defer></script>
-  <script src="../js/ai-guide.js?v=f143" defer></script>
+  <script src="../js/script.js?v=story4" defer></script>
+  <script src="../js/ai-guide.js?v=story4" defer></script>
   <script src="../js/mode.js?v=f1" defer></script>
 </head>
 <!-- body.home-page：首页专用类，供 CSS 区分首页与其他子页（开场未揭开前隐藏页头与正文） -->
@@ -215,10 +215,10 @@
     <a class="brand" href="../index.html"><span class="brand-seal">煜</span><span>一梦江愁<small>李煜词境 · 南唐旧梦</small></span></a>
     <button class="menu-toggle" aria-label="打开导航" aria-expanded="false">☰</button>
     <nav class="main-nav" aria-label="主导航">
-      <a class="active" href="story.html" aria-current="page">南唐卷首</a><a href="life.html">江山旧梦</a><a href="ci.html">词间春水</a><a href="wanxiang.html">帘外余音</a><a href="listen.html">枕上低语</a>
+      <a class="active" href="story.html" aria-current="page">南唐卷首</a><a href="life.html">江山旧梦</a><a href="wanxiang.html">帘外余音</a><a href="finale.html">终幕</a>
     </nav>
     <div class="sound-controls"><button class="sound-toggle" type="button" aria-label="关闭背景音乐" aria-pressed="true"><span class="sound-icon">♫</span><span class="sound-status">音乐开启</span></button><label class="volume-control"><span class="visually-hidden">背景音乐音量</span><input class="volume-slider" type="range" min="0" max="1" step="0.01" value="0.6"></label></div>
-    <a class="home-back" href="../index.html"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span class="home-back-long">回到首页</span><span class="home-back-short" aria-hidden="true">首页</span></a>
+    <a class="home-back" href="../index.html" aria-label="回到首页"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span class="home-back-long">回到首页</span><span class="home-back-short" aria-hidden="true">首页</span></a>
   </header>
 <!-- 主体：id="main-content" 供顶部「跳至主要内容」链接定位；tabindex="-1" 使其可被程序聚焦；开场未揭开时 inert -->
   <main id="main-content" tabindex="-1" inert>
@@ -309,20 +309,19 @@
         </div>
       </section>
 
-<!-- 精选词作：四张词卡(配图 + 编号 + 题材 + 词名 + 句选)，点击进入词间春水页锚点 -->
+<!-- 精选词作：点击词卡直接在书斋展卷。 -->
       <section class="scene" data-scene="4" data-chapter="叁 · 读其词" aria-label="第三章 读其词">
         <div class="scene-wrap">
     <div class="scene-content">
     <section class="feature-section">
 <!-- 两山开合（左/右）：区块底层的山影装饰，随区块进出视口进度向两侧退开、渐隐消散（--part-p 由脚本写入，纯装饰） -->
       <span class="works-mountain works-mountain-left" aria-hidden="true"></span><span class="works-mountain works-mountain-right" aria-hidden="true"></span>
-      <!-- 精选词作区头（批11 改版，替换旧折线标题 fold-line）：章节小标 02 + 主标题 + 「全部词作」入口 -->
-      <div class="section-wrap feature-head"><div><div class="section-kicker">02 <span>SELECTED CI</span></div><h2>循着词句，<em>走近</em>他的灯下</h2></div><a class="under-link" href="ci.html">全部词作 <span>↗</span></a></div>
+      <div class="section-wrap feature-head"><div><div class="section-kicker">02 <span>SELECTED CI</span></div><h2>循着词句，<em>走近</em>他的灯下</h2></div><a class="under-link" href="learn.html#voice">书斋读词 <span>↗</span></a></div>
       <div class="poem-grid">
-        <a class="poem-card card-one" href="ci.html#虞美人"><img class="poem-card-image" src="../assets/image/poem-yumeiren.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="poem-number">01 / 04</span><span class="poem-tag">故国之思</span><h3>虞美人</h3><p>春花秋月何时了，<br>往事知多少。</p><span class="poem-arrow">↗</span></a>
-        <a class="poem-card card-two" href="ci.html#相见欢"><img class="poem-card-image" src="../assets/image/poem-xiangjianhuan.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="poem-number">02 / 04</span><span class="poem-tag">离愁别绪</span><h3>相见欢</h3><p>剪不断，理还乱，<br>是离愁。</p><span class="poem-arrow">↗</span></a>
-        <a class="poem-card card-three" href="ci.html#浪淘沙令"><img class="poem-card-image" src="../assets/image/poem-langtaosha.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="poem-number">03 / 04</span><span class="poem-tag">羁旅幽思</span><h3>浪淘沙令</h3><p>帘外雨潺潺，<br>春意阑珊。</p><span class="poem-arrow">↗</span></a>
-        <a class="poem-card card-four" href="ci.html#清平乐"><img class="poem-card-image" src="../assets/image/poem-qingpingle.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="poem-number">04 / 04</span><span class="poem-tag">相思之苦</span><h3>清平乐</h3><p>离恨恰如春草，<br>更行更远还生。</p><span class="poem-arrow">↗</span></a>
+        <a class="poem-card card-one" href="learn.html?read=春花秋月何时了#voice"><img class="poem-card-image" src="../assets/image/poem-yumeiren.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="poem-number">01 / 04</span><span class="poem-tag">故国之思</span><h3>虞美人</h3><p>春花秋月何时了，<br>往事知多少。</p><span class="poem-arrow">↗</span></a>
+        <a class="poem-card card-two" href="learn.html?read=无言独上西楼#voice"><img class="poem-card-image" src="../assets/image/poem-xiangjianhuan.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="poem-number">02 / 04</span><span class="poem-tag">离愁别绪</span><h3>相见欢</h3><p>剪不断，理还乱，<br>是离愁。</p><span class="poem-arrow">↗</span></a>
+        <a class="poem-card card-three" href="learn.html?read=帘外雨潺潺#voice"><img class="poem-card-image" src="../assets/image/poem-langtaosha.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="poem-number">03 / 04</span><span class="poem-tag">羁旅幽思</span><h3>浪淘沙令</h3><p>帘外雨潺潺，<br>春意阑珊。</p><span class="poem-arrow">↗</span></a>
+        <a class="poem-card card-four" href="learn.html?read=别来春半#voice"><img class="poem-card-image" src="../assets/image/poem-qingpingle.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="poem-number">04 / 04</span><span class="poem-tag">相思之苦</span><h3>清平乐</h3><p>离恨恰如春草，<br>更行更远还生。</p><span class="poem-arrow">↗</span></a>
       </div>
     </section>
     </div>
@@ -377,7 +376,7 @@
         <aside class="verse-scroll" aria-label="拾得录">
           <span class="verse-scroll-title">拾得录</span>
           <ol class="verse-done"></ol>
-          <a class="under-link verse-game-link" href="ci.html" hidden>去读完整的词 <span>↗</span></a>
+          <a class="under-link verse-game-link" href="learn.html#voice" hidden>去书斋读全词 <span>↗</span></a>
         </aside>
       </div>
     </section>
@@ -422,11 +421,11 @@
         </div>
       </section>
 
-<!-- 结语：留心情表单 + 引导进入「枕上低语」页 -->
+<!-- 结语：留一笔心情，或转入终幕。 -->
       <section class="scene" data-scene="10" data-chapter="陆 · 留一笔" aria-label="第六章 留一笔">
         <div class="scene-wrap">
     <div class="scene-content">
-    <section class="closing section-wrap"><div class="closing-pine">松<br>影</div><div><div class="section-kicker">04 <span>MAKE A MOMENT</span></div><h2>此刻，你心里<br>也涨着一江春水吗？</h2><p>写一句此刻的心情。千年前的那阕词，会在水里接住它。</p><a class="button button-dark" href="listen.html">进入枕上低语 <span>↗</span></a></div><form class="mood-form"><label for="mood">把心情写在这里</label><textarea id="mood" maxlength="80" placeholder="例如：今夜月色很好……"></textarea><div class="form-bottom"><span id="mood-count">0 / 80</span><button type="submit">投进春水　↗</button></div><p class="mood-feedback" aria-live="polite"></p></form><div class="closing-river" aria-hidden="true"><i></i><i></i></div></section>
+    <section class="closing section-wrap"><div class="closing-pine">松<br>影</div><div><div class="section-kicker">04 <span>MAKE A MOMENT</span></div><h2>此刻，你心里<br>也涨着一江春水吗？</h2><p>写一句此刻的心情。千年前的那阕词，会在水里接住它。</p><a class="button button-dark" href="finale.html">收帆 · 入终幕 <span>↗</span></a></div><form class="mood-form"><label for="mood">把心情写在这里</label><textarea id="mood" maxlength="80" placeholder="例如：今夜月色很好……"></textarea><div class="form-bottom"><span id="mood-count">0 / 80</span><button type="submit">投进春水　↗</button></div><p class="mood-feedback" aria-live="polite"></p></form><div class="closing-river" aria-hidden="true"><i></i><i></i></div></section>
     </div>
         </div>
       </section>
@@ -448,7 +447,7 @@
     <div class="stage-hint" aria-hidden="true"><i><b></b></i><span class="hint-desktop">滚轮向下 · 进入下一幕</span><span class="hint-touch">向上滑动 · 进入下一幕</span></div>
   </main>
 <!-- 页脚：品牌 + 标语 + 跳转链接；开场未揭开时 inert -->
-  <footer class="site-footer" inert><a class="brand" href="../index.html"><span class="brand-seal">煜</span><span>一梦江愁<small>愿每个读词的人，都有一刻安宁。</small></span></a><span>词有尽时，春水长流。</span><a href="ci.html">再读一首 ↗</a></footer>
+  <footer class="site-footer" inert><a class="brand" href="../index.html"><span class="brand-seal">煜</span><span>一梦江愁<small>愿每个读词的人，都有一刻安宁。</small></span></a><span>词有尽时，春水长流。</span><a href="learn.html#voice">去书斋读词 ↗</a></footer>
 <!-- 背景音乐：循环；自动起播时机改由 script.js 控制（引子待播时先压住），inert 也随 autoplay 一并移除；preload="none" 不预加载，等用户触发 play() 时再用 Range 流式加载，避免先发元数据请求又被中止产生 ERR_ABORTED -->
 <!-- 开场引子音频：翻开书封时播放的引子（intro-audio.aac），preload="auto" 预加载，播完由 script.js 接力背景音乐 -->
 <!-- 背景音乐：全站通用的 background-music.mp3（选用 mp3 是因为 aac 无法定位，跨页续播会失效；开场书法引子与终幕主题曲各自独立，不使用此曲） -->

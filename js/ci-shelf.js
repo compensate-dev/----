@@ -375,9 +375,14 @@ window.addEventListener('ci:voice', () => {
   stage.addEventListener('pointerup',endDrag);
   stage.addEventListener('pointercancel',endDrag);
   stage.addEventListener('lostpointercapture',endDrag);
-  const value = new URLSearchParams(location.search).get('recite');
+  const params = new URLSearchParams(location.search);
+  const value = params.get('recite');
   const linked = !fromFile && value !== null && /^\d{1,2}$/.test(value) && !!books[Number(value)];
+  // 从首页或叙事词卡展卷。按首句区分同名词牌，不依赖书架顺序。
+  const title = params.get('read');
+  const reading = books.findIndex(book => book.name === title || `${book.tune}·${book.name}` === title);
   if (linked) selected = Number(value);
+  else if (reading >= 0) selected = reading;
   shelf.hidden = false;
   document.body.id = 'library';
   select(selected);
@@ -385,4 +390,5 @@ window.addEventListener('ci:voice', () => {
   new ResizeObserver(([entry]) => resize(entry.contentRect)).observe(row);
   updateLink();
   if (linked) practice(selected);
+  else if (reading >= 0) openReader(selected, volumes[selected].button);
 }, {once:true});
