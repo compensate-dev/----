@@ -10,37 +10,33 @@ window.createInkGallery = function (hall, works, inspect) {
   const frames = [];
   let position=0, target=0, current=0, frame=0, last=0, drag, moved=false;
   let width, height, focal, angleStep, edgeAngle, spacing, transition, wheelTimer, gridMode=false;
-  let walk, loading=false, unavailable=false;
-  let wantWalk=false;
-  let introPending=false, dismissIntro;
+  let walk, loading=false, attempt=0, loadTimer, noticeTimer, dismissIntro;
   function endIntro(){
-    introPending=false;
     dismissIntro?.();
     dismissIntro=null;
-  }
-  function beginIntro(){
-    // 只在三维场景就绪且确实切入漫游时落款，平面回退、观庭、总览均不播放。
-    if(!introPending || !walk || unavailable || loading || gridMode || hall.hidden ||
-      !hall.classList.contains('is-walking') || hall.matches('.is-garden,.architecture-only'))return;
-    introPending=false;
-    dismissIntro=window.showInkIntro(hall,reduce);
   }
   function inspectWork(index){
     endIntro();
     inspect(index);
   }
   const host=document.createElement('div');
+  host.id='ink-world';
   host.className='ink-world';
+  host.inert=true;
   track.append(host);
   const notice=document.createElement('span');
   notice.className='ink-loading';
   notice.setAttribute('role','status');
   notice.hidden=true;
-  track.append(notice);
+  // 借用展厅顶栏中间的空位，加载失败也能继续使用展墙、总览与评鉴。
+  document.querySelector('.hallbar .hall-back').before(notice);
   const hint=find('.ink-navigation p');
   const originalHint=hint.textContent;
   const gardenButton=find('[data-mode=garden]');
+  const modeLabel=find('[data-mode=walk] span');
   const enterButton=find('.ink-enter');
+  const enterLabel=find('.ink-enter-label');
+  const defaultLabel=enterLabel.textContent;
   const isWalking=()=>hall.classList.contains('is-walking') && walk && !loading;
   const modes=mode=>controls.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
   function garden(enabled){
@@ -50,7 +46,7 @@ window.createInkGallery = function (hall, works, inspect) {
     find('.ink-prev').setAttribute('aria-label',enabled?'向左移步':'上一幅');
     find('.ink-next').setAttribute('aria-label',enabled?'向右移步':'下一幅');
     const touch=matchMedia('(pointer:coarse), (max-width:760px)').matches;
-    hint.textContent=unavailable?originalHint:enabled?(touch?'上下移步 · 左右环顾':'滚轮移步 · 拖动环顾 · Esc 回廊'):
+    hint.textContent=!isWalking()?originalHint:enabled?(touch?'上下移步 · 左右环顾':'滚轮移步 · 拖动环顾 · Esc 回廊'):
       (touch?'上下滑动行走 · 左右滑动转身':'滚轮行走 · 拖动转身 · 点帖赏析');
   }
   const activeTitle=find('.ink-current-work');
@@ -62,96 +58,100 @@ window.createInkGallery = function (hall, works, inspect) {
     if(isWalking()){endIntro();walk.open();}
     else open(currentFrame());
   };
-  function startWalk() {
-    if(unavailable || loading || walk || gridMode || hall.hidden)return;
-    wantWalk=true;
-    if(location.protocol==='file:' || !window.WebGL2RenderingContext){
-      unavailable=true;
-      wantWalk=false;
-      endIntro();
-      enterButton.hidden=true;
-      return;
-    }
-    loading=true;
-    notice.textContent='正在入廊…';
-    notice.hidden=false;
-    function fail(error){
-      if(unavailable)return;
-      unavailable=true;
-      wantWalk=false;
-      endIntro();
-      enterButton.hidden=true;
-      console.warn('三维回廊未能载入',error);
-      loading=false;
-      notice.hidden=true;
-      hall.classList.remove('is-walking','is-garden');
-      gardenButton.hidden=true;
-      hint.textContent=originalHint;
-      const old=walk;
-      walk=null;
-      setTimeout(()=>old?.dispose(),0);
-      select(current);
-    }
-    const script=document.createElement('script');
-    script.src='../js/ink-build/hall.js';
-    script.onerror=fail;
-    script.onload=()=>{
-      try{
-        walk=window.InkWalk.mount(host,works,{
-          ready(){
-            if(unavailable)return;
-            // 首次加载期间仍可在弧墙选帖。交接时停下平面惯性，沿用选中的作品。
-            if(loading){
-              stop();
-              walk.select(current);
-            }
-            loading=false;
-            notice.hidden=true;
-            if(wantWalk){
-              hall.classList.add('is-walking');
-              enterButton.hidden=true;
-              gardenButton.hidden=false;
-              garden(hall.classList.contains('is-garden'));
-              updateCurrent(current);
-              if(gridMode || hall.hidden)walk.pause();
-              else beginIntro();
-            }
-          },
-          garden,change:updateCurrent,inspect:inspectWork,fail
-        },current);
-      }catch(error){fail(error)}
-    };
-    document.head.append(script);
+  function loadScript(file){
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=`../js/ink-build/${file}.js?v=gallery3`;
+      script.onload=resolve;
+      script.onerror=()=>{script.remove();reject(new Error(`无法载入 ${file}`));};
+      document.head.append(script);
+    });
   }
-  // 三维回廊只由「进入三维回廊」按钮开启；退出时回到平面展厅，不销毁场景。
-  function enterWalk(){
-    if(unavailable || loading || gridMode || hall.hidden)return;
-    if(walk){
-      endIntro();
-      wantWalk=true;
-      introPending=!unavailable && !hall.classList.contains('architecture-only');
-      walk.resume(current);
-      hall.classList.add('is-walking');
-      enterButton.hidden=true;
-      gardenButton.hidden=false;
-      garden(hall.classList.contains('is-garden'));
-      updateCurrent(current);
-      beginIntro();
-      return;
-    }
-    startWalk();
+  function resetEntry(){
+    clearTimeout(loadTimer);
+    clearTimeout(noticeTimer);
+    notice.hidden=true;
+    loading=enterButton.disabled=false;
+    enterLabel.textContent=defaultLabel;
   }
-  function exitWalk(){
-    if(!walk)return;
-    wantWalk=false;
+  function showWalk(){
+    stop();
+    resetEntry();
+    walk.resume(current);
+    hall.classList.add('is-walking');
+    host.inert=false;
+    enterButton.hidden=true;
+    gardenButton.hidden=false;
+    modeLabel.textContent='漫游';
+    garden(false);
+    track.focus({preventScroll:true});
+    if(!hall.classList.contains('architecture-only'))dismissIntro=window.showInkIntro(hall,reduce);
+  }
+  // 离开时保留已就绪的场景；废弃未完成的挂载，迟到的回调不能抢回画面。
+  function resetWalk(discard=loading){
     endIntro();
-    walk.pause();
+    resetEntry();
+    host.inert=true;
     hall.classList.remove('is-walking','is-garden');
     gardenButton.hidden=true;
+    enterButton.hidden=false;
+    modeLabel.textContent='展墙';
+    if(discard){
+      attempt++;
+      const old=walk;
+      walk=null;
+      if(old)queueMicrotask(()=>old.dispose());
+    }else walk?.pause();
     garden(false);
-    enterButton.hidden=unavailable;
-    updateCurrent(current);
+  }
+  async function enterWalk(){
+    if(loading || gridMode || hall.hidden || isWalking())return;
+    if(walk){showWalk();return;}
+    const id=++attempt;
+    resetEntry();
+    loading=enterButton.disabled=true;
+    enterLabel.textContent='正在载入…';
+    function fail(error,message){
+      if(id!==attempt)return;
+      const visible=loading || isWalking();
+      resetWalk(true);
+      console.warn('三维回廊未能载入',error);
+      if(!visible)return;
+      select(current);
+      enterLabel.textContent='重试进入回廊';
+      notice.textContent=message || (/webgl|context/i.test(error?.message)
+        ?'请开启浏览器硬件加速后重试'
+        :'回廊载入失败，请重试');
+      notice.hidden=false;
+      noticeTimer=setTimeout(()=>{notice.hidden=true;},8000);
+    }
+    if(!window.WebGL2RenderingContext)return fail(new Error('WebGL 2 不可用'));
+    loadTimer=setTimeout(()=>fail(new Error('加载超时'),'回廊加载超时，请重试'),60000);
+    try{
+      const local=location.protocol==='file:';
+      const scripts=[];
+      if(!window.InkWalk?.mount)scripts.push(loadScript('hall'));
+      if(local && !window.InkLocalImages)scripts.push(loadScript('hall-local'));
+      await Promise.all(scripts);
+      if(id!==attempt)return;
+      walk=window.InkWalk.mount(host,works,{
+        progress(done,total){
+          if(id!==attempt || !loading)return;
+          enterLabel.textContent=done===total?'正在布展…':`载入 ${done} / ${total}`;
+        },
+        ready(){
+          if(id!==attempt || !loading)return;
+          showWalk();
+        },
+        garden,change:updateCurrent,inspect:inspectWork,fail
+      },current,local?window.InkLocalImages:undefined);
+    }catch(error){fail(error);}
+  }
+  function exitWalk(){
+    if(!isWalking())return;
+    resetWalk();
     select(current);
+    enterButton.focus({preventScroll:true});
   }
   enterButton.onclick=enterWalk;
   window.addEventListener('ink:exit-walk',exitWalk);
@@ -290,6 +290,7 @@ window.createInkGallery = function (hall, works, inspect) {
   }
   function open(item) {
     if(!item)return;
+    if(loading)resetWalk();
     const index=item.index;
     endIntro();
     stop();
@@ -330,17 +331,7 @@ window.createInkGallery = function (hall, works, inspect) {
     modes(gridMode?'grid':'walk');
     track.hidden=find('.ink-navigation').hidden=gridMode;
     grid.hidden=!gridMode;
-    if(gridMode)walk?.pause();
-    else {
-      if(walk){
-        walk.pause();
-        wantWalk=false;
-        hall.classList.remove('is-walking','is-garden');
-        gardenButton.hidden=true;
-      }
-      garden(false);
-      enterButton.hidden=unavailable;
-    }
+    resetWalk();
     select(current);
     window.scrollTo({top:0,behavior:'instant'});
     if(!reduce.matches)(gridMode?grid:track).animate([{opacity:.1},{opacity:1}],{duration:370});
@@ -416,11 +407,7 @@ window.createInkGallery = function (hall, works, inspect) {
   track.onpointerleave=()=>{if(!moved)drag=null};
   return {
     enter(n,{fromGrade=false}={}) {
-      endIntro();
-      wantWalk=false;
-      // 只有从书斋入廊（含直达链接）才安排一次开场；切换视图、评鉴折返不重播。
       if(!fromGrade && gridMode)switchMode(false);
-      introPending=!fromGrade && !unavailable && !hall.classList.contains('architecture-only');
       if(!frames.length){
         for(let i=0;i<poolSize;i++){
           const item=makeFrame(false);
@@ -443,10 +430,9 @@ window.createInkGallery = function (hall, works, inspect) {
         new ResizeObserver(measure).observe(track);
       }
       select(n);
-      enterButton.hidden=unavailable;
-      beginIntro();
+      enterButton.hidden=false;
     },
-    leave(){endIntro();wantWalk=false;stop();walk?.pause();}, select,
+    leave(){stop();resetWalk();}, select,
     get current(){return current;}
   };
 };

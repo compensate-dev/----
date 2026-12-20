@@ -41,8 +41,9 @@
       && hall.classList.contains('is-walking')
       && !hall.classList.contains('is-grid');
     back.classList.toggle('is-exit',exit);
-    backLabel.textContent=exit?'返回平面展厅':'回到首页';
-    back.setAttribute('aria-label',exit?'退出三维回廊，返回平面展厅':'回到首页');
+    backLabel.textContent=exit?'返回二维展厅':'回到首页';
+    back.setAttribute('aria-label',backLabel.textContent);
+    back.href=exit?'#brush':'../index.html';
   };
   back?.addEventListener('click',event=>{
     if(document.body.dataset.study==='brush'

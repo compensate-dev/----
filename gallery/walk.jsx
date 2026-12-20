@@ -1,8 +1,7 @@
-import React, {Suspense,useLayoutEffect,useMemo} from 'react';
+import React, {useLayoutEffect,useMemo} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
-import {useTexture} from '@react-three/drei';
-import {MathUtils,Raycaster,Vector2,PCFShadowMap,ACESFilmicToneMapping} from 'three';
+import {DefaultLoadingManager,ImageLoader,MathUtils,Raycaster,Vector2,PCFShadowMap,ACESFilmicToneMapping} from 'three';
 import {interior} from './interior.js';
 import {bakeOcclusion} from './occlusion.js';
 import {sunbeams} from './sunbeams.js';
@@ -12,10 +11,26 @@ const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 const eye=1.58;
 const mod=(n,count)=>(n%count+count)%count;
 
-function Room({api,works,callbacks}) {
-  const textures=useTexture([...works.map(w=>w.preview || w.src),'../assets/image/maple-pair.webp']);
+// 装裱和枫叶合成都只读原图，真正上传显卡的是合成后的画布。每次重试独立加载。
+function loadImages(works,progress){
+  const loader=new ImageLoader();
+  const sources=[...works,{src:'../assets/image/maple-pair.webp'}];
+  let loaded=0;
+  return Promise.all(sources.map(async ({preview,src})=>{
+    let image;
+    if(preview && preview!==src)image=await loader.loadAsync(preview).catch(()=>null);
+    if(!image){
+      try{image=await loader.loadAsync(src);}
+      catch(cause){throw new Error(`回廊图片载入失败：${src}`,{cause});}
+    }
+    progress(++loaded,sources.length);
+    return {image};
+  }));
+}
+
+function Room({api,works,images,callbacks}) {
   const {camera,invalidate,gl,size,scene}=useThree();
-  const room=useMemo(()=>interior(works,textures,gl,textures[works.length]),[textures,works,gl]);
+  const room=useMemo(()=>interior(works,images,gl,images[works.length]),[images,works,gl]);
   const {bays,world,radius,step,mirror}=room;
   const body=api.body;
   const air=useMemo(()=>({time:0,shadow:0,mirror:0,timer:0}),[]);
@@ -144,10 +159,11 @@ function Room({api,works,callbacks}) {
       [document,'visibilitychange',()=>document.hidden?clear():wake()],
       [reduced,'change',wake],[api.host.parentNode,'wheel',wheel]];
     for(const [el,name,fn] of events)el.addEventListener(name,fn,{passive:false});
-    callbacks.ready();
     wake();
     return ()=>{clear();for(const [el,name,fn] of events)el.removeEventListener(name,fn)};
   },[room,api,size,camera,canvas,callbacks,invalidate,ray,pointer,air]);
+  // 改变窗口尺寸会重绑手势，但不应重复触发入廊。
+  useLayoutEffect(()=>{callbacks.ready();},[callbacks]);
 
   useFrame((state,elapsed)=>{
     clearTimeout(air.timer);
@@ -230,9 +246,13 @@ class Boundary extends React.Component {
   render(){return this.state.failed?null:this.props.children;}
 }
 
-export function mount(host,works,callbacks,initial) {
+export function mount(host,works,callbacks,initial,localImages) {
+  // file: 页面从同目录脚本取图，避免本地跨源图片污染装裱画布。
+  if(localImages)DefaultLoadingManager.setURLModifier(url=>localImages[url]||url);
   const body={goal:initial,position:initial,focus:null,close:0,look:0,lookGoal:0,current:initial,keys:new Set(),garden:false,turn:0};
   const root=createRoot(host);
+  let disposed=false;
+  const fail=error=>{if(!disposed)callbacks.fail(error);};
   const api={
     host,body,active:true,wake(){},clear(){},
     viewGarden(next){
@@ -273,18 +293,23 @@ export function mount(host,works,callbacks,initial) {
       callbacks.garden(false);
     },
     resume(index){api.active=true;api.select(index);},
-    dispose(){api.pause();root.unmount();}
+    dispose(){disposed=true;api.pause();root.unmount();}
   };
-  root.render(<Boundary fail={callbacks.fail}>
-    <Canvas shadows={{type:PCFShadowMap}} frameloop="demand" dpr={[1,1.5]} camera={{near:.055,far:95,fov:65}}
-      gl={{antialias:true,alpha:false,powerPreference:'high-performance'}}
-      onCreated={({gl})=>{
-        gl.toneMapping=ACESFilmicToneMapping;
-        gl.toneMappingExposure=1.04;
-        gl.domElement.addEventListener('webglcontextlost',callbacks.fail,{once:true});
-      }}>
-      <Suspense fallback={null}><Room api={api} works={works} callbacks={callbacks}/></Suspense>
-    </Canvas>
-  </Boundary>);
+  loadImages(works,(loaded,total)=>{
+    if(!disposed)callbacks.progress?.(loaded,total);
+  }).then(images=>{
+    if(disposed)return;
+    root.render(<Boundary fail={fail}>
+      <Canvas shadows={{type:PCFShadowMap}} frameloop="demand" dpr={[1,1.5]} camera={{near:.055,far:95,fov:65}}
+        gl={{antialias:true,alpha:false,powerPreference:'high-performance'}}
+        onCreated={({gl})=>{
+          gl.toneMapping=ACESFilmicToneMapping;
+          gl.toneMappingExposure=1.04;
+          gl.domElement.addEventListener('webglcontextlost',()=>fail(new Error('WebGL 上下文丢失')),{once:true});
+        }}>
+        <Room api={api} works={works} images={images} callbacks={callbacks}/>
+      </Canvas>
+    </Boundary>);
+  }).catch(fail);
   return api;
 }

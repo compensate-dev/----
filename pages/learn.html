@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../css/ci-recital.css">
 <link rel="stylesheet" href="../css/ci-library.css">
 <link rel="stylesheet" href="../css/study.css?v=gallery1">
-<link rel="stylesheet" href="../css/ink-gallery.css?v=gallery1">
+<link rel="stylesheet" href="../css/ink-gallery.css?v=gallery3">
 <link rel="stylesheet" href="../css/ink-zoom.css">
 <script defer src="../js/ci-recital.js"></script>
 <script defer src="../js/ci-reader.js"></script>
@@ -16,8 +16,8 @@
 <script defer src="../js/ink-collection.js"></script>
 <script defer src="../js/ink-zoom.js"></script>
 <script defer src="../js/ink-intro.js"></script>
-<script defer src="../js/ink-gallery.js?v=gallery2"></script>
-<script defer src="../js/study.js?v=gallery2"></script>
+<script defer src="../js/ink-gallery.js?v=gallery3"></script>
+<script defer src="../js/study.js?v=gallery3"></script>
 <script defer src="../js/mode.js"></script></head>
 <body class="studio" data-study="home">
 <header class="hallbar hallbar-centered"><a class="hall-brand" href="../index.html"><b>煜</b><span>一梦江愁</span></a><nav aria-label="主导航"><a href="story.html">生平叙事</a><a href="wenwu.html">文创雅集</a><a aria-current="page" href="learn.html">词学书斋</a></nav><a class="hall-back" href="../index.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>回到首页</span></a></header>
@@ -108,7 +108,7 @@
     <div class="ink-sign"><span>李煜词句习帖</span><h1 id="ink-title">书法展厅</h1><b aria-hidden="true">重光</b></div>
     <div class="ink-options">
       <div class="ink-modes" role="group" aria-label="浏览方式">
-        <button type="button" aria-pressed="true" data-mode="walk"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="m1 2 5 2v10l-5 2zm18 0-5 2v10l5 2zM8 5h4v8H8z"/></svg>漫游</button>
+        <button type="button" aria-pressed="true" data-mode="walk"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="m1 2 5 2v10l-5 2zm18 0-5 2v10l5 2zM8 5h4v8H8z"/></svg><span>展墙</span></button>
         <button type="button" aria-pressed="false" data-mode="garden" hidden><svg viewBox="0 0 20 18" aria-hidden="true"><path d="m1 13 6-9 4 6 3-4 5 7M3 16h14"/><circle cx="13" cy="2.8" r="1.65"/></svg>观庭</button>
         <button type="button" aria-pressed="false" data-mode="grid"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 1h6v6H1zm0 10h6v6H1zM11 1h6v6h-6zm0 10h6v6h-6z"/></svg>总览</button>
       </div>
@@ -127,9 +127,12 @@
     <button type="button" class="ink-next" aria-label="下一幅"><svg viewBox="0 0 44 18" aria-hidden="true"><path d="M2 9h39m-9-7 9 7-9 7M27 6l4 3-4 3"/></svg></button>
     <div class="ink-steps" role="group" aria-label="按展位选帖"></div>
     <p>拖动移步 · 点帖赏析</p>
-    <button type="button" class="ink-enter" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M7 4h13v13"/></svg>
-      <span class="ink-enter-label"><b>步入墨色回廊</b><small>三维漫游</small></span>
+    <button type="button" class="ink-enter" aria-controls="ink-world" hidden>
+      <svg class="ink-gate" width="28" height="24" viewBox="0 0 32 26" aria-hidden="true">
+        <path d="M2 7q5 2 14-5 9 7 14 5l-3 4H5zM16 2V.8M8 11v11m16-11v11M5 22h22M3 25h26M12 22v-8h8v8M5 8h22"/>
+      </svg>
+      <span class="ink-enter-label" aria-live="polite">进入三维回廊</span>
+      <svg class="ink-arrow" width="18" height="14" viewBox="0 0 20 14" aria-hidden="true"><path d="M1 7h17m-6-5 6 5-6 5"/></svg>
     </button>
   </div>
 </section>
