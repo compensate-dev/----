@@ -1,4 +1,4 @@
-// 弯道上的坐标以展厅宽高为单位。近景拉开间距，折返处收窄，旋转方向随墙面改变。
+// 平面展厅与三维回廊共用同一组作品、题签和赏析。
 window.createInkGallery = function (hall, works, inspect) {
   hall.classList.toggle('architecture-only',new URLSearchParams(location.search).has('architecture'));
   const find = selector => hall.querySelector(selector);
@@ -9,7 +9,7 @@ window.createInkGallery = function (hall, works, inspect) {
   const number = i => String(i + 1).padStart(2, '0');
   const frames = [];
   let position=0, target=0, current=0, frame=0, last=0, drag, moved=false;
-  let width, height, compact, spacing, transition, wheelTimer, gridMode=false;
+  let width, height, focal, angleStep, edgeAngle, spacing, transition, wheelTimer, gridMode=false;
   let walk, loading=false, unavailable=false;
   let introPending=false, dismissIntro;
   function endIntro(){
@@ -51,19 +51,20 @@ window.createInkGallery = function (hall, works, inspect) {
       (touch?'上下滑动行走 · 左右滑动转身':'滚轮行走 · 拖动转身 · 点帖赏析');
   }
   const activeTitle=find('.ink-current-work');
-  activeTitle.onclick=()=>{endIntro();walk?.open();};
+  const caption=find('.ink-caption');
+  const steps=find('.ink-steps');
+  const currentFrame=()=>frames.find(item=>item.el.tabIndex===0 && !item.el.hidden);
+  activeTitle.onclick=()=>{
+    if(transition)return;
+    if(walk && !loading){endIntro();walk.open();}
+    else open(currentFrame());
+  };
   function startWalk() {
     if(unavailable || loading || walk || gridMode || hall.hidden)return;
     if(location.protocol==='file:' || !window.WebGL2RenderingContext){
       unavailable=true;
       endIntro();
-      hint.textContent=location.protocol==='file:'?'平面展览 · 前往在线回廊':'平面展览 · 点开赏析';
-      if(location.protocol==='file:'){
-        const link=document.createElement('a');
-        link.href='http://localhost:53422/pages/learn.html#brush';
-        link.textContent='进入三维回廊 ↗';
-        hint.replaceChildren(link);
-      }
+      find('.ink-enter').hidden=location.protocol!=='file:';
       return;
     }
     loading=true;
@@ -92,6 +93,11 @@ window.createInkGallery = function (hall, works, inspect) {
         walk=window.InkWalk.mount(host,works,{
           ready(){
             if(unavailable)return;
+            // 首次加载期间仍可在弧墙选帖。交接时停下平面惯性，沿用选中的作品。
+            if(loading){
+              stop();
+              walk.select(current);
+            }
             loading=false;
             notice.hidden=true;
             hall.classList.add('is-walking');
@@ -107,23 +113,16 @@ window.createInkGallery = function (hall, works, inspect) {
     };
     document.head.append(script);
   }
-  // 每个站点：横向中心、纵向中心、相对高度、画框沿墙转角。
-  const path = [
-    [-.22,.419,.72,47], [.096,.407,.475,49], [.219,.395,.254,60],
-    [.301,.39,.159,-22], [.38,.39,.161,-8], [.47,.39,.18,-13],
-    [.58,.392,.216,-19], [.714,.395,.273,-25], [.902,.40,.38,-35],
-    [1.205,.412,.575,-41], [1.65,.428,.84,-48]
-  ];
-  const narrowPath = [
-    [-1,.41,.65,50],[-.26,.41,.54,50],[.002,.409,.296,54],
-    [.193,.409,.176,-16],[.406,.41,.235,-14],[.744,.416,.39,-28],
-    [1.33,.423,.583,-42],[2,.43,.8,-46]
-  ];
+  // 相机位于圆周上，正对直径另一端。投影横坐标为 f·tan(θ/2)，
+  // 放大率恰为 1+(x/f)²，故同一圆墙的上下边缘投影都是二次曲线。
+  const eye=.398, radiusInView=.368;
+  const poolSize=10;
 
   function makeFrame(inGrid) {
     const el=document.createElement('button');
     el.type='button';
     el.className=inGrid?'ink-tile':'ink-mount';
+    if(!inGrid)el.tabIndex=-1;
     el.innerHTML='<span class="ink-paper"><img alt="" draggable="false"></span>'+
       '<span class="ink-label"><b></b><span><strong><span></span><span></span></strong><small></small></span></span>';
     const [tune,firstLine]=el.querySelectorAll('strong span');
@@ -161,6 +160,12 @@ window.createInkGallery = function (hall, works, inspect) {
     const title=work.poemTitle;
     if(activeTitle.textContent!==title)activeTitle.textContent=title;
     if(activeTitle.dataset.script!==work.style)activeTitle.dataset.script=work.style;
+    const description=`${work.style}　·　${work.focus}`;
+    if(caption.textContent!==description)caption.textContent=description;
+    if(steps.children.length && !steps.children[current].hasAttribute('aria-current')){
+      steps.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      steps.children[current].setAttribute('aria-current','true');
+    }
     const label=`赏析${title}，${work.style}，第${current+1}幅`;
     if(activeTitle.getAttribute('aria-label')!==label)activeTitle.setAttribute('aria-label',label);
     if(gridMode){
@@ -169,35 +174,42 @@ window.createInkGallery = function (hall, works, inspect) {
     }
   }
   function paint() {
-    const points=compact?narrowPath:path;
-    // 手机的主画框在右侧，桌面主画框在左侧。两端只在离开屏幕后复用。
-    const origin=compact?5:1;
-    const first=Math.floor(position)-origin;
+    const first=Math.floor(position)-poolSize/2+1;
+    const radius=focal/2;
+    const selected=Math.round(position);
     for(let i=first;i<first+frames.length;i++){
       const item=frames[(i%frames.length+frames.length)%frames.length];
-      const d=i-position+origin, k=Math.floor(d), u=d-k;
-      const a=points[k], b=points[k+1];
       const el=item.el;
-      if(!a || !b) { el.hidden=true; continue; }
-      if(el.hidden)el.hidden=false;
+      const angle=(i-position)*angleStep;
+      // 在视口外才复用展位；窄屏不加载背面的画作。
+      const hidden=Math.abs(angle)>edgeAngle;
+      if(el.hidden!==hidden)el.hidden=hidden;
+      const tabIndex=i===selected?0:-1;
+      if(el.tabIndex!==tabIndex)el.tabIndex=tabIndex;
+      if(hidden)continue;
       fill(item,wrap(i));
-      const x=a[0]+(b[0]-a[0])*u, y=a[1]+(b[1]-a[1])*u;
-      const scale=(a[2]+(b[2]-a[2])*u)*2, angle=a[3]+(b[3]-a[3])*u;
-      el.style.transform=`translate3d(${x*width}px,${y*height}px,0) translate(-50%,-50%) scale(${scale}) perspective(${height*.88}px) rotateY(${angle}deg)`;
-      el.style.zIndex=Math.round(scale*100);
-      el.tabIndex=i===Math.round(position)?0:-1;
+      const x=radius*Math.sin(angle), z=radius*(1-Math.cos(angle));
+      el.style.transform=`translate3d(${width/2}px,${eye*height}px,0) perspective(${focal}px) translate3d(${x}px,0,${z}px) rotateY(${-angle}rad) translate(-50%,-50%)`;
     }
-    updateCurrent(Math.round(position));
+    if(current!==wrap(selected))updateCurrent(selected);
   }
   function measure() {
     if(hall.hidden || gridMode || (walk && !loading))return;
     width=track.clientWidth;
     height=track.clientHeight;
-    compact=width/height<1.03;
-    spacing=Math.max(90,Math.min(width*.19,260));
-    track.classList.toggle('is-compact',compact);
-    track.style.setProperty('--frame-height',`${height*.5}px`);
-    track.style.setProperty('--frame-width',`${Math.min(height*.322,width*(compact ? .43 : .193))}px`);
+    if(!width || !height)return;
+    // 竖屏裁取同一个展厅的中央部分，不把整座弧墙挤在手机宽度里。
+    const roomWidth=Math.max(width,Math.min(width*1.7,height*1.08));
+    focal=roomWidth*radiusInView*2;
+    const frameWidth=Math.min(width*.42,Math.max(height*.24,width*.098));
+    const frameHeight=Math.min(height*.395,frameWidth*1.78);
+    spacing=frameWidth*1.34;
+    angleStep=spacing/(focal/2);
+    edgeAngle=2*Math.atan(width/(2*focal))+angleStep*.55;
+    track.style.setProperty('--room-width',`${roomWidth}px`);
+    track.style.setProperty('--lamp-offset',`${height*(eye-.147)-frameHeight/2}px`);
+    track.style.setProperty('--frame-height',`${frameHeight}px`);
+    track.style.setProperty('--frame-width',`${frameWidth}px`);
     paint();
   }
   function tick(time) {
@@ -235,6 +247,7 @@ window.createInkGallery = function (hall, works, inspect) {
     if(!gridMode && !hall.hidden)measure();
   }
   function open(item) {
+    if(!item)return;
     const index=item.index;
     endIntro();
     stop();
@@ -249,7 +262,7 @@ window.createInkGallery = function (hall, works, inspect) {
     hall.classList.add('approaching');
     const motion=transition=el.animate([
       {transform:el.style.transform},
-      {transform:`translate3d(${width/2}px,${height*.438}px,0) translate(-50%,-50%) scale(1.21) perspective(${height*.88}px) rotateY(0deg)`}
+      {transform:`translate3d(${width/2}px,${height*.438}px,0) perspective(${focal}px) translate3d(0,0,${focal*.27}px) rotateY(0rad) translate(-50%,-50%)`}
     ],{duration:530,easing:'cubic-bezier(.25,.7,.22,1)',fill:'forwards'});
     motion.onfinish=()=>{
       if(transition!==motion || hall.hidden)return;
@@ -304,7 +317,7 @@ window.createInkGallery = function (hall, works, inspect) {
       advance(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1);
     }else if(e.key==='Enter' && (e.target===track || e.target===document.body)){
       e.preventDefault();
-      open(frames.find(item=>item.el.tabIndex===0 && !item.el.hidden));
+      open(currentFrame());
     }
   });
   hall.addEventListener('wheel',e=>{
@@ -342,6 +355,8 @@ window.createInkGallery = function (hall, works, inspect) {
   };
   track.onlostpointercapture=track.onpointercancel=track.onpointerup=e=>{
     if(e.pointerId!==drag?.id)return;
+    // 手指从画心起划时，子元素先失去隐式捕获，展厅接手后仍须继续跟手。
+    if(e.type==='lostpointercapture' && e.target!==track)return;
     const distance=target-drag.origin;
     drag=null;
     if(moved)move(Math.round(target+(Math.abs(distance)>.21 ? .26*Math.sign(distance) : 0)));
@@ -354,11 +369,24 @@ window.createInkGallery = function (hall, works, inspect) {
       if(!fromGrade && gridMode)switchMode(false);
       introPending=!fromGrade && !unavailable && !hall.classList.contains('architecture-only');
       if(!frames.length){
-        for(let i=0;i<path.length-1;i++){
+        for(let i=0;i<poolSize;i++){
           const item=makeFrame(false);
           strip.append(item.el);
           frames.push(item);
         }
+        works.forEach((work,i)=>{
+          const mark=document.createElement('button');
+          mark.type='button';
+          mark.title=`${number(i)} ${work.poemTitle} · ${work.style}`;
+          mark.setAttribute('aria-label',`移至第${i+1}幅，${work.poemTitle}，${work.style}`);
+          mark.style.setProperty('--rise',`${(2*i/(works.length-1)-1)**2*9}px`);
+          mark.onclick=()=>{
+            clearTimeout(wheelTimer);
+            const delta=wrap(i-Math.round(position));
+            move(Math.round(position)+(delta>works.length/2?delta-works.length:delta));
+          };
+          steps.append(mark);
+        });
         new ResizeObserver(measure).observe(track);
       }
       select(n);

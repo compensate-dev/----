@@ -55,31 +55,52 @@
   <div class="ink-track" tabindex="0" role="region" aria-label="漫游展厅，滚动或用方向键行进，回车赏析当前作品">
     <svg class="ink-room" aria-hidden="true" viewBox="0 0 1440 800" preserveAspectRatio="none">
       <defs>
-        <linearGradient id="ink-plaster" x2="0" y2="1">
-          <stop stop-color="#efe3ce"/><stop offset=".24" stop-color="#fff9ec"/>
-          <stop offset=".54" stop-color="#fffbee"/><stop offset=".8" stop-color="#f7ead3"/>
-          <stop offset="1" stop-color="#eddabe"/>
-        </linearGradient>
-        <linearGradient id="ink-corner">
-          <stop stop-color="#9b7542" stop-opacity=".03"/><stop offset=".19" stop-color="#a17c4b" stop-opacity=".10"/>
-          <stop offset=".247" stop-color="#95764b" stop-opacity=".16"/><stop offset=".267" stop-color="#ecd9bc" stop-opacity=".38"/>
-          <stop offset=".43" stop-color="#fff6e6" stop-opacity=".12"/><stop offset="1" stop-color="#fff9eb" stop-opacity=".04"/>
+        <radialGradient id="ink-plaster" cx=".5" cy=".39" r=".72">
+          <stop stop-color="#fffbee"/><stop offset=".54" stop-color="#f5ead5"/><stop offset=".88" stop-color="#d9c6a9"/>
+          <stop offset="1" stop-color="#c3ac89"/>
+        </radialGradient>
+        <linearGradient id="ink-ceiling" x2="0" y2="1">
+          <stop stop-color="#fcf6e9"/><stop offset=".7" stop-color="#f4e9d7"/><stop offset="1" stop-color="#e1ceb0"/>
         </linearGradient>
         <linearGradient id="ink-floor" x2="0" y2="1">
-          <stop stop-color="#dfc7a2"/><stop offset=".25" stop-color="#f0ddbd"/>
-          <stop offset=".69" stop-color="#f5e8ce"/><stop offset="1" stop-color="#f8edd7"/>
+          <stop stop-color="#c0a889"/><stop offset=".16" stop-color="#e6d4b8"/>
+          <stop offset=".62" stop-color="#f3e9d5"/><stop offset="1" stop-color="#fcf7ec"/>
         </linearGradient>
-        <radialGradient id="ink-skylight"><stop stop-color="#fffcf2"/><stop offset="1" stop-color="#fffcf2" stop-opacity="0"/></radialGradient>
-        <path id="ink-base" d="M-60 765 C170 693 353 555 366 492 C562 436 918 465 1500 641"/>
+        <linearGradient id="ink-walnut">
+          <stop stop-color="#534333"/><stop offset=".3" stop-color="#997350"/><stop offset=".55" stop-color="#ac8359"/>
+          <stop offset=".85" stop-color="#756049"/><stop offset="1" stop-color="#514133"/>
+        </linearGradient>
+        <radialGradient id="ink-skylight"><stop stop-color="#fffdf3"/><stop offset="1" stop-color="#fff9ea" stop-opacity="0"/></radialGradient>
+        <path id="ink-base" d="M0 660 Q720 444 1440 660"/>
+        <path id="ink-eave" d="M0 6 Q720 204 1440 6"/>
+        <clipPath id="ink-wall"><path d="M0 6 Q720 204 1440 6 V660 Q720 444 0 660Z"/></clipPath>
+        <filter id="ink-soft" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
       </defs>
+      <!-- 同一面圆墙。檐口与墙脚以画心高度为视平线，和挂画共用投影比例。 -->
       <path fill="url(#ink-plaster)" d="M0 0H1440V800H0Z"/>
-      <path fill="url(#ink-corner)" d="M0 0H1440V800H0Z"/>
-      <path fill="#fffdf5" opacity=".45" d="M0 0H1440V20 Q690 207 366 163 Q222 68 0 38Z"/>
-      <ellipse cx="880" cy="110" rx="660" ry="234" fill="url(#ink-skylight)" opacity=".7"/>
-      <path fill="url(#ink-floor)" d="M-60 765 C170 693 353 555 366 492 C562 436 918 465 1500 641 L1500 810H-60Z"/>
-      <use href="#ink-base" fill="none" stroke="#a5895a" stroke-opacity=".12" stroke-width="3"/>
-      <use href="#ink-base" transform="translate(0 -3)" fill="none" stroke="#fffaf0" stroke-opacity=".78" stroke-width="5"/>
-      <ellipse cx="560" cy="753" rx="710" ry="276" fill="url(#ink-skylight)" opacity=".48"/>
+      <g clip-path="url(#ink-wall)">
+        <image href="../assets/image/portal-bamboo.webp" x="-155" y="-85" width="640" height="700" opacity=".15" filter="url(#ink-soft)" preserveAspectRatio="xMidYMid slice"/>
+        <use href="#ink-eave" fill="none" stroke="#fffae3" stroke-width="40" filter="url(#ink-soft)"/>
+        <use href="#ink-base" fill="none" stroke="#795631" stroke-opacity=".31" stroke-width="44" filter="url(#ink-soft)"/>
+      </g>
+      <path fill="url(#ink-ceiling)" d="M0 0H1440V6 Q720 204 0 6Z"/>
+      <g fill="none">
+        <path d="M0 -21 Q720 195 1440 -21" stroke="#9a774a" stroke-opacity=".36"/>
+        <use href="#ink-eave" stroke="url(#ink-walnut)" stroke-width="7"/>
+        <use href="#ink-eave" y="-2" stroke="#efcd8f" stroke-width="1.4"/>
+        <use href="#ink-eave" y="5" stroke="#fffeed" stroke-width="4"/>
+      </g>
+      <path fill="url(#ink-floor)" d="M0 660 Q720 444 1440 660V800H0Z"/>
+      <ellipse cx="720" cy="688" rx="680" ry="127" fill="url(#ink-skylight)" opacity=".78"/>
+      <g fill="none">
+        <use href="#ink-base" y="7" stroke="#744721" stroke-opacity=".48" stroke-width="14" filter="url(#ink-soft)"/>
+        <path d="M0 641 Q720 437 1440 641V660 Q720 444 0 660Z" fill="url(#ink-walnut)"/>
+        <path d="M0 641 Q720 437 1440 641" stroke="#fff5d6" stroke-width="2"/>
+        <use href="#ink-base" y="-3" stroke="#e8c890" stroke-width="1.5"/>
+        <use href="#ink-base" stroke="#493420" stroke-width="3"/>
+        <path d="M0 693 Q720 457 1440 693" stroke="#937149" stroke-opacity=".35"/>
+        <path d="M0 696 Q720 460 1440 696" stroke="#fff8db" stroke-opacity=".68"/>
+      </g>
     </svg>
     <div class="ink-strip"></div>
   </div>
@@ -100,10 +121,13 @@
   <div class="ink-grid" aria-label="全部习帖" hidden></div>
   <div class="ink-navigation" role="group" aria-label="回廊导览">
     <button type="button" class="ink-current-work" aria-haspopup="dialog"></button>
+    <span class="ink-caption"></span>
     <button type="button" class="ink-prev" aria-label="上一幅"><svg viewBox="0 0 44 18" aria-hidden="true"><path d="M42 9H3m9-7L3 9l9 7M17 6l-4 3 4 3"/></svg></button>
     <output class="ink-number"></output>
     <button type="button" class="ink-next" aria-label="下一幅"><svg viewBox="0 0 44 18" aria-hidden="true"><path d="M2 9h39m-9-7 9 7-9 7M27 6l4 3-4 3"/></svg></button>
-    <p>滑动漫游 · 点开赏析</p>
+    <div class="ink-steps" role="group" aria-label="按展位选帖"></div>
+    <p>拖动移步 · 点帖赏析</p>
+    <a class="ink-enter" href="http://localhost:53422/pages/learn.html#brush" hidden>进入三维回廊<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M7 4h13v13"/></svg></a>
   </div>
 </section>
 <dialog class="ink-detail" aria-labelledby="ink-work-title">
