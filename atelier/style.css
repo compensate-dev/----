@@ -59,7 +59,7 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
     linear-gradient(115deg,#0b0b0b,transparent 56%)
 }
 .pool-light { position:absolute; left:68%; top:87%; width:min(43vw,64svh); height:8svh; transform:translate(-50%,-50%); background:radial-gradient(ellipse,#c199651c,transparent 68%); filter:blur(7px) }
-.film { mix-blend-mode:screen }
+.film { overflow:hidden; mix-blend-mode:screen }
 .film canvas { filter:brightness(1.1) }
 .film-still,.opening-still img { position:absolute; max-width:none; left:68%; top:47%; transform:translate(-50%,-50%); height:min(95svh,71vw); width:auto; mask-image:linear-gradient(#000 88%,transparent) }
 .film canvas[data-frame] + img { display:none }

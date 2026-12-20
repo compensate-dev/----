@@ -228,8 +228,25 @@ function App() {
   useEffect(() => {
     const sync = event => { if (!event.key || event.key === deskKey) setSaved(readDesk()) }
     window.addEventListener('storage', sync)
-    if (location.hash === '#cong-ci-dao-wu') document.getElementById('cong-ci-dao-wu').scrollIntoView({behavior:'instant'})
-    return () => window.removeEventListener('storage', sync)
+    let cancelled = false
+    const alignArchive = () => {
+      if (cancelled) return
+      requestAnimationFrame(() => {
+        if (!cancelled) document.getElementById('cong-ci-dao-wu')?.scrollIntoView({behavior:'instant'})
+      })
+    }
+    if (location.hash === '#cong-ci-dao-wu') {
+      alignArchive()
+      // 首屏书法字体会改变题签宽度，加载完成后再校准一次锚点位置。
+      document.fonts?.ready.then(alignArchive)
+      if (document.readyState === 'complete') alignArchive()
+      else window.addEventListener('load', alignArchive, { once: true })
+    }
+    return () => {
+      cancelled = true
+      window.removeEventListener('storage', sync)
+      window.removeEventListener('load', alignArchive)
+    }
   }, [])
   function select(next) {
     window.scrollTo({top:0, behavior:'instant'})

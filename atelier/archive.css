@@ -65,7 +65,7 @@
   transform: scaleX(0);
   transition: transform .3s;
 }
-.at-layout { display: flex; align-items: center; color: #958f83; margin-right: -10px }
+.at-layout { display: flex; align-items: center; color: #958f83 }
 .at-layout::before { content: ''; height: 20px; border-left: 1px solid var(--line); margin-right: clamp(14px, 2.4vw, 40px) }
 .at-layout button { display: grid; place-items: center; width: 44px; height: 44px }
 .at-layout svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.45 }
@@ -181,6 +181,7 @@
 .at-grid .at-frontispiece::after {
   content: '';
   position: absolute;
+  z-index: 2;
   inset: 10px;
   border: 1px solid #67462249;
   pointer-events: none;
@@ -192,14 +193,24 @@
 }
 .at-grid .at-frontispiece .at-photo {
   position: absolute;
-  z-index: -1;
+  z-index: 0;
   inset: 0 0 0 auto;
   width: 82%;
   height: 100%;
   mask-image: linear-gradient(to right, transparent, #000 25%);
 }
+.at-grid .at-frontispiece > .at-inspect > :not(.at-photo),
+.at-grid .at-frontispiece > .at-save { position: relative; z-index: 1 }
+.at-grid .at-frontispiece > .at-save { position: absolute; z-index: 3 }
 .at-grid .at-frontispiece .at-photo img { object-position: 50% 36% }
-.at-grid .at-frontispiece .at-caption { padding: 0; grid-template-columns: max-content 1fr; column-gap: 16px }
+.at-grid .at-frontispiece .at-caption {
+  justify-self: start;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  grid-template-columns: max-content 1fr;
+  column-gap: 16px;
+}
 .at-grid .at-frontispiece .at-index {
   grid-row: 1;
   color: var(--russet);
@@ -207,9 +218,20 @@
   padding-right: 16px;
   font-size: 18px;
 }
-.at-grid .at-frontispiece small { color: var(--russet); font-size: clamp(14px, 1.12vw, 20px); margin: 0 }
+.at-grid .at-frontispiece small {
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+  color: var(--russet);
+  font-size: clamp(14px, 1.12vw, 20px);
+  margin: 0;
+}
 .at-grid .at-frontispiece strong {
   grid-area: 2 / 1 / 3 / -1;
+  justify-self: start;
+  width: max-content;
+  max-width: none;
+  white-space: nowrap;
   margin: clamp(16px, 1.6vw, 28px) 0 0 -.04em;
   font: 400 clamp(39px, 3.95vw, 76px)/1.2 var(--brush);
   letter-spacing: .035em;
@@ -254,7 +276,6 @@
     align-self: end;
     padding: 0;
   }
-  .at-grid .at-entry[style] .at-verse { color: var(--gold) }
   .at-grid > :is(.at-entry:only-child, .at-frontispiece + .at-entry:last-child):not(.at-frontispiece) .at-verse {
     display: block;
     font: clamp(19px, 1.65vw, 30px)/1.65 var(--kai);
@@ -455,9 +476,6 @@
   .at-modal.at-object { width: min(540px, 92vw) }
 }
 @media (max-width: 639px) {
-  .at-filters { width: 100%; justify-content: space-between; font-size: 14px; gap: 6px }
-  .at-caption { padding-top: 14px }
-  .at-archive-head { padding-bottom: 24px }
   .at-desk-body { padding: 40px 18px 24px }
   .at-desk-item { gap: 12px }
   .at-desk-item strong { font-size: 17px }

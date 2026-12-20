@@ -38,12 +38,14 @@ function ViewSwitch({ list, onChange }) {
 
 function CatalogueEntry({ item, saved, onOpen, onToggle }) {
   const scroll = item.id === 'juan'
+  const priority = scroll || item.id === 'jian' || item.id === 'qian'
   return (
     <article className={`at-entry${scroll ? ' at-frontispiece' : ''}`}>
       <button type="button" className="at-inspect" onClick={() => onOpen(item.id)}
         aria-label={`细看${item.name}`} aria-haspopup="dialog">
         <span className="at-photo">
-          <img src={item.img} alt={item.alt} loading="lazy" decoding="async" />
+          <img src={item.img} alt={item.alt} loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={scroll ? 'high' : priority ? 'auto' : 'low'} decoding="async" />
         </span>
         <span className="at-caption">
           <span className="at-index">{folio(item)}</span>
