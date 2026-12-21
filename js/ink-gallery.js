@@ -11,12 +11,18 @@ window.createInkGallery = function (hall, works, inspect) {
   let position=0, target=0, current=0, frame=0, last=0, drag, moved=false;
   let width, height, focal, angleStep, edgeAngle, spacing, transition, wheelTimer, gridMode=false;
   let walk, loading=false, attempt=0, loadTimer, noticeTimer, dismissIntro;
+  let gardenMode=false, joystickPointer=null;
+  let walkStatus={near:null,locked:false,ctrl:false,touch:false,garden:false};
+  let musicEnabled=false, musicError=false, musicVolume=.55, musicGuideDone=false, musicGuideShown=false;
+  let musicGuideTimer=0, musicGuideHideTimer=0;
   function endIntro(){
     dismissIntro?.();
     dismissIntro=null;
   }
   function inspectWork(index){
     endIntro();
+    updatePrompt(null);
+    resetJoystick();
     inspect(index);
   }
   const host=document.createElement('div');
@@ -32,6 +38,24 @@ window.createInkGallery = function (hall, works, inspect) {
   document.querySelector('.hallbar .hall-back').before(notice);
   const hint=find('.ink-navigation p');
   const originalHint=hint.textContent;
+  const prompt=find('[data-ink-prompt]');
+  const joystick=find('[data-ink-joystick]');
+  const joystickThumb=joystick?.querySelector('.ink-joystick-thumb');
+  const joystickLabel=joystick?.querySelector('small');
+  const coarse=matchMedia('(pointer:coarse)');
+  const portrait=matchMedia('(orientation:portrait) and (pointer:coarse)');
+  const rotateGate=find('[data-ink-rotate]');
+  const music=find('[data-ink-music]');
+  const musicGuide=find('[data-ink-music-guide]');
+  const musicGuideClose=find('[data-ink-music-guide-close]');
+  const musicGuideStart=find('[data-ink-music-guide-start]');
+  const musicToggle=find('[data-ink-music-toggle]');
+  const musicState=find('[data-ink-music-state]');
+  const musicVolumeInput=find('[data-ink-music-volume]');
+  const musicOutput=find('[data-ink-music-output]');
+  const musicAudio=find('[data-ink-music-audio]');
+  const syncTouch=()=>hall.classList.toggle('is-touch',coarse.matches);
+  syncTouch();
   const gardenButton=find('[data-mode=garden]');
   const modeLabel=find('[data-mode=walk] span');
   const enterButton=find('.ink-enter');
@@ -39,15 +63,283 @@ window.createInkGallery = function (hall, works, inspect) {
   const defaultLabel=enterLabel.textContent;
   const isWalking=()=>hall.classList.contains('is-walking') && walk && !loading;
   const modes=mode=>controls.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
+  function applyHint(){
+    if(!isWalking() || gridMode){hint.textContent=originalHint;return;}
+    const st=walkStatus;
+    if(st.ctrl){hint.textContent='鼠标已恢复 · 可操作界面 · 松开 Ctrl 继续环顾';return;}
+    if(st.touch){
+      hint.textContent=gardenMode?'摇杆 / 上下拖动移步 · 左右拖动环顾':'摇杆行走 · 滑动环顾 · 轻触赏析';
+      return;
+    }
+    if(gardenMode){
+      hint.textContent='滚轮移步 · 拖动环顾 · Esc 回廊';
+      return;
+    }
+    hint.textContent='WASD 行走 · 鼠标环顾 · F 看作品 · Ctrl 操作鼠标';
+  }
+  function updatePrompt(info){
+    if(!prompt)return;
+    const near=info?.near;
+    if(!isWalking() || gridMode || gardenMode || !near || portrait.matches){
+      prompt.hidden=true;
+      prompt.replaceChildren();
+      prompt.dataset.key='';
+      return;
+    }
+    const key=`${near.index}|${info.touch?1:0}`;
+    if(prompt.dataset.key!==key){
+      prompt.dataset.key=key;
+      prompt.replaceChildren();
+      if(!info.touch){
+        const kbd=document.createElement('kbd');
+        kbd.textContent='F';
+        prompt.append(kbd);
+      }
+      const title=document.createElement('strong');
+      title.textContent=info.touch?'轻触查看':'查看作品';
+      prompt.append(title);
+      prompt.setAttribute('aria-label',`${info.touch?'轻触查看':'按 F 查看'}${near.title}`);
+    }
+    prompt.hidden=false;
+    const width=prompt.offsetWidth,height=prompt.offsetHeight;
+    let left=near.x+14,side='right';
+    if(left+width>innerWidth-14){
+      left=near.x-width-14;
+      side='left';
+    }
+    left=Math.max(12,Math.min(left,innerWidth-width-12));
+    const minTop=info.touch?132:84;
+    const top=Math.max(minTop,Math.min(near.y-height/2,innerHeight-height-110));
+    prompt.dataset.side=side;
+    prompt.style.left=`${Math.round(left)}px`;
+    prompt.style.top=`${Math.round(top)}px`;
+  }
+  function resetJoystick(){
+    if(!joystick)return;
+    joystickPointer=null;
+    joystick.classList.remove('is-active');
+    if(joystickThumb)joystickThumb.style.transform='translate(-50%,-50%)';
+    joystick.style.setProperty('--joy-x','0');
+    joystick.style.setProperty('--joy-y','0');
+    walk?.setJoystick?.(0,0);
+  }
+  function syncJoystick(){
+    if(!joystick)return;
+    const show=!!isWalking() && coarse.matches && !gridMode && !portrait.matches;
+    joystick.hidden=!show;
+    if(!show)resetJoystick();
+  }
+  function syncOrientation(){
+    const blocked=!!isWalking() && coarse.matches && portrait.matches;
+    if(rotateGate)rotateGate.hidden=!blocked;
+    if(blocked){
+      resetJoystick();
+      updatePrompt(null);
+    }
+    syncJoystick();
+  }
+  function moveJoystick(e){
+    if(!joystick || e.pointerId!==joystickPointer)return;
+    if(e.cancelable)e.preventDefault();
+    const rect=joystick.getBoundingClientRect();
+    const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+    const radius=rect.width*.31;
+    let dx=e.clientX-cx,dy=e.clientY-cy;
+    const raw=Math.hypot(dx,dy),magnitude=Math.min(1,raw/radius);
+    if(raw>0){
+      dx=dx/raw*radius*magnitude;
+      dy=dy/raw*radius*magnitude;
+    }
+    if(joystickThumb){
+      joystickThumb.style.transform=`translate(-50%,-50%) translate3d(${dx}px,${dy}px,0)`;
+    }
+    joystick.style.setProperty('--joy-x',(dx/radius).toFixed(3));
+    joystick.style.setProperty('--joy-y',(dy/radius).toFixed(3));
+    const dead=.1;
+    if(magnitude<=dead)walk?.setJoystick?.(0,0);
+    else{
+      const scale=(magnitude-dead)/(1-dead);
+      const nx=raw>0?dx/radius/magnitude*scale:0;
+      const ny=raw>0?dy/radius/magnitude*scale:0;
+      walk?.setJoystick?.(nx,-ny);
+    }
+  }
+  function endJoystick(e){
+    if(!joystick || e.pointerId!==joystickPointer)return;
+    const id=joystickPointer;
+    resetJoystick();
+    try{joystick.releasePointerCapture(id);}catch{ /* 已释放 */ }
+  }
+  if(joystick){
+    joystick.addEventListener('pointerdown',e=>{
+      if(!isWalking() || gridMode || e.button!==0)return;
+      e.preventDefault();
+      e.stopPropagation();
+      joystickPointer=e.pointerId;
+      try{joystick.setPointerCapture(e.pointerId);}catch{ /* 不支持捕获 */ }
+      joystick.classList.add('is-active');
+      moveJoystick(e);
+    },{passive:false});
+    joystick.addEventListener('pointermove',moveJoystick,{passive:false});
+    joystick.addEventListener('pointerup',endJoystick,{passive:false});
+    joystick.addEventListener('pointercancel',endJoystick,{passive:false});
+    joystick.addEventListener('lostpointercapture',endJoystick,{passive:false});
+  }
+  function updateMusicUi(){
+    if(!music)return;
+    const amount=Math.round(musicVolume*100);
+    music.classList.toggle('is-on',musicEnabled);
+    musicToggle?.setAttribute('aria-pressed',String(musicEnabled));
+    musicToggle?.setAttribute('aria-label',musicEnabled?'关闭回廊伴乐':'开启回廊伴乐');
+    if(musicVolumeInput){
+      musicVolumeInput.disabled=!musicEnabled;
+      musicVolumeInput.value=String(amount);
+      musicVolumeInput.style.setProperty('--music-volume',`${amount}%`);
+    }
+    if(musicOutput)musicOutput.textContent=`${amount}%`;
+    if(musicState){
+      musicState.textContent=musicError?'点击重试':musicEnabled
+        ?(musicAudio&&!musicAudio.paused&&!musicAudio.ended?'播放中':'准备播放')
+        :'已关闭';
+    }
+    if(musicAudio)musicAudio.volume=musicVolume;
+  }
+  function clearMusicGuide(dismiss=false){
+    clearTimeout(musicGuideTimer);
+    clearTimeout(musicGuideHideTimer);
+    musicGuideTimer=musicGuideHideTimer=0;
+    if(musicGuide)musicGuide.hidden=true;
+    music?.classList.remove('is-guide');
+    musicGuideShown=false;
+    if(dismiss)musicGuideDone=true;
+  }
+  function scheduleMusicGuide(){
+    if(!music||!musicGuide)return;
+    clearTimeout(musicGuideTimer);
+    musicGuideTimer=0;
+    if(musicGuideDone||musicGuideShown||musicEnabled||!isWalking()||gardenMode||portrait.matches)return;
+    musicGuideTimer=setTimeout(()=>{
+      musicGuideTimer=0;
+      if(musicGuideDone||musicGuideShown||musicEnabled||!isWalking()||gardenMode||portrait.matches)return;
+      musicGuideShown=true;
+      musicGuide.hidden=false;
+      music.classList.add('is-guide');
+      musicGuideHideTimer=setTimeout(()=>clearMusicGuide(true),10000);
+    },5200);
+  }
+  function syncMusicGuide(){
+    clearMusicGuide(false);
+    scheduleMusicGuide();
+  }
+  function attemptMusicPlay(){
+    if(!musicAudio||!musicEnabled||!isWalking())return;
+    musicError=false;
+    walk?.ambience?.setEnvironment?.(false);
+    updateMusicUi();
+    if(document.hidden)return;
+    const play=musicAudio.play();
+    play?.catch?.(()=>{
+      if(!musicEnabled)return;
+      musicEnabled=false;
+      musicError=true;
+      musicAudio.pause();
+      walk?.ambience?.setEnvironment?.(true);
+      updateMusicUi();
+    });
+  }
+  function setMusicEnabled(next){
+    if(!music)return;
+    const enabled=!!next;
+    if(!enabled){
+      musicEnabled=false;
+      musicError=false;
+      musicAudio?.pause();
+      if(isWalking())walk?.ambience?.setEnvironment?.(true);
+      updateMusicUi();
+      syncMusicGuide();
+      return;
+    }
+    musicEnabled=true;
+    musicError=false;
+    clearMusicGuide(true);
+    updateMusicUi();
+    attemptMusicPlay();
+  }
+  function syncMusic(){
+    if(!music)return;
+    const visible=!!isWalking();
+    music.hidden=!visible;
+    clearMusicGuide(false);
+    if(!visible){
+      musicAudio?.pause();
+      walk?.ambience?.setEnvironment?.(true);
+      updateMusicUi();
+      return;
+    }
+    updateMusicUi();
+    if(musicEnabled){
+      attemptMusicPlay();
+      return;
+    }
+    walk?.ambience?.setEnvironment?.(true);
+    scheduleMusicGuide();
+  }
+  if(musicToggle)musicToggle.onclick=e=>{
+    clearMusicGuide(true);
+    setMusicEnabled(!musicEnabled);
+    if(e.detail>0)walk?.focusControls?.({lock:true});
+  };
+  if(musicGuideStart)musicGuideStart.onclick=()=>{
+    clearMusicGuide(true);
+    setMusicEnabled(true);
+    walk?.focusControls?.({lock:true});
+  };
+  if(musicGuideClose)musicGuideClose.onclick=e=>{
+    clearMusicGuide(true);
+    if(e.detail>0)walk?.focusControls?.({lock:true});
+  };
+  if(musicVolumeInput)musicVolumeInput.oninput=()=>{
+    musicVolume=Math.max(0,Math.min(1,Number(musicVolumeInput.value)/100));
+    updateMusicUi();
+  };
+  musicVolumeInput?.addEventListener('pointerup',()=>{
+    if(isWalking())walk?.focusControls?.({lock:true});
+  });
+  musicAudio?.addEventListener('playing',()=>{
+    musicError=false;
+    if(isWalking()&&musicEnabled)walk?.ambience?.setEnvironment?.(false);
+    updateMusicUi();
+  });
+  musicAudio?.addEventListener('pause',updateMusicUi);
+  musicAudio?.addEventListener('ended',updateMusicUi);
+  document.addEventListener('visibilitychange',()=>{
+    if(!music)return;
+    if(document.hidden)musicAudio?.pause();
+    else if(isWalking()&&musicEnabled)attemptMusicPlay();
+    updateMusicUi();
+  });
+  coarse.addEventListener('change',()=>{
+    syncTouch();
+    walkStatus={...walkStatus,touch:coarse.matches};
+    applyHint();
+    syncJoystick();
+    syncOrientation();
+  });
+  portrait.addEventListener('change',syncOrientation);
   function garden(enabled){
     if(enabled)endIntro();
+    gardenMode=enabled;
     hall.classList.toggle('is-garden',enabled);
     modes(gridMode?'grid':enabled?'garden':'walk');
     find('.ink-prev').setAttribute('aria-label',enabled?'向左移步':'上一幅');
     find('.ink-next').setAttribute('aria-label',enabled?'向右移步':'下一幅');
-    const touch=matchMedia('(pointer:coarse), (max-width:760px)').matches;
-    hint.textContent=!isWalking()?originalHint:enabled?(touch?'上下移步 · 左右环顾':'滚轮移步 · 拖动环顾 · Esc 回廊'):
-      (touch?'上下滑动行走 · 左右滑动转身':'滚轮行走 · 拖动转身 · 点帖赏析');
+    if(joystickLabel)joystickLabel.textContent=enabled?'移步':'行走';
+    if(enabled)updatePrompt(null);
+    if(enabled)clearMusicGuide(false);
+    else syncMusicGuide();
+    applyHint();
+    syncJoystick();
+    syncOrientation();
   }
   const activeTitle=find('.ink-current-work');
   const caption=find('.ink-caption');
@@ -61,7 +353,7 @@ window.createInkGallery = function (hall, works, inspect) {
   function loadScript(file){
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src=`../js/ink-build/${file}.js?v=gallery4`;
+      script.src=`../js/ink-build/${file}.js?v=gallery9`;
       script.onload=resolve;
       script.onerror=()=>{script.remove();reject(new Error(`无法载入 ${file}`));};
       document.head.append(script);
@@ -83,9 +375,40 @@ window.createInkGallery = function (hall, works, inspect) {
     enterButton.hidden=true;
     gardenButton.hidden=false;
     modeLabel.textContent='漫游';
+    walkStatus={near:null,locked:false,ctrl:false,touch:coarse.matches,garden:false};
     garden(false);
+    updatePrompt(null);
+    syncJoystick();
+    syncOrientation();
+    syncMusic();
     track.focus({preventScroll:true});
     if(!hall.classList.contains('architecture-only'))dismissIntro=window.showInkIntro(hall,reduce);
+  }
+  function showRestoredWalk(snapshot){
+    if(!snapshot?.walk || !walk)return false;
+    stop();
+    resetEntry();
+    walk.restore(snapshot.walk);
+    const gardenView=snapshot.mode==='garden';
+    hall.classList.add('is-walking');
+    hall.classList.toggle('is-garden',gardenView);
+    host.inert=false;
+    enterButton.hidden=true;
+    gardenButton.hidden=false;
+    modeLabel.textContent='漫游';
+    gardenMode=gardenView;
+    modes(gardenView?'garden':'walk');
+    find('.ink-prev').setAttribute('aria-label',gardenView?'向左移步':'上一幅');
+    find('.ink-next').setAttribute('aria-label',gardenView?'向右移步':'下一幅');
+    if(joystickLabel)joystickLabel.textContent=gardenView?'移步':'行走';
+    walkStatus={near:null,locked:false,ctrl:false,touch:coarse.matches,garden:gardenView};
+    applyHint();
+    updatePrompt(null);
+    syncJoystick();
+    syncOrientation();
+    syncMusic();
+    track.focus({preventScroll:true});
+    return true;
   }
   // 离开时保留已就绪的场景；废弃未完成的挂载，迟到的回调不能抢回画面。
   function resetWalk(discard=loading){
@@ -96,6 +419,9 @@ window.createInkGallery = function (hall, works, inspect) {
     gardenButton.hidden=true;
     enterButton.hidden=false;
     modeLabel.textContent='展墙';
+    resetJoystick();
+    updatePrompt(null);
+    walkStatus={near:null,locked:false,ctrl:false,touch:coarse.matches,garden:false};
     if(discard){
       attempt++;
       const old=walk;
@@ -103,6 +429,9 @@ window.createInkGallery = function (hall, works, inspect) {
       if(old)queueMicrotask(()=>old.dispose());
     }else walk?.pause();
     garden(false);
+    syncJoystick();
+    syncOrientation();
+    syncMusic();
   }
   async function enterWalk(){
     if(loading || gridMode || hall.hidden || isWalking())return;
@@ -143,7 +472,13 @@ window.createInkGallery = function (hall, works, inspect) {
           if(id!==attempt || !loading)return;
           showWalk();
         },
-        garden,change:updateCurrent,inspect:inspectWork,fail
+        garden,change:updateCurrent,inspect:inspectWork,fail,
+        prompt(info){
+          if(id!==attempt)return;
+          walkStatus={...info};
+          applyHint();
+          updatePrompt(info);
+        }
       },current,local?window.InkLocalImages:undefined);
     }catch(error){fail(error);}
   }
@@ -406,8 +741,7 @@ window.createInkGallery = function (hall, works, inspect) {
   };
   track.onpointerleave=()=>{if(!moved)drag=null};
   return {
-    enter(n,{fromGrade=false}={}) {
-      if(!fromGrade && gridMode)switchMode(false);
+    enter(n,{fromGrade=false,snapshot=null}={}) {
       if(!frames.length){
         for(let i=0;i<poolSize;i++){
           const item=makeFrame(false);
@@ -429,10 +763,32 @@ window.createInkGallery = function (hall, works, inspect) {
         });
         new ResizeObserver(measure).observe(track);
       }
-      select(n);
+      if(snapshot?.mode==='walking'||snapshot?.mode==='garden'){
+        updateCurrent(snapshot.current);
+        position=target=current;
+        if(showRestoredWalk(snapshot))return;
+        if(gridMode)switchMode(false);
+        select(snapshot.current);
+        enterButton.hidden=false;
+        return;
+      }
+      if(snapshot?.mode==='grid'){
+        if(!gridMode)switchMode(true);
+      }else if(snapshot?.mode==='wall'){
+        if(gridMode)switchMode(false);
+      }else if(!fromGrade && gridMode)switchMode(false);
+      select(snapshot?.current ?? n);
       enterButton.hidden=false;
     },
-    leave(){stop();resetWalk();}, select,
+    leave(){stop();resetWalk();},
+    snapshot(){
+      if(isWalking()){
+        const walkState=walk.snapshot?.();
+        return {mode:walk.body.garden?'garden':'walking',current:walkState?.current ?? current,walk:walkState};
+      }
+      return {mode:gridMode?'grid':'wall',current};
+    },
+    select,
     get current(){return current;}
   };
 };

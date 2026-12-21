@@ -3,8 +3,8 @@ window.showInkIntro = function (hall, reduce) {
   const layer=document.createElement('div');
   layer.className='ink-intro';
   const touch=matchMedia('(pointer:coarse)').matches;
-  const guidance=touch ? ['上下滑动行走','左右滑动转身','轻点赏析']
-    : ['<kbd>W</kbd><kbd>S</kbd> 行走','拖动鼠标转身','点帖赏析'];
+  const guidance=touch ? ['左下摇杆行走','滑动画面环顾','轻触作品赏析']
+    : ['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 自由行走','鼠标环顾','<kbd>F</kbd> 看作品 · <kbd>Ctrl</kbd> 操作鼠标'];
   layer.innerHTML=`
     <div class="ink-prologue">
       <div class="ink-kicker" aria-hidden="true">李煜词句习帖</div>

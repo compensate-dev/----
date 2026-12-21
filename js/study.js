@@ -32,7 +32,7 @@
   }
   const wrap = i => (i % works.length + works.length) % works.length;
   const number = n => String(n).padStart(2,'0');
-  let current=0, sample=0, lastView;
+  let current=0, sample=0, lastView, gradeOrigin=null;
   const gallery=window.createInkGallery(hall,works,inspect);
   // 三维漫游中顶栏「回到首页」改为退出三维，回到平面展览馆。
   const syncBack=()=>{
@@ -106,6 +106,8 @@
     const view=routes.get(hash) || (recite?'voice':'home');
     if(lastView===view)return;
     const lastRouteWasGrade=lastView==='grade';
+    if(view==='grade' && lastView==='brush')gradeOrigin=gallery.snapshot();
+    else if(view!=='brush' && view!=='grade')gradeOrigin=null;
     window.ciStudio.leave();
     for (const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
     // close 事件在下一帧才触发，先把共用的练习区从吟诵弹窗移回书案。
@@ -123,8 +125,13 @@
     document.querySelector('meta[name=theme-color]').content=view==='voice'?'#682b30':'#f2ecd9';
     syncBack();
     if(view==='voice')window.dispatchEvent(new Event('ci:voice'));
-    if(view==='brush')gallery.enter(lastRouteWasGrade ? sample : gallery.current,{fromGrade:lastRouteWasGrade});
-    else gallery.leave();
+    if(view==='brush'){
+      if(lastRouteWasGrade && gradeOrigin){
+        const origin=gradeOrigin;
+        gradeOrigin=null;
+        gallery.enter(origin.current,{fromGrade:true,snapshot:origin});
+      }else gallery.enter(lastRouteWasGrade ? sample : gallery.current,{fromGrade:lastRouteWasGrade});
+    }else gallery.leave();
     if(!desk.hidden){
       heading.querySelector('h1').textContent=view==='write'?'填词写作':'书法评鉴';
       heading.querySelector('a').hidden=view==='write';

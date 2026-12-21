@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="../css/ci-reader.css">
 <link rel="stylesheet" href="../css/ci-recital.css">
 <link rel="stylesheet" href="../css/ci-library.css">
-<link rel="stylesheet" href="../css/study.css?v=gallery1">
-<link rel="stylesheet" href="../css/ink-gallery.css?v=gallery3">
+<link rel="stylesheet" href="../css/study.css?v=gallery9">
+<link rel="stylesheet" href="../css/ink-gallery.css?v=gallery9">
 <link rel="stylesheet" href="../css/ink-zoom.css">
 <script defer src="../js/ci-recital.js"></script>
 <script defer src="../js/ci-reader.js"></script>
@@ -17,9 +17,9 @@
 <script defer src="../js/studio.js"></script>
 <script defer src="../js/ink-collection.js"></script>
 <script defer src="../js/ink-zoom.js"></script>
-<script defer src="../js/ink-intro.js"></script>
-  <script defer src="../js/ink-gallery.js?v=gallery4"></script>
-<script defer src="../js/study.js?v=gallery3"></script>
+<script defer src="../js/ink-intro.js?v=gallery9"></script>
+  <script defer src="../js/ink-gallery.js?v=gallery9"></script>
+<script defer src="../js/study.js?v=gallery9"></script>
 <script defer src="../js/mode.js"></script></head>
 <body class="studio" data-study="home">
 <div id="inkgate" aria-hidden="true"><i></i></div>
@@ -137,6 +137,45 @@
       <span class="ink-enter-label" aria-live="polite">进入三维回廊</span>
       <svg class="ink-arrow" width="18" height="14" viewBox="0 0 20 14" aria-hidden="true"><path d="M1 7h17m-6-5 6 5-6 5"/></svg>
     </button>
+  </div>
+  <div class="ink-art-prompt" data-ink-prompt role="status" aria-live="polite" hidden></div>
+  <div class="ink-joystick" data-ink-joystick role="group" aria-label="移动摇杆" hidden>
+    <span class="ink-joystick-mark is-up" aria-hidden="true"></span>
+    <span class="ink-joystick-mark is-right" aria-hidden="true"></span>
+    <span class="ink-joystick-mark is-down" aria-hidden="true"></span>
+    <span class="ink-joystick-mark is-left" aria-hidden="true"></span>
+    <div class="ink-joystick-thumb" aria-hidden="true"><i></i></div>
+    <small>行走</small>
+  </div>
+  <div class="ink-rotate-gate" data-ink-rotate role="status" aria-live="polite" hidden>
+    <div class="ink-rotate-phone" aria-hidden="true"><i></i></div>
+    <strong>请横置手机</strong>
+    <span>横屏漫游回廊 · 滑动环顾 · 轻触作品赏析</span>
+  </div>
+  <div class="ink-music" data-ink-music hidden>
+    <aside class="ink-music-guide" data-ink-music-guide aria-live="polite" hidden>
+      <button type="button" class="ink-music-guide-close" data-ink-music-guide-close aria-label="关闭伴乐导引">×</button>
+      <span class="ink-music-guide-kicker">檐下新声</span>
+      <strong>开启回廊伴乐</strong>
+      <p>雨声、檐铃与脚步暂歇<br>按住 Ctrl 后点击开启</p>
+      <button type="button" class="ink-music-guide-start" data-ink-music-guide-start>轻启伴乐</button>
+    </aside>
+    <div class="ink-music-dock">
+      <button type="button" class="ink-music-toggle" data-ink-music-toggle aria-pressed="false">
+        <span class="ink-music-disc" aria-hidden="true">
+          <svg viewBox="0 0 28 28"><path d="M11 19.5V7.7l10-2.2v11.8M11 9.5l10-2.2"/><ellipse cx="8.4" cy="20" rx="3.1" ry="2.4"/><ellipse cx="18.4" cy="18" rx="3.1" ry="2.4"/></svg>
+          <i></i>
+        </span>
+        <span class="ink-music-copy"><b>回廊伴乐</b><small data-ink-music-state>已关闭</small></span>
+      </button>
+      <label class="ink-music-volume">
+        <span class="visually-hidden">回廊伴乐音量</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h3l4-3v12l-4-3H5zm10.5 0a4.2 4.2 0 0 1 0 6m2.2-8.2a7.4 7.4 0 0 1 0 10.4"/></svg>
+        <input type="range" data-ink-music-volume min="0" max="100" step="1" value="55" aria-label="回廊伴乐音量" disabled>
+        <output data-ink-music-output>55%</output>
+      </label>
+    </div>
+    <audio class="ink-music-audio" data-ink-music-audio src="../assets/audio/lanting-accompaniment.mp3" preload="none" loop></audio>
   </div>
 </section>
 <dialog class="ink-detail" aria-labelledby="ink-work-title">
