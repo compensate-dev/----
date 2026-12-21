@@ -1,0 +1,209 @@
+/* 绢地、变景、人物与纸伞由后向前叠放。 */
+body.arrival-lock { overflow: hidden }
+.arrival-interlude {
+  --lit: 0;
+  position: fixed; inset: 0; z-index: 1003;
+  overflow: hidden; isolation: isolate; visibility: hidden; opacity: 0;
+  background: #352b22; color: #fff1cb;
+  font-family: "Xuandong Kaishu", var(--serif);
+  touch-action: none; user-select: none; overscroll-behavior: contain;
+  transition: opacity .6s ease;
+}
+.arrival-interlude:focus { outline: none }
+.arrival-interlude.is-visible { opacity: 1; visibility: visible }
+.arrival-interlude.is-ready { cursor: grab }
+.arrival-interlude.is-dragging { cursor: grabbing }
+.arrival-interlude.is-leaving { opacity: 0; transition-duration: .48s }
+.umbrella-paper, .umbrella-paper > div, .umbrella-scenery > div,
+.umbrella-players, .umbrella-canopy {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+}
+.umbrella-paper {
+  background: radial-gradient(ellipse at 50% 45%, #f0d39e99, #6e482933 75%, #4c311e70),
+    #e4bf8b url("../assets/image/hall-paper.jpg") center / 650px;
+  background-blend-mode: normal, multiply;
+}
+.umbrella-paper::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 48%, transparent 45%, rgba(48, 35, 23, .13) 100%),
+    linear-gradient(180deg, rgba(48, 35, 23, .1), transparent 17% 82%, rgba(48, 35, 23, .16));
+  mix-blend-mode: multiply;
+}
+.umbrella-clouds {
+  background: url("../assets/image/mist-mtn.jpg") -10vw 113% / 63% auto no-repeat,
+    url("../assets/image/portal-river.webp") center bottom -6vh / 115% auto no-repeat;
+  background-blend-mode: multiply;
+  mix-blend-mode: multiply;
+}
+.umbrella-clouds::before, .umbrella-clouds::after,
+.umbrella-scenery > div::before, .umbrella-scenery > div::after {
+  content: ""; position: absolute; background-position: center; background-size: contain; background-repeat: no-repeat;
+}
+.umbrella-clouds::before {
+  width: 27%; height: 65%; left: -11%; top: -9%; opacity: .38;
+  background: url("../assets/image/portal-bamboo.webp") top right / contain no-repeat;
+  transform: scaleX(-1);
+}
+.umbrella-clouds::after {
+  width: 39%; height: 30%; right: -13%; bottom: 0; opacity: .4;
+  background-image: url("../assets/image/mist-mtn.jpg"); transform: scaleX(-1);
+  mix-blend-mode: multiply;
+}
+.umbrella-light::before {
+  content: ""; position: absolute; inset: 0; opacity: var(--lit);
+  background: radial-gradient(ellipse 49vmin 57% at 50% 52%,
+    #ffebc6 0%, #f5d5a4 55%, #dec298ba 70%, transparent 97%);
+  mix-blend-mode: screen;
+}
+.umbrella-paper .umbrella-light {
+  background: radial-gradient(ellipse at 50% 52%, rgba(51, 37, 26, .61), rgba(36, 27, 19, .76));
+  mix-blend-mode: multiply;
+}
+.umbrella-grain {
+  background: url("../assets/image/portal-paper.webp") center / 490px;
+  mix-blend-mode: overlay; opacity: .15;
+}
+.umbrella-scenery > div { opacity: 0; background-repeat: no-repeat }
+.paint-youth {
+  background: url("../assets/image/portal-river.webp") center bottom -6vh / 116% auto;
+  mix-blend-mode: multiply;
+}
+.paint-youth::before {
+  background-image: url("../assets/image/portal-plum.webp"); transform: scaleX(-1);
+  width: min(42vw, 90vh); height: 100%; top: -15%; left: -21%;
+  filter: sepia(.26); opacity: .63;
+}
+.paint-youth::after {
+  background-image: url("../assets/image/portal-blossoms.webp"); width: min(33vw, 55vh);
+  aspect-ratio: 1; top: -9%; right: -9%; opacity: .62;
+}
+.paint-ehuang { background-color: #e1ada755; mix-blend-mode: multiply }
+.paint-ehuang::before {
+  background-image: url("../assets/image/portal-lotus.webp");
+  bottom: -7%; left: -12%; width: 48%; aspect-ratio: 610/592;
+  mask-image: radial-gradient(ellipse at 33% 68%, black 32%, transparent 69%);
+}
+.paint-ehuang::after {
+  background-image: url("../assets/image/portal-plum.webp");
+  width: 45%; height: 120%; right: -24%; bottom: -16%; opacity: .7;
+}
+.paint-moon {
+  background: #bdbfba99 url("../assets/image/palace-a.png") center bottom / 105% auto;
+  mix-blend-mode: multiply;
+}
+.paint-moon::before {
+  background-image: url("../assets/image/portal-bamboo.webp");
+  width: 26%; height: 65%; top: -15%; left: -5%; transform: scaleX(-1);
+}
+.paint-departure {
+  background: #c4cbbb;
+  mix-blend-mode: multiply;
+}
+.paint-departure::before {
+  background-image: url("../assets/image/portal-city.webp");
+  width: 84%; aspect-ratio: 640/371; bottom: -5%; left: -7%;
+  mask-image: linear-gradient(to right, #000 55%, transparent 95%);
+}
+.paint-departure::after {
+  background-image: url("../assets/image/pine-3-a.png");
+  height: 88%; width: 45%; bottom: -5%; right: -21%; opacity: .76;
+}
+.paint-exile {
+  background: #a6bbc3;
+  mix-blend-mode: multiply;
+}
+.paint-exile::before {
+  background: url("../assets/image/portal-hall.webp") left bottom / cover;
+  inset: 0; opacity: .6;
+}
+.paint-exile::after {
+  background-image: url("../assets/image/portal-bamboo.webp");
+  width: 31%; height: 72%; right: -7%; top: -10%;
+}
+.umbrella-players img {
+  position: absolute; left: 50%; bottom: 12%; height: 63%; width: auto; max-width: 52%;
+  object-fit: contain; object-position: bottom; transform-origin: center 97%;
+  filter: sepia(.18) drop-shadow(-5px 4px 4px #2c1a145e);
+}
+.umbrella-players .player-ehuang { height: 61% }
+.umbrella-players .player-exile { height: 52%; max-width: 44% }
+.umbrella-canopy { display: block; filter: drop-shadow(0 5px 6px #24150722) }
+.umbrella-verse { pointer-events: none; opacity: 0 }
+.umbrella-caption, .umbrella-verse p {
+  position: absolute; top: 45%; transform: translate(-50%, -50%);
+  margin: 0; writing-mode: vertical-rl; white-space: nowrap;
+  -webkit-text-stroke: .25px rgba(54, 34, 17, .16);
+  text-shadow: 0 1px 2px rgba(42, 28, 14, .48), 0 0 10px rgba(67, 44, 24, .34);
+}
+.umbrella-caption { left: 24%; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 1vw }
+.umbrella-caption h2 {
+  margin: 0; font: 400 clamp(38px, 8vmin, 95px)/1 "ZhongQi ZhiMang", var(--serif);
+  letter-spacing: .08em;
+}
+.umbrella-caption small {
+  margin-block: 0; margin-inline-start: .38em; padding-block-start: .5em;
+  border-block-start: 1px solid #edcf9296;
+  color: #f5d69c; font-size: clamp(16px, 2.4vmin, 28px); line-height: 1; letter-spacing: .16em;
+}
+.umbrella-verse p {
+  left: 76%; font: 400 clamp(22px, 4.1vmin, 48px)/1.55 "Liyu Xingkai", var(--serif);
+  letter-spacing: .13em;
+}
+.umbrella-verse p span { display: block }
+.umbrella-verse p span + span { padding-inline-start: 1.7em }
+.arrival-interlude button {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 10px; min-height: 44px; cursor: pointer; border: none; background: none;
+  color: inherit; font: 400 clamp(16px, 2.3vmin, 23px)/1 "Xuandong Kaishu", var(--serif);
+  letter-spacing: .18em; text-shadow: 0 1px 5px #2614059e;
+  transition: color .35s, transform .35s;
+}
+.arrival-interlude button:hover { color: white; transform: translateY(-2px) }
+.arrival-interlude button:focus-visible { outline: 1px solid currentColor }
+.arrival-interlude button svg { width: clamp(28px, 3vw, 52px); fill: none; stroke: currentColor; stroke-width: 1.6 }
+.umbrella-enter { position: absolute; right: 3%; top: max(3%, env(safe-area-inset-top)) }
+.arrival-interlude:not(.is-ready) .umbrella-enter { color: #3e2d1b; text-shadow: 0 1px 5px #fff9 }
+.umbrella-controls {
+  position: absolute; bottom: max(7.2%, env(safe-area-inset-bottom)); inset-inline: 5%;
+  display: flex; justify-content: space-between; opacity: 0; pointer-events: none;
+  transition: opacity .45s;
+}
+.is-ready .umbrella-controls { opacity: 1 }
+.umbrella-controls button { pointer-events: auto }
+@media (max-aspect-ratio: 11/10) {
+  .umbrella-light::before { background: radial-gradient(ellipse 41% 57% at 50% 52%, #ffdfa4, #efc47ee0 56%, transparent 99%) }
+  .umbrella-caption { left: 15% }
+  .umbrella-verse p { left: 85% }
+  .umbrella-players .player-exile { max-width: 64% }
+  .paint-youth { background-position: center bottom 3vh; background-size: auto 35% }
+  .paint-youth::before { width: 60%; top: -43%; left: -27%; opacity: .48 }
+  .paint-youth::after { width: 53%; top: -3%; right: -12%; opacity: .46 }
+  .paint-moon { background-size: auto 45% }
+  .paint-departure::before { width: 150% }
+  .paint-ehuang::before { width: 84%; left: -29% }
+  .paint-ehuang::after { bottom: -21% }
+  .umbrella-clouds { background-size: 100% auto, 190% auto }
+  .umbrella-controls { bottom: 16%; inset-inline: 3% }
+}
+@media (max-aspect-ratio: 3/4) {
+  .umbrella-caption, .umbrella-verse p { top: 32% }
+  .umbrella-caption h2 { font-size: 9vw }
+  .umbrella-caption small { font-size: 4vw }
+  .umbrella-verse p { font-size: 5.8vw }
+  .umbrella-players img { height: 52%; max-width: 48% }
+  .umbrella-players .player-ehuang { height: 47% }
+  .umbrella-players .player-exile { max-width: 80%; height: 41% }
+  .umbrella-controls { bottom: 88%; top: max(6%, 35px); inset-inline: 2% }
+  .umbrella-controls button span { display: none }
+  .umbrella-enter { top: max(6%, 35px); left: 50%; right: auto; translate: -50% 0; white-space: nowrap }
+  .umbrella-enter svg { display: none }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .umbrella-caption small { font-size: 3.7vh }
+  .umbrella-verse p { font-size: 5.5vh }
+  .umbrella-controls { bottom: 4%; inset-inline: 2% }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrival-interlude, .arrival-interlude * { transition: none !important }
+}

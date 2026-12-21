@@ -863,81 +863,8 @@
     const calligraphyBackground = calligraphySequence.querySelector(".calligraphy-background");
     const inkInterlude = document.querySelector(".ink-interlude");
     const arrivalInterlude = document.querySelector(".arrival-interlude");
-    const arrivalTrack = arrivalInterlude?.querySelector(".arrival-track");
-    const arrivalScroller = arrivalInterlude?.querySelector(".arrival-scroller");
-    const arrivalEnterButton = arrivalInterlude?.querySelector(".arrival-enter-button");
-    const arrivalSkipButton = arrivalInterlude?.querySelector(".arrival-skip-button");
-    const arrivalChapterButtons = arrivalInterlude?.querySelectorAll("[data-arrival-scene]");
-    const arrivalStage = arrivalInterlude?.querySelector(".arrival-stage");
-    const arrivalInkWash = arrivalInterlude?.querySelector(".arrival-ink-wash");
     const inkCanvas = inkInterlude?.querySelector(".ink-canvas");
     const inkContext = inkCanvas?.getContext("2d");
-    const prepareArrivalCopy = () => {
-      arrivalInterlude?.querySelectorAll(".arrival-copy h1, .arrival-copy h2, .arrival-copy p, .arrival-whisper").forEach((element) => {
-        if (element.dataset.glyphsPrepared === "true") return;
-        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        const textNodes = [];
-        while (walker.nextNode()) textNodes.push(walker.currentNode);
-        let glyphIndex = 0;
-        textNodes.forEach((textNode) => {
-          const fragment = document.createDocumentFragment();
-          for (const character of textNode.textContent) {
-            if (/\s/.test(character)) {
-              fragment.append(document.createTextNode(character));
-              continue;
-            }
-            const glyph = document.createElement("span");
-            glyph.className = "arrival-glyph";
-            glyph.textContent = character;
-            glyph.style.setProperty("--glyph-index", String(glyphIndex));
-            fragment.append(glyph);
-            glyphIndex += 1;
-          }
-          textNode.replaceWith(fragment);
-        });
-        element.style.setProperty("--glyph-count", String(glyphIndex));
-        element.dataset.glyphsPrepared = "true";
-      });
-    };
-    const spawnArrivalMotes = () => {
-      const motesLayer = arrivalInterlude?.querySelector(".arrival-motes");
-      if (!motesLayer || reducedMotion) return;
-      const count = window.matchMedia("(max-width:700px)").matches ? 26 : 52;
-      const frag = document.createDocumentFragment();
-      for (let i = 0; i < count; i += 1) {
-        const mote = document.createElement("i");
-        const size = 2 + Math.random() * 5;
-        mote.style.setProperty("--mote-x", `${Math.random() * 100}%`);
-        mote.style.setProperty("--mote-size", `${size}px`);
-        mote.style.setProperty("--mote-duration", `${9 + Math.random() * 14}s`);
-        mote.style.setProperty("--mote-delay", `${-Math.random() * 20}s`);
-        mote.style.setProperty("--mote-drift", `${(Math.random() - 0.5) * 120}`);
-        mote.style.setProperty("--mote-opacity", `${(0.35 + Math.random() * 0.5).toFixed(2)}`);
-        frag.append(mote);
-      }
-      motesLayer.append(frag);
-    };
-    const updateArrivalGlyphs = (progress) => {
-      arrivalInterlude?.querySelectorAll(".arrival-copy").forEach((copy, index) => {
-        let sceneProgress = Math.min(1, Math.max(0, progress * 3 - index));
-        if (reducedMotion) sceneProgress = index === Math.min(2, Math.floor(progress * 3)) ? 1 : sceneProgress;
-        copy.style.setProperty("--scene-progress", String(sceneProgress));
-        const ranges = [[0, 0.38], [0.32, 0.78], [0.68, 1]];
-        copy.querySelectorAll(".arrival-copy h1, .arrival-copy h2, .arrival-copy p, .arrival-whisper").forEach((element, textIndex) => {
-          const [start, end] = ranges[textIndex] || [0, 1];
-          let localProgress = Math.min(1, Math.max(0, (sceneProgress - start) / (end - start)));
-          if (reducedMotion) localProgress = index === Math.floor(progress * 3) ? 1 : 0;
-          else if (index === 0 && textIndex < 2) localProgress = 1;
-          const glyphCount = Number(element.style.getPropertyValue("--glyph-count")) || 0;
-          element.querySelectorAll(".arrival-glyph").forEach((glyph, glyphIndex) => {
-            const reveal = Math.min(1, Math.max(0, localProgress * glyphCount - glyphIndex));
-            glyph.style.setProperty("--glyph-reveal", String(reveal));
-          });
-        });
-        const stroke = copy.querySelector(".arrival-ink-stroke path");
-        if (stroke) stroke.style.strokeDashoffset = String(1 - sceneProgress);
-      });
-    };
     // 原手迹 flight-07、flight-03 裁成 4 × 3 字帖；读到「了」稍停，再续左行。
     const prepareCalligraphy = () => {
       // 借翻开书封的半秒预载原片，跳过序章时不请求视频。
@@ -967,22 +894,6 @@
           calligraphySequence.classList.add("has-manuscript");
         }
       }).catch(() => {});
-    };
-    const exitArrivalScene = (onComplete) => {
-      const inkWash = arrivalStage?.querySelector(".arrival-ink-wash");
-      const reveal = () => {
-        if (!inkWash) { onComplete?.(); return; }
-        inkWash.classList.remove("is-opening");
-        inkWash.classList.add("is-active");
-        window.setTimeout(() => {
-          onComplete?.();
-          inkWash.classList.remove("is-active");
-          inkWash.classList.add("is-opening");
-          window.setTimeout(() => inkWash.classList.remove("is-opening", "is-active"), 860);
-        }, 640);
-      };
-      if (inkWashRunning) window.setTimeout(reveal, 320);
-      else reveal();
     };
     const startInkAnimation = () => {
       if (!inkCanvas || !inkContext) throw new Error("The ink interlude canvas is unavailable.");
@@ -1137,212 +1048,24 @@
         window.removeEventListener("pointermove", onPointerMove);
       };
     };
-    let arrivalSceneIndex = -1;
-    let inkWashRunning = false;
-    const playArrivalInkWash = () => {
-      if (reducedMotion || !arrivalInkWash || inkWashRunning) return Promise.resolve();
-      inkWashRunning = true;
-      return new Promise((resolve) => {
-        let settled = false;
-        const settle = () => {
-          if (settled) return;
-          settled = true;
-          inkWashRunning = false;
-          arrivalInkWash.classList.remove("is-active", "is-opening");
-          resolve();
-        };
-        arrivalInkWash.classList.remove("is-active", "is-opening");
-        void arrivalInkWash.offsetWidth;
-        arrivalInkWash.classList.add("is-active");
-        window.setTimeout(() => {
-          arrivalInkWash.classList.remove("is-active");
-          arrivalInkWash.classList.add("is-opening");
-          window.setTimeout(settle, 860);
-        }, 660);
-        window.setTimeout(settle, 1900);
-      });
-    };
-    const updateArrivalProgress = () => {
-      if (!arrivalInterlude || !arrivalTrack) return;
-      const viewportH = window.innerHeight;
-      const scroller = arrivalScroller || null;
-      const scrollRange = arrivalTrack.offsetHeight - (scroller ? scroller.clientHeight : viewportH);
-      const scrolled = scroller ? scroller.scrollTop : 0;
-      const progress = scrollRange > 0 ? Math.min(1, Math.max(0, scrolled / scrollRange)) : 1;
-      const sceneIndex = Math.min(2, Math.floor(progress * 3));
-      arrivalInterlude.style.setProperty("--arrival-progress", String(progress));
-      arrivalInterlude.style.setProperty("--arrival-progress-width", `${progress * 100}%`);
-      arrivalInterlude.style.setProperty("--arrival-landscape-y", `${-progress * 300}px`);
-      arrivalInterlude.style.setProperty("--arrival-moon-y", `${progress * 180}px`);
-      arrivalInterlude.style.setProperty("--arrival-pine-y", `${progress * 34}px`);
-      arrivalInterlude.style.setProperty("--arrival-copy-y", `${-progress * 68}px`);
-      arrivalInterlude.dataset.scene = String(sceneIndex + 1);
-      arrivalInterlude.style.setProperty("--arrival-camera-scale", String(1 + progress * 0.13));
-      arrivalInterlude.style.setProperty("--arrival-landscape-scale", String(1.04 + progress * 0.16));
-      arrivalInterlude.style.setProperty("--arrival-world-x", `${-progress * 48}px`);
-      arrivalInterlude.style.setProperty("--arrival-bloom", String(Math.sin(progress * Math.PI)));
-      arrivalInterlude.style.setProperty("--arrival-river-y", `${progress * 110}px`);
-      arrivalInterlude.style.setProperty("--arrival-mist-x", `${Math.sin(progress * Math.PI * 1.4) * 38}px`);
-      arrivalInterlude.style.setProperty("--arrival-mist-y", `${progress * 56}px`);
-      arrivalInterlude.style.setProperty("--arrival-hill-far-x", `${(-progress * 90).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-hill-far-y", `${(-progress * 34).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-hill-mid-x", `${(-progress * 190).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-shore-x", `${(-progress * 280).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-willow-x", `${(-progress * 330).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-boat-x", `${(-progress * 150 + Math.sin(progress * Math.PI * 2) * 10).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-boat-y", `${(Math.sin(progress * Math.PI * 3) * 7).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-boat-tilt", `${(Math.cos(progress * Math.PI * 2.4) * 2.4).toFixed(2)}deg`);
-      arrivalInterlude.style.setProperty("--arrival-reed-x", `${(progress * 230).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-geese-x", `${(-progress * 420).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-geese-y", `${(-progress * 120).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-dolly", String(1 + progress * 0.07));
-      arrivalChapterButtons?.forEach((button, index) => {
-        button.setAttribute("aria-pressed", String(index === sceneIndex));
-      });
-      updateArrivalGlyphs(progress);
-      arrivalInterlude.querySelectorAll(".arrival-copy").forEach((copy, index) => {
-        const isCurrent = index === sceneIndex;
-        copy.classList.toggle("is-current", isCurrent);
-        if (isCurrent) copy.removeAttribute("aria-hidden");
-        else copy.setAttribute("aria-hidden", "true");
-      });
-      const progressCount = arrivalInterlude.querySelector(".arrival-progress-label b");
-      if (progressCount) progressCount.textContent = `${String(sceneIndex + 1).padStart(2, "0")} / 03`;
-      if (arrivalEnterButton) arrivalEnterButton.disabled = false;
-      if (arrivalSceneIndex !== -1 && sceneIndex !== arrivalSceneIndex && !reducedMotion && !inkWashRunning) playArrivalInkWash();
-      arrivalSceneIndex = sceneIndex;
-    };
-    const spawnArrivalPetals = () => {
-      const holder = arrivalInterlude?.querySelector(".arrival-petals");
-      if (!holder || holder.childElementCount) return;
-      const count = window.innerWidth < 700 ? 10 : 18;
-      for (let index = 0; index < count; index += 1) {
-        const petal = document.createElement("i");
-        petal.style.setProperty("--petal-x", `${(Math.random() * 100).toFixed(1)}%`);
-        petal.style.setProperty("--petal-size", `${(7 + Math.random() * 9).toFixed(1)}px`);
-        petal.style.setProperty("--petal-duration", `${(9 + Math.random() * 8).toFixed(1)}s`);
-        petal.style.setProperty("--petal-delay", `${(-Math.random() * 14).toFixed(1)}s`);
-        petal.style.setProperty("--petal-drift", `${(-140 + Math.random() * 280).toFixed(0)}`);
-        petal.style.setProperty("--petal-opacity", (0.4 + Math.random() * 0.4).toFixed(2));
-        holder.appendChild(petal);
-      }
-    };
-    const updateArrivalPointer = (event) => {
-      if (reducedMotion || event.pointerType === "touch") return;
-      const x = event.clientX / window.innerWidth - 0.5;
-      const y = event.clientY / window.innerHeight - 0.5;
-      arrivalInterlude.style.setProperty("--arrival-pointer-x", `${(x * 52).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-pointer-y", `${(y * 38).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-pointer-deep-x", `${(x * 92).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-pointer-deep-y", `${(y * 60).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-pointer-soft-x", `${(x * 24).toFixed(1)}px`);
-      arrivalInterlude.style.setProperty("--arrival-pointer-soft-y", `${(y * 18).toFixed(1)}px`);
-    };
-    const showArrivalInterlude = () => new Promise((resolve, reject) => {
-      if (!arrivalInterlude || !arrivalTrack || !arrivalScroller || !arrivalEnterButton || !arrivalSkipButton) {
-        reject(new Error("The parallax arrival interlude is incomplete."));
-        return;
-      }
-      let finished = false;
-      let rafPending = false;
-      /* ---------- 全屏下滑提示：入场稳定 1.1s 后弹出，滚动/点击即散去 ---------- */
-      const arrivalHintVeil = arrivalInterlude.querySelector(".arrival-hint");
-      // 弹出提示：仅在用户尚未开始滚动（scrollTop≈0）且提示未显示时触发
-      let hintVeilUp = false;
-      const raiseHint = () => {
-        if (finished || hintVeilUp || !arrivalHintVeil) return;
-        if (arrivalScroller.scrollTop > 4) return; // 已开始滚动就不再打扰
-        hintVeilUp = true;
-        arrivalHintVeil.classList.remove("is-hidden");
-      };
-      // 收起提示：故事一旦推进（滚动/点击/跳过）就永久散去，不重复打扰
-      const dismissHint = () => {
-        if (!hintVeilUp || !arrivalHintVeil) return;
-        hintVeilUp = false;
-        arrivalHintVeil.classList.add("is-hidden");
-      };
-      const onScroll = () => {
-        if (rafPending) return;
-        rafPending = true;
-        window.requestAnimationFrame(() => {
-          rafPending = false;
-          dismissHint(); // 故事一旦推进，全屏提示即散去
-          updateArrivalProgress();
-        });
-      };
-      const finish = () => {
-        if (finished) return;
-        finished = true;
-        dismissHint();
-        removeListeners();
-        exitArrivalScene(() => {
-          arrivalInterlude.classList.add("is-leaving");
-          revealHome();
-          window.scrollTo({ top: 0, behavior: "auto" });
-          document.querySelector(".hero-actions a")?.focus({ preventScroll: true });
-          resolve();
-        });
-      };
-      const skipAll = () => finish(); // 跳过入场：故事直接落在首幕
-      const onWheel = (event) => {
-        if (finished || event.deltaY <= 0) return;
-        const scrollRange = arrivalTrack.offsetHeight - arrivalScroller.clientHeight;
-        if (arrivalScroller.scrollTop >= scrollRange - 2) {
-          event.preventDefault();
-          finish();
-        }
-      };
-      const enterOrAdvance = () => {
-        if (finished) return;
-        const scrollRange = arrivalTrack.offsetHeight - arrivalScroller.clientHeight;
-        const progress = scrollRange > 0 ? arrivalScroller.scrollTop / scrollRange : 1;
-        const currentScene = Math.min(2, Math.floor(progress * 3));
-        if (currentScene >= 2) {
-          finish();
-          return;
-        }
-        // 第一、二幕：平滑滚入下一幕（越过场景分界点）
-        const target = (scrollRange * (currentScene + 1)) / 3 + 6;
-        arrivalScroller.scrollTo({ top: target, behavior: "smooth" });
-      };
-      const removeListeners = () => {
-        arrivalScroller.removeEventListener("scroll", onScroll);
-        window.removeEventListener("wheel", onWheel);
+    const previewUmbrella = location.hash === "#umbrella";
+    const showArrivalInterlude = async () => {
+      try {
+        document.body.classList.add("arrival-lock");
+        arrivalInterlude.removeAttribute("aria-hidden");
+        arrivalInterlude.inert = false;
+        arrivalInterlude.classList.add("is-visible");
+        await window.playUmbrellaGuide(arrivalInterlude, reducedMotion);
+      } catch (error) {
+        console.error("伞下流年未能播放", error);
+      } finally {
+        if (previewUmbrella) history.replaceState(history.state, "", location.pathname + location.search);
         document.body.classList.remove("arrival-lock");
-      };
-      prepareArrivalCopy();
-      spawnArrivalMotes();
-      spawnArrivalPetals();
-      arrivalInterlude.removeAttribute("aria-hidden");
-      arrivalInterlude.removeAttribute("inert");
-      arrivalInterlude.classList.add("is-visible");
-      document.body.classList.add("arrival-lock");
-      arrivalScroller.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("wheel", onWheel, { passive: false });
-      if (arrivalHintVeil) {
-        arrivalHintVeil.addEventListener("click", dismissHint); // 点击空白处关闭
-        arrivalHintVeil.addEventListener("wheel", (event) => { // 滚动即散去，手势直接推进故事
-          if (finished || event.deltaY <= 0) return;
-          event.preventDefault();
-          dismissHint();
-          arrivalScroller.scrollTop += event.deltaY;
-        }, { passive: false });
+        arrivalInterlude?.remove();
+        revealHome();
+        document.getElementById("main-content")?.focus({ preventScroll: true });
       }
-      window.setTimeout(raiseHint, 1100); // 入场过渡稳住后再全屏提示下滑
-      window.addEventListener("pointermove", updateArrivalPointer, { passive: true });
-      arrivalEnterButton.addEventListener("click", enterOrAdvance);
-      arrivalSkipButton.addEventListener("click", skipAll);
-      arrivalChapterButtons?.forEach((button) => {
-        button.addEventListener("click", () => {
-          const chapter = Number(button.dataset.arrivalScene);
-          const scrollRange = arrivalTrack.offsetHeight - arrivalScroller.clientHeight;
-          const chapterProgress = chapter === 2 ? 1 : (chapter + 0.5) / 3;
-          arrivalScroller.scrollTo({ top: scrollRange * chapterProgress, behavior: reducedMotion ? "auto" : "smooth" });
-        });
-      });
-      updateArrivalProgress();
-      resolve();
-    });
+    };
     const runCalligraphySequence = async () => {
       const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
       // 按原片长度落款，播放受限时也能按时进入墨迹插页。
@@ -1355,11 +1078,12 @@
       calligraphyBackground?.pause();
       calligraphySequence.remove();
       await wait(2750);
-      inkInterlude.classList.remove("is-visible");
-      await wait(600);
       stopInkAnimation();
+      // 用导引的绢面盖住墨迹，再撤掉底层，避免中途露出正文底色。
+      const guide = showArrivalInterlude();
+      await wait(650);
       inkInterlude.remove();
-      await showArrivalInterlude();
+      await guide;
     };
     let homeRevealPromise;
     const revealHome = () => {
@@ -1379,7 +1103,12 @@
       });
       return homeRevealPromise;
     };
-    if (sessionStorage.getItem(introStorageKey) === "true") {
+    if (previewUmbrella) {
+      bookOpening.remove();
+      calligraphySequence.remove();
+      inkInterlude?.remove();
+      showArrivalInterlude();
+    } else if (sessionStorage.getItem(introStorageKey) === "true") {
       if (document.documentElement.dataset.passage) document.body.classList.add("book-return");
       document.body.classList.add("book-opened");
       bookOpening.remove();
@@ -1393,7 +1122,8 @@
         bookOpenButton.disabled = true;
         startIntroAudio();
         if (reducedMotion) {
-          revealHome();
+          bookOpening.remove();
+          showArrivalInterlude();
           return;
         }
         prepareCalligraphy();
@@ -2966,7 +2696,7 @@
 
   // 入场须知：首次进入首页先提醒「戴耳机 / 多用滚轮 / 半沉浸」，关闭后本次会话不再出现
   (function initializeEnterNotice() {
-    if (!document.body.classList.contains("home-page")) return;
+    if (!document.body.classList.contains("home-page") || location.hash === "#umbrella") return;
     const notice = document.getElementById("enterNotice");
     if (!notice) return;
     const STORAGE_KEY = "liyu-enter-notice-seen";

@@ -18,9 +18,12 @@
   <link rel="preconnect" href="https://fonts.font.im">
   <script src="../js/passage.js"></script>
   <link rel="stylesheet" href="../css/passage.css">
-  <link rel="stylesheet" href="../css/style.css?v=story6">
+  <link rel="stylesheet" href="../css/style.css?v=story7">
+  <link rel="stylesheet" href="../css/umbrella-guide.css?v=2">
   <script src="../js/three.min.js" defer></script>
-  <script src="../js/script.js?v=story5" defer></script>
+  <script src="../js/umbrella.js?v=1" defer></script>
+  <script src="../js/umbrella-guide.js?v=1" defer></script>
+  <script src="../js/script.js?v=story6" defer></script>
   <script src="../js/ai-guide.js?v=story4" defer></script>
   <script src="../js/mode.js?v=f1" defer></script>
 </head>
@@ -100,118 +103,25 @@
       <p>这里记录李煜的一生、他的词，以及那些穿越千年仍动人的悲欢。</p>
     </div>
   </section>
-<!-- 抵达幕：三幕叙事 + 视差山水。整段为全屏固定层（position:fixed），内部自带滚动容器负责行程进度；
-       滚到底后继续下滚即触发水墨收场并进入首页，配套 style.css 的 .arrival-interlude(fixed) + .arrival-scroller + 390svh 轨道 -->
-  <section class="arrival-interlude" data-scene="1" aria-hidden="true" inert aria-labelledby="arrival-title">
-<!-- 内层滚动容器：真正承接滚动的层（隐藏滚动条），脚本监听其 scroll 事件推进进度 -->
-    <div class="arrival-scroller">
-<!-- 行程轨道：高度即可滚动行程，脚本用 offsetHeight - scroller.clientHeight 换算进度 -->
-    <div class="arrival-track">
-<!-- 舞台：sticky 固定在视口内承托所有视差图层，各层随 --arrival-* 变量位移 -->
-      <div class="arrival-stage">
-<!-- 远山层：随进度上移，制造纵深 -->
-          <div class="arrival-landscape" aria-hidden="true"></div>
-<!-- 第一幕场景背景层：arrival-scene1-bg.jpg 整幅铺底，进第一幕时渐显接管底图（与第二/三幕 scene2/3-bg 同款写法） -->
-          <div class="arrival-scene1-bg" aria-hidden="true"></div>
-<!-- 第二幕场景背景层：arrival-scene2-bg.jpg 整幅铺底，进第二幕时渐显接管底图（与第三幕 scene3-bg 同款写法） -->
-          <div class="arrival-scene2-bg" aria-hidden="true"></div>
-<!-- 第三幕场景背景层：arrival-scene3-bg-2.jpg 整幅铺底，进第三幕时渐显接管底图（CSS 于 00:28 版已先行引入，此处补齐对应节点） -->
-          <div class="arrival-scene3-bg" aria-hidden="true"></div>
-<!-- 纸底层：由透明渐入米黄纸色的底衬，垫在山峦之后统一整幕色调 -->
-          <div class="arrival-paper" aria-hidden="true"></div>
-<!-- 远景山峦层：PNG 平铺剪影，横向纵向双轴慢速视差（最远景） -->
-          <div class="arrival-hill-far" aria-hidden="true"></div>
-<!-- 中景山峦层：PNG 平铺剪影，横移更快，与远山拉开层次 -->
-          <div class="arrival-hill-mid" aria-hidden="true"></div>
-<!-- 江岸层：PNG 平铺堤岸，横移量最大，承接山体与水面 -->
-          <div class="arrival-shore" aria-hidden="true"></div>
-<!-- 孤舟层：PNG 小舟，随进度横移并带上下漂浮与轻微倾斜 -->
-          <div class="arrival-boat" aria-hidden="true"></div>
-<!-- 雁阵层：SVG 飞雁，随进度斜向掠过，第二/三幕按场景切换透明度 -->
-          <div class="arrival-geese" aria-hidden="true"></div>
-<!-- 落花层：容器本身为空，由 script.js 注入若干花瓣 i 缓缓飘落 -->
-          <div class="arrival-petals" aria-hidden="true"></div>
-<!-- 垂柳层（右）：PNG 柳枝自右上垂下，作前景框景 -->
-          <div class="arrival-willow" aria-hidden="true"></div>
-<!-- 垂柳层（左）：同一张图水平翻转，与右侧柳枝左右呼应 -->
-          <div class="arrival-willow arrival-willow-2" aria-hidden="true"></div>
-<!-- 场景切换层：分幕转场时的过渡遮罩 -->
-          <div class="arrival-world-change" aria-hidden="true"></div>
-<!-- 松枝层：前景剪影 -->
-          <div class="arrival-pine" aria-hidden="true"></div>
-<!-- 墨韵光晕层：随 --arrival-bloom 渐显的柔光 -->
-          <div class="arrival-ink-bloom" aria-hidden="true"></div>
-<!-- 雾气层：随进度横纵漂移的雾面，柔化远山与水面的接缝 -->
-          <div class="arrival-mist" aria-hidden="true"></div>
-<!-- 浮尘层：容器本身为空，由 script.js 注入若干光点 i 缓缓上升 -->
-          <div class="arrival-motes" aria-hidden="true"></div>
-<!-- 水面层：三条波纹线，铺在舞台底部 -->
-          <div class="arrival-water" aria-hidden="true"><i></i><i></i><i></i></div>
-<!-- 余烬层：十粒漂浮火星，点缀夜色 -->
-          <div class="arrival-embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<!-- 暗角：压暗四周，聚焦视线 -->
-          <div class="arrival-vignette" aria-hidden="true"></div>
-<!-- 水墨晕染层：切幕时的墨色洗染，由 script.js 切换 is-active / is-opening 完成「淡入—化开」 -->
-          <div class="arrival-ink-wash" aria-hidden="true"></div>
-<!-- 第一幕：题眼 + 主标题 + 导语 + 耳语 + 墨迹笔触 + 滚动提示；默认 is-current 为当前幕 -->
-          <div class="arrival-copy is-current" data-scene="0">
-            <span class="arrival-kicker">南唐 · 开宝年间 · 金陵</span>
-<!-- 主标题：两行拆成两个块级 span，第二行由 CSS 右缩进，形成阶梯式落行 -->
-            <h1 id="arrival-title"><span class="arrival-tl">风月一场梦，</span><span class="arrival-tl arrival-tl-2"><em>江山</em>万里愁。</span></h1>
-            <p>把这一程，当作他做的一场梦来走。这里记着他的词，也记着那些穿越千年仍动人的悲欢。</p>
-<!-- 耳语：短句旁白，补充叙事语气 -->
-            <span class="arrival-whisper">故事，要从江南的一场春雨说起。</span>
-<!-- 墨迹笔触：SVG 曲线分隔线，pathLength=1 便于按比例做描边动画 -->
-            <svg class="arrival-ink-stroke" viewBox="0 0 220 18" aria-hidden="true"><path pathLength="1" d="M2 12 C42 4 73 16 112 9 S178 4 218 8"/></svg>
-          </div>
-          <!-- 第二幕：词句幕，默认 aria-hidden，滚动到对应进度由脚本切换 -->
-          <div class="arrival-copy arrival-copy-verse" data-scene="1" aria-hidden="true">
-            <span class="arrival-kicker">第二阕 · 春花秋月 · 往事如烟</span>
-            <h2>春花秋月何时了，<br><em>往事知多少。</em></h2>
-            <p>春花又开，月色如旧。只是故国隔在一场旧梦之外，醒来时，已是身在汴京的客。</p>
-            <span class="arrival-whisper">他问春天何时了，也问往事还剩多少。</span>
-            <svg class="arrival-ink-stroke" viewBox="0 0 220 18" aria-hidden="true"><path pathLength="1" d="M2 12 C42 4 73 16 112 9 S178 4 218 8"/></svg>
-          </div>
-<!-- 第三幕：收束幕，arrival-copy-last 用于末幕特殊定位 -->
-          <div class="arrival-copy arrival-copy-verse arrival-copy-last" data-scene="2" aria-hidden="true">
-            <span class="arrival-kicker">第三阕 · 故国已远 · 词心长流</span>
-<!-- 末句排版：整句拆成两排——上排「问君能有几多愁？」，下排「恰似一江春水向东流。」；
-     em 设为块级并 nowrap（见 style.css .arrival-copy-verse h2 em），避免下排被拆成第三行 -->
-            <h2>问君能有几多愁？<em>恰似一江春水<span class="nobreak">向东流。</span></em></h2>
-            <p>后来，那些无法归去的路，都化作笔下的江水。它向东流去，也替他把这场离别，缓缓说给千年以后的人听。</p>
-            <span class="arrival-whisper">读到这里，便与他相逢。</span>
-            <svg class="arrival-ink-stroke" viewBox="0 0 220 18" aria-hidden="true"><path pathLength="1" d="M2 12 C42 4 73 16 112 9 S178 4 218 8"/></svg>
-          </div>
-<!-- 章节导航：三枚按钮对应三幕，aria-pressed 标记当前幕，点击按幕位换算目标滚动位置 -->
-          <nav class="arrival-chapter-rail" aria-label="入场章节">
-            <button type="button" data-arrival-scene="0" aria-label="第一幕：春水初现" aria-pressed="true"><span>01</span></button>
-            <button type="button" data-arrival-scene="1" aria-label="第二幕：春花秋月" aria-pressed="false"><span>02</span></button>
-            <button type="button" data-arrival-scene="2" aria-label="第三幕：故国长流" aria-pressed="false"><span>03</span></button>
-          </nav>
-<!-- 侧边竖排英文注记，纯视觉 -->
-          <span class="arrival-side-note" aria-hidden="true">SPRING RIVER · ENDLESS SORROW</span>
-        </div>
-      </div>
+<!-- 伞下流年：伞背翻向镜头，落定后的伞沿与五幅人物共用一个转轴。 -->
+  <section class="arrival-interlude" role="dialog" aria-modal="true" aria-label="伞下流年，李煜生平导引" aria-hidden="true" inert tabindex="-1">
+    <div class="umbrella-paper" aria-hidden="true">
+      <div class="umbrella-clouds"></div>
+      <div class="umbrella-scenery"></div>
+      <div class="umbrella-light"></div>
+      <div class="umbrella-grain"></div>
     </div>
-<!-- 操作区：进度标签 + 进度条 + 「继续」/「跳过」按钮。已移出 stage/track，作为 section 的直接子级固定在右下角（bottom/right 由 CSS 控制），不随行程滚动 -->
-    <div class="arrival-actions">
-<!-- 进度标签：内层 span 为英文说明，b 为「当前幕 / 总幕数」 -->
-      <span class="arrival-progress-label"><span>A JOURNEY THROUGH LI YU'S VERSES</span><b>01 / 03</b></span>
-<!-- 进度条：填充宽度由脚本写入的 --arrival-progress-width 驱动 -->
-      <div class="arrival-progress-track" aria-hidden="true"><span></span></div>
-<!-- 继续按钮：默认 disabled，脚本首次更新进度时解禁，点击平滑滚到首页首屏 -->
-      <button class="arrival-enter-button" type="button" disabled>继续，进入词境 <span aria-hidden="true">↓</span></button>
-<!-- 跳过按钮：任意时刻均可直接进入首页 -->
-      <button class="arrival-skip-button" type="button">跳过入场</button>
+    <div class="umbrella-players" aria-hidden="true"></div>
+    <canvas class="umbrella-canopy" aria-hidden="true"></canvas>
+    <div class="umbrella-verse" aria-live="polite" aria-atomic="true">
+      <div class="umbrella-caption"><small></small><h2></h2></div>
+      <p><span></span><span></span></p>
     </div>
-    <!-- 全屏下滑提示：滚动或点击空白处散去；桌面说「滚轮」、触屏说「上滑」，文案随设备切换 -->
-    <div class="arrival-hint is-hidden" id="arrivalHint" aria-hidden="true">
-      <i aria-hidden="true"></i>
-      <b class="hint-desktop">滚轮向下 · 走近词境</b>
-      <b class="hint-touch">向上滑动 · 走近词境</b>
-      <span class="hint-desktop">滚动鼠标滚轮，故事便缓缓展开 —— 点击空白处亦可关闭</span>
-      <span class="hint-touch">用手指向上滑动，故事便缓缓展开 —— 轻点空白处亦可关闭</span>
-    </div>
+    <button class="umbrella-enter" type="button"><span>跳过导引</span><svg viewBox="0 0 38 14" aria-hidden="true"><path d="M0 9H36L27 2"/></svg></button>
+    <nav class="umbrella-controls" aria-label="转动纸伞，切换画面" inert>
+      <button class="umbrella-prev" type="button" aria-label="上一景"><svg viewBox="0 0 50 18" aria-hidden="true"><path d="M49 9H2L14 1M2 9l12 8"/></svg><span>前一景</span></button>
+      <button class="umbrella-next" type="button" aria-label="下一景"><span>下一景</span><svg viewBox="0 0 50 18" aria-hidden="true"><path d="M1 9H48L36 1M48 9l-12 8"/></svg></button>
+    </nav>
   </section>
 <!-- 页头：品牌 + 主导航(当前页高亮「首页」) + 背景音乐开关/音量；开场未揭开时 inert 禁用交互 -->
   <header class="site-header" inert>
