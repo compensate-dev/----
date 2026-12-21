@@ -124,8 +124,14 @@ body.arrival-lock { overflow: hidden }
 .umbrella-players img {
   position: absolute; left: 50%; bottom: 12%; height: 63%; width: auto; max-width: 52%;
   object-fit: contain; object-position: bottom; transform-origin: center 97%;
-  filter: sepia(.18) drop-shadow(-5px 4px 4px #2c1a145e);
+  filter: sepia(.18) drop-shadow(-2px 3px 2px #2c1a144a);
 }
+.umbrella-players .player-shadow {
+  z-index: 0; pointer-events: none; opacity: .34; mix-blend-mode: multiply;
+  filter: brightness(0) saturate(0) blur(clamp(6px, .9vmin, 10px));
+  will-change: transform;
+}
+.umbrella-players .player-figure { z-index: 1 }
 .umbrella-players .player-ehuang { height: 61% }
 .umbrella-players .player-exile { height: 52%; max-width: 44% }
 .umbrella-canopy { display: block; filter: drop-shadow(0 5px 6px #24150722) }
@@ -171,6 +177,8 @@ body.arrival-lock { overflow: hidden }
 }
 .is-ready .umbrella-controls { opacity: 1 }
 .umbrella-controls button { pointer-events: auto }
+.umbrella-next { margin-inline-start: auto }
+.arrival-interlude .umbrella-controls button[hidden] { display: none }
 @media (max-aspect-ratio: 11/10) {
   .umbrella-light::before { background: radial-gradient(ellipse 41% 57% at 50% 52%, #ffdfa4, #efc47ee0 56%, transparent 99%) }
   .umbrella-caption { left: 15% }

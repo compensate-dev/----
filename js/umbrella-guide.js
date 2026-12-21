@@ -9,13 +9,20 @@
   ];
   const clamp = n => Math.min(1, Math.max(0, n));
   const ease = n => n * n * (3 - 2 * n);
-  const wrap = i => (i % scenes.length + scenes.length) % scenes.length;
+  // 沿用原开场时间轴，整体调整为 5 秒，不增删动画。
+  const INTRO_END = 4.15;
+  const INTRO_DURATION = 5;
+  const INTRO_SCALE = INTRO_DURATION / INTRO_END;
+  const lastScene = scenes.length - 1;
+  const limitScene = i => Math.min(lastScene, Math.max(0, i));
 
   window.playUmbrellaGuide = (root, reduced) => new Promise((resolve, reject) => {
     const get = selector => root.querySelector(selector);
     const canopy = window.createPaintedUmbrella(get("canvas"));
     const controls = get("nav");
     const enter = get(".umbrella-enter");
+    const prev = get(".umbrella-prev");
+    const next = get(".umbrella-next");
     const verse = get(".umbrella-verse");
     const scenery = get(".umbrella-scenery");
     const players = get(".umbrella-players");
@@ -29,15 +36,21 @@
       figure.alt = "";
       figure.draggable = false;
       figure.src = `../assets/image/prologue/${name}.webp`;
-      figure.className = `player-${name}`;
+      figure.className = `player-figure player-${name}`;
+      const shadow = new Image();
+      shadow.alt = "";
+      shadow.draggable = false;
+      shadow.src = figure.src;
+      shadow.className = `player-shadow player-${name}`;
+      players.append(shadow);
       players.append(figure);
-      return { backdrop, figure };
+      return { backdrop, figure, shadow };
     });
-    let width, radius, spacing, frame, drag, turn;
+    let width, height, radius, spacing, frame, drag, turn;
     let position = 0;
     let index = -1;
     let ready = false;
-    let time = reduced ? 4.15 : 0;
+    let time = reduced ? INTRO_DURATION : 0;
     const start = performance.now();
 
     function close(error) {
@@ -54,40 +67,47 @@
 
     function caption(i) {
       index = i;
-      const [, title, date, first, second] = scenes[wrap(i)];
+      const [, title, date, first, second] = scenes[i];
       get(".umbrella-caption h2").textContent = title;
       get(".umbrella-caption small").textContent = date;
       get(".umbrella-verse p span:first-child").textContent = first;
       get(".umbrella-verse p span:last-child").textContent = second;
+      prev.hidden = prev.disabled = i === 0;
+      next.hidden = next.disabled = i === lastScene;
     }
 
     function draw() {
       // 空中旋转、落地、灯亮、人物转入。以时间而非帧数驱动，避免慢设备拖长开场。
-      const dark = ease(clamp((time - 2.02) / .85));
-      const light = ease(clamp((time - 2.88) / .65));
-      const entrance = 1 - Math.pow(1 - clamp((time - 3.28) / .87), 3);
+      const intro = time / INTRO_SCALE;
+      const dark = ease(clamp((intro - 2.02) / .85));
+      const light = ease(clamp((intro - 2.88) / .65));
+      const entrance = 1 - Math.pow(1 - clamp((intro - 3.28) / .87), 3);
       const cursor = position + entrance;
-      const nearest = Math.round(position);
+      const nearest = limitScene(Math.round(position));
       if (index !== nearest) caption(nearest);
       if (!ready) {
         get(".umbrella-clouds").style.opacity = 1 - dark;
         get(".umbrella-light").style.opacity = dark;
         root.style.setProperty("--lit", light);
       }
-      layers.forEach(({ backdrop, figure }, i) => {
-        const delta = wrap(i - position + 2.5) - 2.5;
-        const visible = Math.abs(delta) < 1 && (i === 0 || time >= 4.15);
+      const castX = Math.min(34, Math.max(14, width * .022));
+      const castY = Math.min(18, Math.max(6, height * .012));
+      layers.forEach(({ backdrop, figure, shadow }, i) => {
+        const delta = i - position;
+        const visible = Math.abs(delta) < 1 && (i === 0 || intro >= INTRO_END);
         const angle = (delta + 1 - entrance) * spacing;
         backdrop.style.opacity = visible ? light * ease(1 - Math.abs(delta)) : 0;
-        figure.hidden = !visible || entrance === 0;
+        shadow.hidden = figure.hidden = !visible || entrance === 0;
         if (figure.hidden) return;
         const x = radius * Math.sin(angle);
         const y = radius * (1 - Math.cos(angle));
-        figure.style.transform = `translate3d(calc(-50% + ${x}px),${y}px,0) rotate(${angle}rad)`;
+        const placement = `translate3d(calc(-50% + ${x}px),${y}px,0)`;
+        figure.style.transform = `${placement} rotate(${angle}rad)`;
+        shadow.style.transform = `translate3d(${castX}px,${castY}px,0) ${placement} scale(1.06,.95) skewX(-3deg) rotate(${angle}rad)`;
       });
-      verse.style.opacity = ease(clamp((time - 3.68) / .47)) * ease(clamp(1 - Math.abs(position - nearest) * 2.6));
-      canopy.draw(Math.min(2.85, time), -cursor * spacing);
-      if (time >= 4.15 && !ready) {
+      verse.style.opacity = ease(clamp((intro - 3.68) / .47)) * ease(clamp(1 - Math.abs(position - nearest) * 2.6));
+      canopy.draw(Math.min(2.85, intro), -cursor * spacing);
+      if (intro >= INTRO_END && !ready) {
         ready = true;
         root.classList.add("is-ready");
         controls.inert = false;
@@ -97,7 +117,7 @@
 
     function resize() {
       width = root.clientWidth;
-      const height = root.clientHeight;
+      height = root.clientHeight;
       radius = canopy.resize(width, height);
       spacing = Math.asin(.78 * width / radius);
       draw();
@@ -105,7 +125,7 @@
 
     function animate(now) {
       try {
-        if (!ready) time = Math.min(4.15, (now - start) / 1000);
+        if (!ready) time = Math.min(INTRO_DURATION, (now - start) / 1000);
         if (turn) {
           const t = clamp((now - turn.start) / turn.duration);
           position = turn.from + (turn.to - turn.from) * ease(t);
@@ -119,23 +139,24 @@
     }
 
     function settle(to) {
-      if (reduced || position === to) {
-        position = to;
+      const target = limitScene(to);
+      if (reduced || position === target) {
+        position = target;
         draw();
         return;
       }
-      turn = { from: position, to, start: performance.now(), duration: 280 + 560 * Math.abs(position - to) };
+      turn = { from: position, to: target, start: performance.now(), duration: 280 + 560 * Math.abs(position - target) };
       frame = requestAnimationFrame(animate);
     }
     function step(direction, advance = false) {
       if (!ready || turn || drag) return;
-      if (advance && direction > 0 && wrap(index) === scenes.length - 1) close();
+      if (advance && direction > 0 && index === lastScene) close();
       else settle(index + direction);
     }
 
     enter.addEventListener("click", () => close(), { signal });
-    get(".umbrella-next").addEventListener("click", () => step(1), { signal });
-    get(".umbrella-prev").addEventListener("click", () => step(-1), { signal });
+    next.addEventListener("click", () => step(1), { signal });
+    prev.addEventListener("click", () => step(-1), { signal });
     root.addEventListener("keydown", event => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const { key } = event;
@@ -147,7 +168,7 @@
       else if (key === "Enter" && event.target === root) close();
       else if (key === "Tab") {
         const first = enter;
-        const last = ready ? get(".umbrella-next") : enter;
+        const last = ready ? (next.hidden ? prev : next) : enter;
         if (event.shiftKey && (event.target === root || event.target === first)) last.focus();
         else if (!event.shiftKey && event.target === last) first.focus();
         else return;
@@ -187,7 +208,7 @@
       drag.vertical = Math.abs(dy) > Math.abs(dx);
       drag.distance = drag.vertical ? dy : dx;
       if (reduced) return;
-      position = drag.from + Math.max(-1, Math.min(1, drag.distance / (width * .62)));
+      position = limitScene(drag.from + Math.max(-1, Math.min(1, drag.distance / (width * .62))));
       draw();
     }, { signal });
     function release(event) {
@@ -196,7 +217,7 @@
       drag = null;
       root.classList.remove("is-dragging");
       const direction = event.type === "pointerup" && Math.abs(distance) > Math.min(55, width * .09) ? Math.sign(distance) : 0;
-      if (direction > 0 && vertical && wrap(from) === scenes.length - 1) close();
+      if (direction > 0 && vertical && from === lastScene) close();
       else settle(from + direction);
     }
     root.addEventListener("pointerup", release, { signal });

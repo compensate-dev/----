@@ -64,12 +64,12 @@ export const products = [
   },
 ];
 
-// 每件展品独立配置序列目录与帧数，文件从 frame_000.webp 起连续编号。
-// progress 是分幕起点，shot 是预读与「滚动探索」使用的代表镜头，均为整段影片的比例。
+// 每件展品独立配置序列目录、帧数与完整展映时长（毫秒），文件从 frame_000.webp 起连续编号。
+// progress 是分幕起点，shot 是预读使用的代表镜头，均为整段影片的比例。
 export const variants = [
   {
     id: 'autumn', productId: 'qian', kind: '书签', english: 'BOOKMARK', stamp: '相见欢',
-    dir: `${images}/bookmarks/autumn-1x`, count: 122,
+    dir: `${images}/bookmarks/autumn-1x`, count: 122, duration: 4000,
     detailDir: `${images}/bookmarks/autumn-2x`, frameHeight: 640,
     chapters: [
       {
@@ -88,7 +88,7 @@ export const variants = [
   },
   {
     id: 'seal', productId: 'yin', kind: '印章', english: 'SEAL', stamp: '李煜',
-    dir: `${images}/seal`, count: 97,
+    dir: `${images}/seal`, count: 97, duration: 4000,
     interlude: true,
     alt: '素白小印，印面刻着朱红的「煜」字。印身散开，旋转后重新合拢。',
     chapters: [
@@ -108,7 +108,7 @@ export const variants = [
   },
   {
     id: 'tape', productId: 'jiao', kind: '胶带', english: 'WASHI TAPE', stamp: '浪淘沙令',
-    dir: `${images}/tape`, count: 242, duration: 9600, interlude: true,
+    dir: `${images}/tape`, count: 242, duration: 4000, interlude: true,
     alt: '两卷和纸胶带依次展开，粉色花枝掠过青灰水纹。双卷相叠，细藤绕上纸面，薄雾向右舒展。',
     chapters: [
       {

@@ -92,9 +92,7 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
 .verse { font:400 clamp(22px,min(2.22vw,4.4svh),44px)/1.45 var(--kai); letter-spacing:.11em; margin:clamp(10px,2svh,25px) 0 clamp(14px,2.4svh,32px); color:#e2c28b }
 .intro { font:400 clamp(14px,1.12vw,19px)/2 var(--serif); letter-spacing:.08em; color:#ccc5ba }
 .exhibit-actions { gap:clamp(12px,1.25vw,25px); margin-top:clamp(20px,4.5svh,58px) }
-.play-cta,.details-cta { padding:0 clamp(21px,2vw,38px); height:clamp(46px,6svh,62px); gap:11px; border:1px solid #dcd2c38f; border-radius:100px; font:500 clamp(14px,1.05vw,18px)/1 var(--sans); letter-spacing:.1em }
-.play-cta { background:#eaba75; border-color:#eaba75; color:#241608 }
-.play-cta:hover { background:#ffd99f; border-color:#ffd99f }
+.details-cta { padding:0 clamp(21px,2vw,38px); height:clamp(46px,6svh,62px); gap:11px; border:1px solid #dcd2c38f; border-radius:100px; font:500 clamp(14px,1.05vw,18px)/1 var(--sans); letter-spacing:.1em }
 .details-cta { color:#eee3d4 }
 .details-cta svg { width:21px; transition:translate .3s }
 .details-cta:hover { background-color:#fff1; border-color:var(--paper) }
@@ -136,8 +134,6 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
 [data-object=seal] .film-still { left:69%; top:48%; height:min(108svh,83.16vw) }
 [data-object=seal] .film canvas { filter:none }
 [data-object=seal] .verse { color:#efb991 }
-[data-object=seal] .play-cta { background:#f1b28b; border-color:#f1b28b }
-[data-object=seal] .play-cta:hover { background:#ffcca7; border-color:#ffcca7 }
 [data-object=seal] .object-picker button[aria-pressed=true] svg { background:#b64129; border-color:#ed9678; color:#fff0d7; box-shadow:0 0 0 3px #170c09,0 0 0 4px #cc654769 }
 .object-interlude { display:none }
 
@@ -153,8 +149,6 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
 }
 [data-object=tape] .film canvas { filter:none }
 [data-object=tape] .verse,[data-object=tape] .object-interlude { color:#edbfb5 }
-[data-object=tape] .play-cta { background:#e8b6ab; border-color:#e8b6ab; color:#281615 }
-[data-object=tape] .play-cta:hover { background:#ffcec2; border-color:#ffcec2 }
 [data-object=tape] .object-picker button[aria-pressed=true] { color:#f2c6ba }
 [data-object=tape] .object-picker button[aria-pressed=true] svg {
   color:#341e20; background:#e6b4aa; border-color:#ffe1d8; box-shadow:0 0 0 3px #140f10,0 0 0 4px #ce978f80
@@ -162,13 +156,14 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
 
 /* 画面下沿只保留探索和图录两个入口。 */
 .stage-bottom { bottom:clamp(22px,5.6svh,74px); inset-inline:var(--gutter); color:#d8d0bf; height:44px }
-.stage-bottom button,.archive-link { min-height:44px }
+.archive-link { min-height:44px }
 .stage-bottom small { color:#ab9f8a; font-size:10px }
 .scroll-cue,.archive-link { gap:14px; letter-spacing:.16em; font-size:14px }
 .down { width:34px; height:34px; border:1px solid #a68e685e; border-radius:50%; color:var(--gold) }
 .down svg { width:19px; transition:translate .25s }
-.scroll-cue:hover .down svg { translate:0 3px }
-.archive-link svg,.scroll-cue:hover,.archive-link:hover { color:var(--gold) }
+.scroll-cue.is-playing .down svg { animation:scroll-wait .9s ease-in-out infinite alternate }
+@keyframes scroll-wait { from { translate:0 -2px } to { translate:0 3px } }
+.archive-link svg,.archive-link:hover { color:var(--gold) }
 .atelier-foot { padding:50px var(--gutter) 70px; color:var(--muted); gap:24px }
 .atelier-foot .site-mark { font-size:26px }
 .atelier-foot .site-mark svg { width:34px }
@@ -223,7 +218,7 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
   .verse { font-size:min(6.3vw,3.1svh); margin:1.1svh 0 1.35svh }
   .intro { font-size:clamp(12px,min(3.6vw,1.8svh),17px); line-height:1.85 }
   .exhibit-actions { margin-top:2.35svh }
-  .play-cta,.details-cta { height:clamp(40px,5.4svh,52px); font-size:14px; padding:0 clamp(14px,4.5vw,26px); gap:8px }
+  .details-cta { height:clamp(40px,5.4svh,52px); font-size:14px; padding:0 clamp(14px,4.5vw,26px); gap:8px }
   .stage-bottom { bottom:max(2.8svh,env(safe-area-inset-bottom)); }
   .scroll-cue,.archive-link { font-size:13px; gap:8px; letter-spacing:.05em }
   .down { width:28px; height:28px }
@@ -290,7 +285,7 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
   .verse { font-size:min(3vw,5.7svh); margin:1.4svh 0 }
   .intro { font-size:clamp(11px,1.6vw,14px); line-height:1.7 }
   .exhibit-actions { margin-top:2.7svh }
-  .play-cta,.details-cta { font-size:13px; height:clamp(34px,8.3svh,46px); padding-inline:15px; gap:6px }
+  .details-cta { font-size:13px; height:clamp(34px,8.3svh,46px); padding-inline:15px; gap:6px }
   .stage-bottom { bottom:2.4svh }
   .scroll-cue,.archive-link { font-size:12px; gap:8px }
   .down { width:26px; height:26px }
@@ -306,13 +301,13 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
 /* 接近方形的横屏给展品切换器留一列，末幕入场也不覆盖按钮。 */
 @media (min-width:686px) and (max-width:860px) and (orientation:landscape) {
   .exhibit-copy.is-closing { left:52vw; transform:translate3d(calc((1 - var(--enter))*2vw),-48%,0) }
-  .play-cta,.details-cta { padding-inline:13px; gap:6px; font-size:13px }
+  .details-cta { padding-inline:13px; gap:6px; font-size:13px }
   .verse { font-size:min(2.8vw,22px) }
 }
 @media (max-width:720px) and (min-aspect-ratio:1/1) and (max-height:509px) {
   .exhibit-copy.is-closing { left:auto; right:4vw }
-  .play-cta,.details-cta { padding-inline:10px }
-  .play-cta svg,.details-cta svg { display:none }
+  .details-cta { padding-inline:10px }
+  .details-cta svg { display:none }
   /* 仅导航中间的留白让出点击区域；左右工具和展开菜单仍正常接收触摸。 */
   .mast { pointer-events:none }
   .mast-inner > * { pointer-events:auto }
@@ -333,5 +328,6 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
 @media (prefers-reduced-motion:reduce) {
   .sequence-track { height:195svh }
   .sound-control i { animation:none!important }
+  .scroll-cue.is-playing .down svg { animation:none!important }
   *,*::before,*::after { scroll-behavior:auto!important; transition-duration:0s!important }
 }

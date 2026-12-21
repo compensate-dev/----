@@ -78,9 +78,9 @@ const shots = {
   tape: { camera: tapeCamera, frame: tapeFrame },
 }
 
-// 与浏览器原生滚动共用一条时间轴。滚动期间只更新画布和 CSS 变量，
-// React 只在切换章节时更新；不劫持滚轮、触屏或键盘事件。
-export function attachSequence({ track, stage, canvas, variant, reduced, onChapter, onEnd, onImmersion }) {
+// 与浏览器原生滚动共用一条时间轴。展映期间只更新画布和 CSS 变量，
+// React 只在切换章节时更新；播放前后的滚动由 usePlayback 交还浏览器。
+export function attachSequence({ track, stage, canvas, variant, reduced, playingRef, onChapter, onEnd, onImmersion }) {
   const ctx = canvas.getContext('2d', { alpha: false })
   const last = variant.count - 1
   const { camera, frame } = shots[variant.id]
@@ -175,13 +175,16 @@ export function attachSequence({ track, stage, canvas, variant, reduced, onChapt
     requestDraw()
   }
 
-  // 双倍帧解码后每张约 12.5 MiB，缩短预读窗口，保留三个分幕定位帧。
+  // 双倍帧解码后每张约 12.5 MiB：浏览时保留窄预读窗，完整展映时略增并行与前瞻，过后立即回收。
   function prioritize() {
+    const moving = !!playingRef?.current
+    const ahead = detail ? (moving ? 6 : 4) : (moving ? 16 : 10)
+    const behind = detail ? (moving ? 2 : 1) : (moving ? 6 : 5)
     queue = [target]
     if (!reduced) {
-      for (let d = 1; d <= (detail ? 4 : 10); d++) {
+      for (let d = 1; d <= ahead; d++) {
         queue.push(target + d * direction)
-        if (d <= (detail ? 1 : 5)) queue.push(target - d * direction)
+        if (d <= behind) queue.push(target - d * direction)
       }
       queue.push(...anchors)
     }
@@ -200,8 +203,9 @@ export function attachSequence({ track, stage, canvas, variant, reduced, onChapt
   }
   function load() {
     if (disposed || !ctx) return
+    const limit = detail ? (playingRef?.current ? 5 : 3) : (playingRef?.current ? 7 : 4)
     for (const i of queue) {
-      if (pending.size >= (detail ? 3 : 4)) break
+      if (pending.size >= limit) break
       if (i < 0 || i > last || pending.has(i) || frames.has(i) || failed.has(i)) continue
       const batch = pending
       batch.add(i)

@@ -61,7 +61,7 @@ window.createInkGallery = function (hall, works, inspect) {
   function loadScript(file){
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src=`../js/ink-build/${file}.js?v=gallery3`;
+      script.src=`../js/ink-build/${file}.js?v=gallery4`;
       script.onload=resolve;
       script.onerror=()=>{script.remove();reject(new Error(`无法载入 ${file}`));};
       document.head.append(script);

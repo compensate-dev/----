@@ -94,14 +94,6 @@ function Header({ count, onDesk }) {
   </header>
 }
 
-function TransportIcon({ playing, end }) {
-  return <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
-    {playing ? <path d="M4 3h4v14H4zm8 0h4v14h-4z"/>
-      : end ? <path d="M4 6a7 7 0 1 1-.7 6M4 2v4h4" stroke="currentColor" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6"/>
-      : <path d="M5 3.6a1 1 0 0 1 1.52-.85l10.28 6.4a1 1 0 0 1 0 1.7l-10.28 6.4A1 1 0 0 1 5 16.4Z"/>}
-  </svg>
-}
-
 function ObjectGlyph({ id }) {
   if (id === 'tape') return <>
     <ellipse cx="16" cy="11" rx="9" ry="7"/>
@@ -132,34 +124,27 @@ function ObjectPicker({ variant, onSelect }) {
 
 function Hero({ variant, onSelect, onOpen, blocked }) {
   const track = useRef(null), stage = useRef(null), canvas = useRef(null)
+  const playingRef = useRef(false)
   const reduced = useReducedMotion()
   const [index, setIndex] = useState(0)
   const [end, setEnd] = useState(false)
   const [immersed, setImmersed] = useState(false)
-  const { playing, toggle, stop } = usePlayback(track, stage, blocked || reduced, variant.duration)
+  const { playing, stop } = usePlayback(track, stage, blocked || reduced, variant.duration)
+  playingRef.current = playing
   const { chapters } = variant
   const last = index === chapters.length - 1
   // 在文字完全退场的空镜中换排版；滚动方向改变时不依赖定时器。
   const closing = !reduced && last
   const cue = chapters[reduced || closing ? index : 0] || chapters[0]
-  const transportLabel = playing ? '暂停短片' : end ? '重播短片' : immersed || closing ? '继续播放' : '播放短片'
   const item = products.find(p => p.id === variant.productId)
   useEffect(() => {
     document.title = `${item.name} · 文创雅集｜一梦江愁`
   }, [item])
   useLayoutEffect(() => attachSequence({
     track:track.current, stage:stage.current, canvas:canvas.current,
-    variant, reduced, onChapter:setIndex, onEnd:setEnd, onImmersion:setImmersed,
+    variant, reduced, playingRef, onChapter:setIndex, onEnd:setEnd, onImmersion:setImmersed,
   }), [variant, reduced])
 
-  function jump(i) {
-    stop()
-    const behavior = reduced ? 'instant' : 'smooth'
-    const range = track.current.offsetHeight - stage.current.offsetHeight
-    const top = track.current.getBoundingClientRect().top + window.scrollY
-    const point = reduced ? chapters[i].progress : chapters[i].shot
-    window.scrollTo({ top:top + Math.ceil(range * point), behavior })
-  }
   function changeObject(next) {
     if (next === variant) return
     stop()
@@ -198,22 +183,17 @@ function Hero({ variant, onSelect, onOpen, blocked }) {
           </motion.div>
         </div>
         <div className="exhibit-actions flex items-center">
-          {!reduced && <button type="button" className="play-cta inline-flex items-center justify-center"
-            onClick={toggle}><TransportIcon playing={playing} end={end}/>{transportLabel}</button>}
           <button type="button" className="details-cta inline-flex items-center justify-center"
             onClick={() => onOpen(item.id)} aria-haspopup="dialog">细看{variant.kind}<Arrow angle={-45}/></button>
         </div>
       </div>
       <div className="stage-bottom absolute flex items-center justify-between">
-        <button className="scroll-cue inline-flex items-center"
-          aria-label={immersed ? transportLabel : last ? '回到卷首' : '滚动探索，前往下一幕'}
-          onClick={immersed ? toggle : () => jump(last ? 0 : index+1)}>
-          <span className="down flex items-center justify-center">
-            {immersed ? <TransportIcon playing={playing} end={end}/> : <Arrow angle={last ? -90 : 90}/>}
-          </span>
-          <span>{immersed ? transportLabel : last ? '回到卷首' : '滚动探索'}</span>
-          {!immersed && <small lang="en">{last ? 'RESTART' : 'SCROLL'}</small>}
-        </button>
+        {end ? <span aria-hidden="true"/> : <div className={`scroll-cue inline-flex items-center${playing ? ' is-playing' : ''}`}
+          role={playing ? 'status' : undefined} aria-live={playing ? 'polite' : undefined}>
+          <span className="down flex items-center justify-center"><Arrow angle={90}/></span>
+          <span>{playing ? '播放中' : reduced ? '向下滚动' : '滚动探索'}</span>
+          <small lang="en">{playing ? 'PLAYING' : 'SCROLL'}</small>
+        </div>}
         <a href="#cong-ci-dao-wu" onClick={stop} className="archive-link inline-flex items-center">
           <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" aria-hidden="true">
             <path d="M1 1h5.5v5.5H1ZM10.5 1H16v5.5h-5.5ZM1 10.5h5.5V16H1ZM10.5 10.5H16V16h-5.5Z"/>

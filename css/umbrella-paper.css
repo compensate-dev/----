@@ -1,0 +1,120 @@
+/*
+ * 纸伞宣纸纹理层
+ * 仅由 story.html、life.html、wanxiang.html 引入。
+ * 还原各页原有底色与渐变，只叠加 hall-paper.jpg 与 portal-paper.webp 的宣纸纹理；
+ * 不覆盖雾气、遮罩、卡片、弹窗、转场与三维回廊。
+ */
+body.home-page,
+body.life-page,
+body.wanxiang-page {
+  --umbrella-paper-fiber:url("../assets/image/hall-paper.jpg") center / 650px;
+  --umbrella-paper-grain:url("../assets/image/portal-paper.webp") center / 490px;
+}
+
+/* 一级内部页：保留原页面色，仅加纹理。 */
+body.life-page {
+  background:
+    var(--umbrella-paper-fiber),
+    var(--umbrella-paper-grain),
+    var(--paper);
+  background-blend-mode:overlay,soft-light,normal;
+}
+body.wanxiang-page {
+  background:
+    var(--umbrella-paper-fiber),
+    var(--umbrella-paper-grain),
+    var(--paper);
+  background-blend-mode:overlay,soft-light,normal;
+}
+body.wanxiang-page .subhero-stage>.memory-section {
+  background:
+    var(--umbrella-paper-fiber),
+    var(--umbrella-paper-grain),
+    var(--paper);
+  background-blend-mode:overlay,soft-light,normal;
+}
+body.wanxiang-page .screen-world {
+  background:
+    var(--umbrella-paper-fiber),
+    var(--umbrella-paper-grain),
+    #eef0e9;
+  background-blend-mode:overlay,soft-light,normal;
+}
+
+/* 叙事页：恢复扉页、折子幕与纯底色幕的原始配色，再叠加宣纸纹理。 */
+body.home-page .book-opening {
+  background:
+    var(--umbrella-paper-fiber),
+    var(--umbrella-paper-grain),
+    radial-gradient(ellipse at 50% 45%,#faf9f2 0%,#e8ebe2 66%,#dce3d9 100%);
+  background-blend-mode:overlay,soft-light,normal;
+}
+body.home-page .book-cover-front {
+  background:
+    var(--umbrella-paper-fiber),
+    var(--umbrella-paper-grain),
+    linear-gradient(135deg,rgba(243,243,237,.82),rgba(236,238,228,.77)),
+    url("../assets/image/home-background.jpg") center 45% / cover no-repeat;
+  background-blend-mode:overlay,soft-light,normal,normal;
+}
+body.home-page .book-cover-back {
+  background:
+    var(--umbrella-paper-fiber),
+    var(--umbrella-paper-grain),
+    linear-gradient(135deg,#d9d1bc,#f2ecdc 46%,#c8bea5);
+  background-blend-mode:overlay,soft-light,normal;
+}
+body.home-page .scene[data-scene="0"] {
+  --scene-base:radial-gradient(120% 92% at 50% 26%,#eef4ec 0%,#e5eee3 72%,#dee9dd 100%);
+}
+body.home-page .scene[data-scene="1"] {
+  --scene-base:radial-gradient(120% 92% at 48% 30%,#f8f1e3 0%,#f3e8d4 74%,#ecdfc9 100%);
+}
+body.home-page .scene[data-scene="3"] {
+  --scene-base:radial-gradient(120% 92% at 50% 32%,#f8efdb 0%,#f1e3c8 74%,#e9d9bd 100%);
+}
+body.home-page .scene[data-scene="5"] {
+  --scene-base:radial-gradient(120% 92% at 50% 32%,#f5e9d3 0%,#ecdcbf 74%,#e4d2b4 100%);
+}
+body.home-page .scene[data-scene="7"] {
+  --scene-base:radial-gradient(120% 92% at 50% 34%,#f6ead6 0%,#ecdabd 74%,#e3cfb0 100%);
+}
+body.home-page .scene[data-scene="8"] {
+  --scene-base:radial-gradient(120% 92% at 50% 30%,#edf2e0 0%,#e3ecd2 74%,#dbe6c9 100%);
+}
+body.home-page .scene[data-scene="9"] {
+  --scene-base:radial-gradient(120% 92% at 50% 34%,#f1e4ce 0%,#e6d5b8 74%,#ddcaab 100%);
+}
+body.home-page .scene[data-scene="10"] {
+  --scene-base:radial-gradient(120% 92% at 50% 28%,#e8eeea 0%,#dfe7e1 74%,#d6e1da 100%);
+}
+body.home-page.stage-mode .scene:is([data-scene="0"],[data-scene="1"],[data-scene="3"],[data-scene="5"],[data-scene="7"],[data-scene="8"],[data-scene="9"],[data-scene="10"]) {
+  background:
+    var(--umbrella-paper-fiber),
+    var(--umbrella-paper-grain),
+    var(--scene-base);
+  background-blend-mode:overlay,soft-light,normal;
+}
+body.home-page .scene[data-scene="0"] .hero {
+  background:
+    var(--umbrella-paper-fiber),
+    var(--umbrella-paper-grain),
+    radial-gradient(ellipse at 83% 45%,rgba(210,218,203,.82),transparent 43%),
+    linear-gradient(110deg,#f1f2ec 0%,#e8ece4 65%,#e0e7dc 100%);
+  background-blend-mode:overlay,soft-light,normal,normal;
+}
+body.home-page:not(.stage-mode) .scene:is([data-scene="1"],[data-scene="3"],[data-scene="5"],[data-scene="7"],[data-scene="9"]) {
+  background:
+    var(--umbrella-paper-fiber),
+    var(--umbrella-paper-grain),
+    var(--paper);
+  background-blend-mode:overlay,soft-light,normal;
+}
+body.home-page:not(.stage-mode) .scene[data-scene="8"] .afterlife-section,
+body.home-page:not(.stage-mode) .scene[data-scene="10"] .closing {
+  background:
+    var(--umbrella-paper-fiber),
+    var(--umbrella-paper-grain),
+    var(--paper);
+  background-blend-mode:overlay,soft-light,normal;
+}
