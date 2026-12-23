@@ -1,35 +1,84 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-// 碎石缝来自照片，不再用方砖的倒角切断石纹。原 UV 留给各开间的烘焙遮蔽。
+import {pavingRain} from './rain.js';
+// 跨开间连续的地势、风化和雨痕。采样坐标取自环廊世界空间，首尾闭合。
+function stoneNoise(x,z){
+  const i=Math.floor(x),j=Math.floor(z);
+  const hash=(a,b)=>{
+    let n=Math.imul(a,374761393)+Math.imul(b,668265263);
+    n=Math.imul(n^(n>>>13),1274126177);
+    return ((n^(n>>>16))>>>0)/4294967296;
+  };
+  const u=T.MathUtils.smoothstep(x-i,0,1),v=T.MathUtils.smoothstep(z-j,0,1);
+  return (1-v)*((1-u)*hash(i,j)+u*hash(i+1,j))+v*((1-u)*hash(i,j+1)+u*hash(i+1,j+1));
+}
+
 export function paving(span){
-  const g=new T.PlaneGeometry(5,span,24,24).rotateX(-Math.PI/2);
-  const p=g.attributes.position,colors=[];
-  for(let i=0;i<p.count;i++){
-    const edge=T.MathUtils.smoothstep(Math.abs(p.getX(i)),1.65,2.5);
-    const shade=1-.36*edge;
-    colors.push(shade,shade,shade);
-  }
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const g=new T.PlaneGeometry(5,span,52,48).rotateX(-Math.PI/2);
   const floor=new T.Mesh(g,new T.MeshStandardMaterial({
-    color:0x716e6a,roughness:.76,vertexColors:true,bumpScale:.008
+    color:0x716e6a,roughness:.76,vertexColors:true,bumpScale:.10
   }));
   floor.name='青石铺墁';
   floor.layers.set(1);
   return floor;
 }
 
-// 环廊各扇区共用世界坐标投影，首尾的石缝也对齐。轻微扭动采样线，弱化镜像接边。
-export function projectPaving(mesh,bay){
+// 只在低于水位的三角形上方铺水平水面，岸线由起伏的石面自然裁出。
+// 水面和石底共用投影、烘焙遮蔽和材质；水深以毫米传给着色器。
+function fillHollows(g,level){
+  const p=g.attributes.position,indices=g.index.array,wet=[],vertices=new Map();
+  for(let i=0;i<p.count;i++)g.attributes.patina.setZ(i,(level-p.getY(i))*1000);
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i],b=indices[i+1],c=indices[i+2];
+    if(Math.min(p.getY(a),p.getY(b),p.getY(c))>=level)continue;
+    // 跨岸的顶点保留负水深，插值到零的位置即为水线，不按整块三角形裁切。
+    for(const index of [a,b,c]){
+      if(!vertices.has(index))vertices.set(index,vertices.size);
+      wet.push(vertices.get(index));
+    }
+  }
+  if(!wet.length)return g;
+  const pool=new T.BufferGeometry();
+  for(const [name,attr] of Object.entries(g.attributes)){
+    const copy=new T.BufferAttribute(new Float32Array(vertices.size*attr.itemSize),attr.itemSize);
+    for(const [src,dst] of vertices)copy.copyAt(dst,attr,src);
+    pool.setAttribute(name,copy);
+  }
+  for(const dst of vertices.values()){
+    pool.attributes.position.setY(dst,level);
+    pool.attributes.normal.setXYZ(dst,0,1,0);
+  }
+  pool.setIndex(wet);
+  return mergeGeometries([g,pool]);
+}
+
+export function projectPaving(mesh,bay,radius,step){
   bay.updateMatrix();
-  const g=mesh.geometry.clone(),p=g.attributes.position,uv=[];
+  const g=mesh.geometry.clone(),p=g.attributes.position,uv=[],colors=[],patina=[];
   const point=new T.Vector3();
   for(let i=0;i<p.count;i++){
     const {x,z}=point.fromBufferAttribute(p,i).applyMatrix4(bay.matrix);
     const u=.96*x+.28*z,v=.28*x-.96*z;
-    uv.push((u+.105*Math.sin(1.7*v))/3.2+.31,(v+.085*Math.sin(1.5*u))/4.05+.13);
+    const drift=stoneNoise(.41*x,.41*z),tint=stoneNoise(.65*z,1.15*x);
+    const speck=stoneNoise(x*6.3,z*6.3),patch=stoneNoise(x*2.9,z*2.9);
+    uv.push((u+.66*drift+.095*Math.sin(1.7*v))/3.48+.31,
+      (v+.58*stoneNoise(.38*z,.38*x)+.08*Math.sin(1.5*u))/4.41+.13);
+    const side=p.getX(i),edge=T.MathUtils.smoothstep(Math.abs(side),1.55,2.5);
+    const rain=pavingRain(x,z,radius,step);
+    const wear=1-T.MathUtils.smoothstep(Math.abs(side+.35*(drift-.5)),.14,1.85);
+    const hollow=.63*stoneNoise(x*1.04+.41*patch,z*1.12+.27*drift)+.25*patch+.12*speck;
+    const height=(.91-.49*rain-hollow)*.032-.0015*wear;
+    // 临水面收至台基的零标高，避免岸线露缝。
+    p.setY(i,height*(1-T.MathUtils.smoothstep(Math.abs(side),2.26,2.5)));
+    const shade=(.81+.28*tint+.1*patch)*(1-.4*edge);
+    colors.push(shade*(.93+.14*drift),shade,shade*(1.05-.12*drift));
+    patina.push(rain,.53*edge+.29*tint+.18*speck,0);
   }
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  g.setAttribute('patina',new T.Float32BufferAttribute(patina,3));
   g.setAttribute('uv1',new T.Float32BufferAttribute(uv,2));
-  mesh.geometry=g;
+  g.computeVertexNormals();
+  mesh.geometry=fillHollows(g,-.0018);
 }
 
 // 采样同一张照片的明暗，R 存起伏，G 存粗糙度。石缝比被踩磨的石面更粗糙。
@@ -66,7 +115,8 @@ export function photoFinish(tex,materials,kind,anisotropy){
     if(beam){
       map.center.set(.5,.5);
       map.rotation=Math.PI/2;
-      map.repeat.set(1.24,.68);
+      // 梁长约 4.6 米，一根梁内不往返镜像同一处节疤。
+      map.repeat.set(.51,.98);
     }else if(lattice){
       map.repeat.set(.87,1.3);
     }
@@ -92,7 +142,7 @@ export function photoFinish(tex,materials,kind,anisotropy){
     }else{
       // 校正木色与已有彩色顶点相乘的暗化，保留深浅木料的区别。
       if(lattice)mat.color.setRGB(9.6,10.7,11.4);
-      else if(beam)mat.color.setRGB(4.9,4.35,3.24);
+      else if(beam)mat.color.setRGB(5.95,5.47,4.24);
       else mat.color.multiply(new T.Color(5.4,11.8,16.8));
       mat.bumpScale=lattice?.00066:beam?.00105:.0018;
     }

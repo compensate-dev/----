@@ -111,21 +111,22 @@ function taper(geometry,radius){
 
 function railing(){
   const parts=[],chestnut=0x713423,walnut=0x40251c,gold=0xbc8a4d;
-  function bar(x,y,z,w,h,d,tint=chestnut,tilt=0){
-    const rounded=d>1 && h>.04 && w>.1;
-    const g=rounded?new RoundedBoxGeometry(w,h,d,1,Math.min(.012,h*.22)):
+  function bar(x,y,z,w,h,d,tint=chestnut){
+    const rounded=d>1 && h>.04 && w>.1 || x>0 && h>.4;
+    const g=rounded?new RoundedBoxGeometry(w,h,d,1,Math.min(.012,h*.22,d*.11)):
       new T.BoxGeometry(w,h,d).toNonIndexed();
     const {position,uv,normal}=g.attributes;
     const alongY=h>Math.max(w,d);
+    const color=new T.Color(tint),rgb=new Float32Array(position.count*3);
+    const stain=.94+.085*Math.sin(z*31.7+y*64.5);
     for(let i=0;i<position.count;i++){
       const a=position.getX(i),b=position.getY(i),c=position.getZ(i);
       const face=Math.abs(normal.getX(i))>.7;
       const cross=face?(alongY?c:b):a;
       uv.setXY(i,cross*1.6+y+z, (alongY?b:c)*.42+x+z);
+      rgb[3*i]=color.r*stain;rgb[3*i+1]=color.g*stain;rgb[3*i+2]=color.b*stain;
     }
-    g.rotateX(tilt).translate(x,y,z);
-    const color=new T.Color(tint),rgb=new Float32Array(g.attributes.position.count*3);
-    for(let i=0;i<rgb.length;i+=3)color.toArray(rgb,i);
+    g.translate(x,y,z);
     g.setAttribute('color',new T.BufferAttribute(rgb,3));
     parts.push(g);
   }
@@ -135,13 +136,19 @@ function railing(){
   const profile=[[-.09,.933],[-.09,.948],[-.081,.952],[-.083,.967],[-.071,.981],
     [-.043,.987],[0,.99],[.043,.987],[.071,.981],[.083,.967],[.081,.952],[.09,.948],[.09,.933]];
   const handrail=new T.ExtrudeGeometry(new T.Shape(profile.map(([x,y])=>new T.Vector2(x,y))),
-    {depth:clear,bevelThickness:.003,bevelSize:.002,bevelSegments:1});
+    {depth:clear,steps:64,bevelThickness:.003,bevelSize:.002,bevelSegments:1});
   const {position:hp,uv:ht}=handrail.attributes,shades=[];
   for(let i=0;i<hp.count;i++){
-    ht.setXY(i,(hp.getX(i)+hp.getY(i))*1.6,hp.getZ(i)*.42);
-    const polish=T.MathUtils.smoothstep(hp.getY(i),.948,.992);
-    shades.push(.092+.075*polish,.032+.036*polish,.019+.014*polish);
+    const x=hp.getX(i),y=hp.getY(i),z=hp.getZ(i);
+    ht.setXY(i,(x+y)*1.6,z*.42);
+    // 同一个空间点只取一次磕痕，压线与扶手的三角面在变形后仍然合缝。
+    const rim=T.MathUtils.smoothstep(Math.abs(x),.046,.083);
+    const nick=rim*Math.max(0,Math.sin(z*15.37+Math.sign(x)*2.1)+.46*Math.cos(z*29.6)-.81);
+    hp.setXYZ(i,x-Math.sign(x)*nick*.007,y-nick*.004,z);
+    const polish=T.MathUtils.smoothstep(y,.948,.992)*(1-.54*(2*z/clear-1)**8);
+    shades.push(.092+.075*polish+.102*nick,.032+.036*polish+.066*nick,.019+.014*polish+.038*nick);
   }
+  handrail.computeVertexNormals();
   handrail.setAttribute('color',new T.Float32BufferAttribute(shades,3));
   parts.push(handrail.translate(2.35,0,-clear/2));
   bar(2.35,.848,0,.147,.018,clear,walnut);
@@ -151,12 +158,9 @@ function railing(){
     const z=i*.595;
     for(const d of [-1,1]){
       bar(2.35,.47,z+d*.255,.06,.51,.044,walnut);
-      // 将原来穿过菱心的交叉木条改为偏心短撑。
-      for(const s of [-1,1])bar(2.35,.47+s*.153,z+d*.081,.045,.176,.026,chestnut,s*d*Math.PI/4);
       bar(2.35,.825,z+d*.197,.06,.11,.04);
     }
-    bar(2.35,.47,z,.065,.48,.045);
-    bar(2.35,.47,z,.077,.107,.107,gold,Math.PI/4);
+    bar(2.35,.47,z,.065,.496,.045);
   }
   // 屋檐、滴水与上方的漏花挂落。
   bar(-2.46,.248,0,.09,.496,span,walnut);
@@ -178,7 +182,7 @@ function railing(){
 export function interior(works,images,gl,maple) {
   const step=tau/works.length,radius=half/Math.tan(step/2);
   const world=new T.Group(),panel=buildBay();
-  const {environment,sun,sky,illuminate}=createDusk(world,radius,gl);
+  const {environment,sun,sky,atmosphere,illuminate,updateSky}=createDusk(world,radius,gl);
   const waterY=-.16;
   const mirror=createReflection(gl,waterY,world,radius,step);
   const walls=[937,961,978].map(limewash);
@@ -243,7 +247,7 @@ export function interior(works,images,gl,maple) {
     }
     group.position.set(-radius*Math.cos(angle),0,-radius*Math.sin(angle));
     group.rotation.y=-angle;
-    projectPaving(group.children[panel.children.indexOf(floor)],group);
+    projectPaving(group.children[panel.children.indexOf(floor)],group,radius,step);
     group.traverse(o=>{if(o.isMesh && o.castShadow && o!==art)pickables.push(o)});
     world.add(group);
     const lamps=[outer,lamp].map(o=>group.children[panel.children.indexOf(o)]);
@@ -272,7 +276,10 @@ export function interior(works,images,gl,maple) {
   const weed=createDuckweed(radius-2.5,pond.position.y);
   world.add(sun,sky,pond,bank,garden,weed);
   const autumn=fallingMaples(world,garden,leafImage,radius-2.5,pond.position.y,mirror,step);
-  const wind=createWind(bays,garden,step,autumn,weed.userData.update);
+  const wind=createWind(bays,garden,step,autumn,(t,gust,dx,dz)=>{
+    weed.userData.update(t,gust,dx,dz);
+    updateSky(t);
+  });
   function dispose(){
     const resources=new Set([environment]);
     world.traverse(obj=>{
@@ -287,5 +294,5 @@ export function interior(works,images,gl,maple) {
     sun.shadow.dispose();
     mirror.dispose();
   }
-  return {world,panel,wallMat,walls,floorMat,mirror,environment,bays,radius,step,pickables,artworks,wind,illuminate,dispose};
+  return {world,panel,wallMat,walls,floorMat,mirror,environment,atmosphere,bays,radius,step,pickables,artworks,wind,illuminate,dispose};
 }

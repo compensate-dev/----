@@ -7,6 +7,7 @@
   const desk = q('.workshop');
   const heading = q('.studyhead');
   const home = q('.study-lobby');
+  const river = window.createStudyRiver?.(home);
   const nav = q('.hallbar [aria-current]');
   const back = q('.hallbar .hall-back');
   const backLabel = back?.querySelector('span');
@@ -72,11 +73,15 @@
     showVersions(work);
     q('.ink-tip').textContent=work.tip;
     q('.ink-comment').textContent=work.comment;
-    if(!detail.open)detail.showModal();
+    if(!detail.open){
+      detail.showModal();
+      gallery.placeMusic();
+    }
     resetZoom();
     detail.scrollTop=q('.ink-notes').scrollTop=0;
   }
   detail.addEventListener('close',()=>{
+    gallery.placeMusic();
     if(!hall.hidden && !detail.open)gallery.select(current);
   });
   q('.ink-close').onclick=()=>detail.close();
@@ -85,13 +90,14 @@
     if(lastView==='grade' && sample!==current)window.ciStudio.choose('brush');
     sample=current;
     showSample();
-    detail.close();
+    // 只有查看原帖时链接与当前页同址；从展厅进入评鉴由路由统一关闭赏析。
+    if(lastView==='grade')detail.close();
   };
   q('.ink-heading a').onclick=()=>{ sample=gallery.current; showSample(); };
   q('.ink-detail .ink-prev').onclick=()=>inspect(current-1);
   q('.ink-detail .ink-next').onclick=()=>inspect(current+1);
   detail.addEventListener('keydown',e=>{
-    if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input[type=range]'))return;
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
       e.preventDefault();
       inspect(current+(e.key==='ArrowLeft'?-1:1));
@@ -106,8 +112,13 @@
     const view=routes.get(hash) || (recite?'voice':'home');
     if(lastView===view)return;
     const lastRouteWasGrade=lastView==='grade';
-    if(view==='grade' && lastView==='brush')gradeOrigin=gallery.snapshot();
-    else if(view!=='brush' && view!=='grade')gradeOrigin=null;
+    let accompany=false;
+    if(view==='grade' && lastView==='brush'){
+      gradeOrigin=gallery.snapshot();
+      // 记录到这一次评鉴历史项。前进时仍须从实际的三维回廊过来。
+      accompany=!!gradeOrigin.walk && (detail.open || history.state?.inkFromWork===true);
+      if(accompany && detail.open)history.replaceState({...history.state,inkFromWork:true},'');
+    }else if(view!=='brush' && view!=='grade')gradeOrigin=null;
     window.ciStudio.leave();
     for (const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
     // close 事件在下一帧才触发，先把共用的练习区从吟诵弹窗移回书案。
@@ -117,12 +128,13 @@
     document.body.dataset.study=view;
     document.body.id='library';
     home.hidden=view!=='home';
+    river?.(view==='home');
     hall.hidden=view!=='brush';
     desk.hidden=heading.hidden=!['grade','write'].includes(view);
     nav.href='#home';
     nav.textContent=view==='home'?'词学书斋':'← 返回书斋';
     document.title=`${({home:'词学书斋',brush:'书法展厅',grade:'书法评鉴',write:'填词写作',voice:'吟诵书架'})[view]}｜一梦江愁`;
-    document.querySelector('meta[name=theme-color]').content=view==='voice'?'#682b30':'#f2ecd9';
+    document.querySelector('meta[name=theme-color]').content=view==='home'?'#071c23':view==='voice'?'#682b30':'#f2ecd9';
     syncBack();
     if(view==='voice')window.dispatchEvent(new Event('ci:voice'));
     if(view==='brush'){
@@ -131,7 +143,7 @@
         gradeOrigin=null;
         gallery.enter(origin.current,{fromGrade:true,snapshot:origin});
       }else gallery.enter(lastRouteWasGrade ? sample : gallery.current,{fromGrade:lastRouteWasGrade});
-    }else gallery.leave();
+    }else gallery.leave({accompany});
     if(!desk.hidden){
       heading.querySelector('h1').textContent=view==='write'?'填词写作':'书法评鉴';
       heading.querySelector('a').hidden=view==='write';

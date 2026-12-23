@@ -185,7 +185,7 @@ export function buildBay() {
       else if (batch === shafts) uv.setXY(i, uv.getX(i) * 2 + (x > 0 ? .23 : .69), .02 + .96 * uv.getY(i));
       else uv.setXY(i, uv.getX(i) + offset, uv.getY(i) + offset * 0.33);
       // 柱根、梁下、斗栱深处的遮蔽，以及宫灯向相邻木作反射的微暖色。
-      const contact = 0.48 * Math.exp(-py * 6) + 0.27 * Math.exp(-Math.abs(py - 3.78) * 10)
+      const contact = 0.48 * Math.exp(-py * 6) + 0.12 * Math.exp(-Math.abs(py - 3.78) * 10)
         + 0.24 * Math.exp(-Math.abs(px - 2.32) * 5 - dz * 3);
       const warmth = 0.7 * Math.exp(-((px - lampX) ** 2 + (py - 2.69) ** 2 + dz ** 2) * 2);
       rgb[3 * i] = color.r * (1 - contact + warmth);
@@ -228,9 +228,9 @@ export function buildBay() {
 
   // 月梁：整根梁从剖面放样，梁背平承平棊，梁腹起拱，梁肩与灯座处留平。
   function moonBeam(){
-    const halfLength=2.165,steps=24,flatStart=halfLength*7/12;
+    const halfLength=2.165,steps=48,flatStart=halfLength*7/12;
     const side=[[.162,3.701],[.17,3.693],[.17,3.289],[.18,3.283],
-      [.185,3.275],[.185,3.261],[.178,3.254],[.178,3.225],[.166,3.213],[.155,3.211]];
+      [.185,3.275],[.185,3.261],[.178,3.254],[.178,3.225],[.173,3.217],[.166,3.213],[.155,3.211]];
     const section=[...side,...side.slice().reverse().map(([z,y])=>[-z,y])];
     const profile=new THREE.Shape(section.map(([z,y])=>new THREE.Vector2(-z,y)));
     const g=new THREE.ExtrudeGeometry(profile,{depth:halfLength*2,steps,bevelEnabled:false});
@@ -240,13 +240,55 @@ export function buildBay() {
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
       // 只削出梁腹下缘。纹理按原木料投影，不随弓形轮廓一同弯曲。
       const rise=.077*Math.max(0,1-(x/flatStart)**2)**2;
-      const h=y+(y<3.3?rise:0);
+      // 长边沿纹理有极轻的磨圆和碰伤，相接的三角面在同一处退让。
+      const scar=Math.max(0,Math.sin(x*21+Math.sign(z)*3)+.62*Math.cos(x*39)-.98);
+      const edge=scar*THREE.MathUtils.smoothstep(Math.abs(z),.149,.177)*(1-THREE.MathUtils.smoothstep(y,3.218,3.264));
+      const h=y+(y<3.3?rise:0)+edge*.005;
+      p.setZ(i,z-Math.sign(z)*edge*.006);
       p.setY(i,h);
       const face=Math.abs(n.getZ(i))>.7;
-      uv.setXY(i,(face?h-3.45:z)*1.6,(Math.abs(n.getX(i))>.7?h-3.45:x)*.42);
+      uv.setXY(i,(face?y-3.45:z)*1.6,(Math.abs(n.getX(i))>.7?h-3.45:x)*.42);
     }
     g.computeVertexNormals();
-    add(timber,g,0x663628,0,0,end);
+    add(timber,g,0x7e4631,0,0,end);
+  }
+
+  // 平棊下沿纵枋铺板。两块板合一格，收边处留窄缝，背板封住缝底。
+  function ceiling(){
+    block(timber,0x321c15,0,3.829,0,5,.042,span);
+    const tones=[0x805037,0x76442e,0x855039,0x784930,0x734231,0x7d4b37];
+    for(let i=0;i<18;i++){
+      const x=(i-8.5)*.265;
+      const y=3.786+.0017*Math.sin(17.1*i);
+      const profile=[[-.131,.023,.26],[-.131,.005,.57],[-.126,0,.92],
+        [0,-.0015,1],[.126,0,.94],[.131,.005,.63],[.131,.023,.26]];
+      const p=[],uv=[],faces=[],shades=[],cols=profile.length;
+      const phase=i*2.39996;
+      for(let row=0;row<=24;row++){
+        const z=end+(Math.floor(row/3)+[0,.155,.845][row%3])*span/8;
+        for(let col=0;col<cols;col++){
+          const [a,b,shade]=profile[col],k=p.length/3;
+          const cup=.0015*Math.sin(z*3.1+phase)*(1-Math.abs(a)*6);
+          p.push(a,b+cup,z);
+          uv.push(a*1.59+.61*i,z*.34+.397*i);
+          // 横枋根部的环境遮蔽和木板两端的旧色。
+          shades.push(shade*(row%3===0?.51:1)*(.96+.042*Math.cos(phase+z*2)));
+          if(row&&col)faces.push(k-cols-1,k-cols,k-1,k-1,k-cols,k);
+        }
+      }
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+      g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      g.setIndex(faces);
+      g.computeVertexNormals();
+      const board=g.toNonIndexed();
+      add(timber,board,tones[(i*5+Math.floor(i/4))%tones.length],x,y,0);
+      const c=board.attributes.color;
+      for(let k=0;k<faces.length;k++){
+        const shade=shades[faces[k]];
+        c.setXYZ(k,c.getX(k)*shade,c.getY(k)*shade,c.getZ(k)*shade);
+      }
+    }
   }
 
   // 牛腿状云头雀替。出挑止于吊盘之外，铜线与两层木雕分别归入金属、细木作批次。
@@ -347,10 +389,19 @@ export function buildBay() {
       [.225,.128], [.223,.14], [.215,.153], [.193,.169], [.17,.18],
       [.165,.19], [.172,.196], [.183,.198], [.185,.208], [.181,.221],
       [.173,.23], [.16,.23]
-    ].map(([r,h]) => new THREE.Vector2(r,h)), 36);
+    ].map(([r,h]) => new THREE.Vector2(r,h)), 56);
     // 石础的覆盆按弧长展开，细小凹槽沿真实高度取样。
     const {position,uv}=base.attributes;
-    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2,position.getY(i)*1.85);
+    for(let i=0;i<uv.count;i++){
+      const u=uv.getX(i),a=u*Math.PI*2,y=position.getY(i);
+      // 覆盆外沿局部缺角，石工阴线与压边仍沿同一圆心闭合。
+      const rim=Math.exp(-((y-.099)**2)*5800)+Math.exp(-((y-.202)**2)*4700);
+      const nick=Math.max(0,Math.sin(9*a+side)+.67*Math.sin(17*a+23*y)-1.06);
+      const loss=rim*nick;
+      position.setXYZ(i,position.getX(i)*(1-.037*loss),y-.0035*loss,position.getZ(i)*(1-.037*loss));
+      uv.setXY(i,u*2,y*1.85);
+    }
+    base.computeVertexNormals();
     add(bases, base, 0xaaa394, x, 0, end);
     const shaft=new THREE.LatheGeometry([[.164,.23],[.166,.237],[.166,.36],[.165,.82],
       [.162,1.37],[.158,1.94],[.151,2.54],[.147,2.85],[.146,2.948],[0,2.948]]
@@ -458,14 +509,14 @@ export function buildBay() {
   }
 
   // 井格式平棊与横梁；细饰略出木面，使斜看时仍有层次。
-  block(timber, walnut, 0, 3.817, 0, 5, 0.066, span);
+  ceiling();
   for (let i = -4; i <= 4; i++) {
     const x = i * 0.53;
     block(timber, chestnut, x, 3.743, 0, 0.069, 0.098, span);
     block(metal, bronze, x, 3.69, 0, 0.012, 0.009, span);
   }
   for (let i = -3; i <= 3; i++) {
-    block(timber, chestnut, 0, 3.746, i * span / 8, 4.58, 0.086, 0.074);
+    block(timber, 0x77412e, 0, 3.746, i * span / 8, 4.58, 0.086, 0.074);
   }
   moonBeam();
   for(const s of [-1,1]){

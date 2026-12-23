@@ -8,6 +8,7 @@ import {
 import {interior} from './interior.js';
 import {bakeOcclusion} from './occlusion.js';
 import {sunbeams} from './sunbeams.js';
+import {galleryFilm} from './film.js';
 import {createAmbience} from './ambience.js';
 
 const {clamp,lerp}=MathUtils;
@@ -130,17 +131,21 @@ function Room({api,works,images,callbacks,ambience}) {
     gl.shadowMap.autoUpdate=false;
     gl.shadowMap.needsUpdate=true;
     scene.environment=room.environment;
-    scene.environmentIntensity=.33;
+    scene.environmentIntensity=.41;
     const cancel=bakeOcclusion(room.panel,radius,room.floorMat,room.wallMat,invalidate);
     for(const mat of room.walls)mat.aoMap=room.wallMat.aoMap;
-    const release=sunbeams(room,gl,scene,invalidate);
+    const sunlight=sunbeams(room,gl,scene,invalidate);
+    const film=galleryFilm(gl,sunlight.uniforms);
+    air.film=film;
     return ()=>{
-      release();
+      air.film=null;
+      film?.dispose();
+      sunlight.dispose();
       cancel();
       scene.environment=null;
       room.dispose();
     };
-  },[room,scene,gl,camera,invalidate,radius]);
+  },[room,scene,gl,camera,invalidate,radius,air]);
 
   // 进入回廊即尝试起声；若自动播放被拦截，首次点击、滚轮或按键会补上。
   useLayoutEffect(()=>{
@@ -215,7 +220,10 @@ function Room({api,works,images,callbacks,ambience}) {
         originGarden:body.gardenPos,originGardenLook:body.gardenLookGoal,
         yaw:body.yawGoal,pitch:body.pitchGoal
       };
-      canvas.setPointerCapture(e.pointerId);
+      // 某些浏览器在指针锁切换的同一帧会拒绝捕获指针，不能让它打断场景交互。
+      try{
+        if(canvas.setPointerCapture && e.pointerId!=null)canvas.setPointerCapture(e.pointerId);
+      }catch{ /* 指针已被锁定或事件目标刚失焦时安全忽略 */ }
       canvas.focus({preventScroll:true});
       if(!body.garden && e.pointerType==='mouse' && canvas.requestPointerLock){
         try{
@@ -573,7 +581,7 @@ function Room({api,works,images,callbacks,ambience}) {
         x:body.pos.x+Math.cos(body.yaw)*sway,
         y:EYE+bob+.13*pitch,
         z:body.pos.z-Math.sin(body.yaw)*sway,
-        pitchX:clamp(lerp(.015,0,pitch)+body.pitch*(1-pitch),-.72,.72),
+        pitchX:clamp(lerp(-.058,0,pitch)+body.pitch*(1-pitch),-.72,.72),
         yaw:body.yaw,
         roll:body.roll*(1-pitch),
         fov:lerp(compact?76:65,compact?73:64,pitch)+fovExtra
@@ -706,10 +714,16 @@ function Room({api,works,images,callbacks,ambience}) {
     if(moving)state.invalidate();
     else if(windy)air.timer=setTimeout(api.wake,compact?36:25);
   });
+  // 主视图在镜像完成后只绘制一次。展签和导航仍由网页独立显示。
+  useFrame(()=>{
+    if(!api.active||document.hidden||body.reading)return;
+    if(air.film)air.film.render(scene,camera,body.close);
+    else gl.render(scene,camera);
+  },1);
   return <>
     <color attach="background" args={['#ed986b']}/>
-    <fogExp2 attach="fog" args={['#b69b90',.021]}/>
-    <hemisphereLight args={['#bed9fc','#c89578',.97]}/>
+    <fogExp2 attach="fog" args={['#a17d80',.0115]}/>
+    <hemisphereLight args={['#bbcfe9','#b49785',1.48]}/>
     <primitive object={world}/>
   </>;
 }
@@ -821,7 +835,9 @@ export function mount(host,works,callbacks,initial,localImages) {
         const bay=mod(body.current,works.length);
         body.garden=true;
         body.gardenPos=body.gardenGoal=bay;
-        body.gardenLook=body.gardenLookGoal=0;
+        // 竖屏首景向落日侧稍偏，保留塔尖、日轮与枫枝，移步后照常面向池心。
+        const aspect=host.clientWidth/Math.max(1,host.clientHeight);
+        body.gardenLook=body.gardenLookGoal=bay===0?clamp(.695-.82*aspect,0,.355):0;
         body.current=bay;
       }else{
         const bay=mod(Math.round(body.gardenPos),works.length);

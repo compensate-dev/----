@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {pondMotionGLSL} from './pond-motion.js';
 
 const {sin,cos,PI}=Math,tau=2*PI;
 
@@ -51,18 +52,21 @@ export function createDuckweed(radius,waterY){
   let seed=1753;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const range=(a,b)=>a+(b-a)*rand();
-  const positions=[],colors=[],uv=[],indices=[];
+  const positions=[],colors=[],uv=[],indices=[],patches=[];
   const scale=T.MathUtils.clamp(radius/12,.49,1.1);
   function colony(x,z,width,cell){
     // 萍丛间留出薄水隙。高差小于一厘米，交叠时不共面闪动。
     if(Math.hypot(x,z)+width*.61>radius-.09 || Math.hypot(x,z*1.15)<2.06*scale)return;
     const angle=rand()*tau,c=cos(angle),s=sin(angle);
     const y=waterY+range(.004,.009),depth=width*range(.63,1.02);
+    // 整簇共用一个支点。为任意转角留出半条对角线，外圈随岸线渐渐停住。
+    const room=Math.max(0,radius-.025-Math.hypot(x,z)-.5*Math.hypot(width,depth));
     const tint=new T.Color(0xa6c892).lerp(new T.Color(0xffed99),rand()).multiplyScalar(range(.89,1.55));
     const k=positions.length/3;
     for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
       const a=(u-.5)*width,b=(.5-v)*depth;
       positions.push(x+c*a-s*b,y,z+s*a+c*b);
+      patches.push(x,z,room,cell/3);
       colors.push(tint.r,tint.g,tint.b);
       // Canvas 原点在左上；翻转行号才能让密集的两格落在萍带中心。
       uv.push((cell%2+u)/2,(1-Math.floor(cell/2)+v)/2);
@@ -99,21 +103,40 @@ export function createDuckweed(radius,waterY){
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setAttribute('weedPatch',new T.Float32BufferAttribute(patches,4));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  // 强风时另留出整簇转动和回流的余量。
+  geo.boundingSphere.radius+=1;
   const mat=new T.MeshLambertMaterial({map:frondMap(rand),vertexColors:true,alphaTest:.29,alphaToCoverage:true});
   const flow=new T.Vector4();
   mat.onBeforeCompile=shader=>{
     shader.uniforms.weedFlow={value:flow};
-    shader.vertexShader=`uniform vec4 weedFlow;\n${shader.vertexShader}`.replace('#include <begin_vertex>',`
+    shader.vertexShader=`uniform vec4 weedFlow;
+      attribute vec4 weedPatch;
+      ${pondMotionGLSL}
+      ${shader.vertexShader}`.replace('#include <begin_vertex>',`
       #include <begin_vertex>
-      // 同一片水上的小叶共用连续流场；岸边有回流，位移有界，长时间漫游也不会漂上岸。
       float t=weedFlow.x;
       vec2 wind=weedFlow.zw,side=vec2(-wind.y,wind.x);
-      float p=dot(position.xz,wind),q=dot(position.xz,side);
-      float swell=sin(2.68*p-.97*t+.86*sin(1.83*q));
-      transformed.xz+=wind*(.036*weedFlow.y+.023*swell)+side*.019*sin(.56*t+1.54*q-.87*p);
-      transformed.y+=.0018*swell+.0012*sin(5.4*p+2.4*q-2.2*t);`);
+      vec2 center=weedPatch.xy;
+      float p=dot(center,wind),q=dot(center,side);
+      float room=weedPatch.z,loose=weedPatch.w;
+      vec4 wave=pondMotion(center,weedFlow);
+      // 阵风先推散外侧的小簇，缓慢的回流再把它们带回。位移从初始位置算起。
+      float current=.87*t-.32*p+.71*sin(.83*q);
+      float eddy=sin(.66*t+1.28*q-.47*p);
+      float push=(.218+.076*loose)*(wave.x-.92)+.118*sin(current);
+      float crossflow=(.102+.055*loose)*eddy+.047*sin(1.45*t+1.91*p-.69*q);
+      vec2 drift=wind*push+side*crossflow;
+      drift*=room*inversesqrt(room*room+dot(drift,drift)+.000001);
+      float yaw=(.195+.14*loose)*eddy+.078*wave.x*sin(current+q);
+      float c=cos(yaw),s=sin(yaw);
+      vec2 offset=mat2(c,s,-s,c)*(position.xz-center);
+      transformed.xz=center+drift+offset;
+      // 水体几何仍是平面，短波只让叶片微微俯仰，最低点始终在水线上。
+      transformed.y+=clamp(.65*wave.y-.23*dot(offset,wave.zw),-.0028,.007);`);
   };
   const mesh=new T.Mesh(geo,mat);
   mesh.name='汀岸浮萍';

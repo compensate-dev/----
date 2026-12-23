@@ -1,16 +1,19 @@
 import * as T from 'three';
 import {hills} from './hills.js';
+import {weatherVolume,sunset} from './sky.js';
 import {createRain,rainWaves} from './rain.js';
+import {pondMotionGLSL} from './pond-motion.js';
+import {wildGeese} from './geese.js';
 
 // 斜阳越过对岸屋脊。天空亮区、投影、光束和水面碎金共用这一方向。
-const sunward=new T.Vector3(1,.41,.215).normalize();
+const sunward=new T.Vector3(1,.50,-.52).normalize();
 
 // 天光同时给天空和材质的环境反射采样；太阳的直射光单独投影。
 function eveningSky(){
   const w=512,h=256;
   const data=new Uint16Array(w*h*4);
-  const high=new T.Color('#405a75'),low=new T.Color('#dda282'),ground=new T.Color('#302b2c');
-  const ember=new T.Color('#ff874b'),light=new T.Color('#ffdaa0');
+  const high=new T.Color('#5e6a81'),low=new T.Color('#eda169'),ground=new T.Color('#423632');
+  const ember=new T.Color('#ff933e'),light=new T.Color('#ff692e');
   const color=new T.Color(),glow=new T.Color(),dir=new T.Vector3();
   for(let y=0;y<h;y++){
     const a=(y/h-.5)*Math.PI;
@@ -20,8 +23,8 @@ function eveningSky(){
       const t=Math.max(0,dir.dot(sunward));
       color.copy(low).lerp(dir.y<0?ground:high,Math.min(1,Math.sqrt(Math.abs(dir.y)*1.5)));
       color.multiplyScalar(1.07);
-      color.add(glow.copy(ember).multiplyScalar(1.06*t**18+2.3*t**170));
-      color.add(glow.copy(light).multiplyScalar(12*t**4400));
+      color.add(glow.copy(ember).multiplyScalar(.64*t**5+.84*t**32));
+      color.add(glow.copy(light).multiplyScalar(1.47*T.MathUtils.smoothstep(t,.989,.994)));
       const k=(y*w+x)*4;
       data[k]=T.DataUtils.toHalfFloat(color.r);
       data[k+1]=T.DataUtils.toHalfFloat(color.g);
@@ -37,51 +40,17 @@ function eveningSky(){
 }
 
 export function createDusk(world,radius,gl){
-  world.add(hills(sunward));
+  const weather=weatherVolume();
+  const atmosphere={skyTime:{value:0},sunDirection:{value:sunward},weather:{value:weather}};
+  const sky=sunset(atmosphere),mountains=hills(atmosphere),flock=wildGeese(sunward);
+  world.add(mountains,flock);
   const environment=eveningSky();
-  const sky=new T.Mesh(new T.SphereGeometry(65,48,24),new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,uniforms:{evening:{value:environment},sunDirection:{value:sunward}},
-    vertexShader:`varying vec3 dir;
-      void main(){
-        dir=position;
-        gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
-        gl_Position.z=gl_Position.w;
-      }`,
-    fragmentShader:`uniform sampler2D evening;
-      uniform vec3 sunDirection;
-      varying vec3 dir;
-      #include <common>
-      float hash21(vec2 p){
-        vec3 p3=fract(p.xyx*.1031);
-        p3+=dot(p3,p3.yzx+33.33);
-        return fract((p3.x+p3.y)*p3.z);
-      }
-      float valueNoise(vec2 p){
-        vec2 w=fract(p),q=floor(p);
-        w=w*w*(3.-2.*w);
-        return mix(mix(hash21(q),hash21(q+vec2(1,0)),w.x),
-          mix(hash21(q+vec2(0,1)),hash21(q+1.),w.x),w.y);
-      }
-      void main(){
-        vec3 d=normalize(dir);
-        vec3 sky=texture2D(evening,equirectUv(d)).rgb;
-        vec2 p=d.xz/max(.06,d.y)*vec2(2.8,1.25);
-        float cloud=.5*valueNoise(p)+.25*valueNoise(p*2.2)+.15*valueNoise(p*5.)+.1*valueNoise(p*10.);
-        float mu=max(0.,dot(d,sunDirection));
-        // 雨云背面吸收暖光，云隙只在朝向太阳的一侧透出金橘色边缘。
-        vec3 litCloud=mix(vec3(.138,.176,.24),vec3(1.92,.76,.33),pow(mu,9.));
-        float wisps=valueNoise(p*vec2(6.,14.)+.23*cloud);
-        float cover=smoothstep(.37,.73,cloud+.09*(wisps-.5));
-        sky=mix(sky,litCloud*(1.09-.48*cover),.78*cover);
-        sky+=vec3(.71,.29,.095)*pow(mu,13.)*4.*cover*(1.-cover);
-        sky+=vec3(8.,3.45,1.25)*smoothstep(.99968,.99987,mu);
-        gl_FragColor=vec4(sky,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`
-  }));
-  sky.frustumCulled=false;
-  const sun=new T.DirectionalLight('#ffad79',6.15);
+  sky.material.addEventListener('dispose',()=>weather.dispose());
+  const updateSky=t=>{
+    atmosphere.skyTime.value=t;
+    flock.userData.update(t);
+  };
+  const sun=new T.DirectionalLight('#ffbc80',7.35);
   sun.position.copy(sunward).multiplyScalar(radius*2+14);
   sun.castShadow=true;
   const extent=radius+3.4;
@@ -91,10 +60,10 @@ export function createDusk(world,radius,gl){
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias=-.00018;
   sun.shadow.normalBias=.015;
-  sun.shadow.radius=3.1;
+  sun.shadow.radius=2.2;
   // 近处两排灯负责局部照明。交换离开照明范围的灯时强度已衰减为零。
   const lamps=Array.from({length:6},()=>{
-    const light=new T.PointLight(0xffb37b,0,3.65,2);
+    const light=new T.PointLight(0xffb36f,0,4.1,2);
     world.add(light);
     return light;
   });
@@ -104,11 +73,11 @@ export function createDusk(world,radius,gl){
       const edge=center+Math.floor(i/2)-.5;
       const index=((Math.floor(edge)%bays.length)+bays.length)%bays.length;
       const lamp=lamps[i];
-      bays[index].lamps[i%2].localToWorld(lamp.position.set(0,-.55,0));
-      lamp.intensity=2.18*(1-T.MathUtils.smoothstep(Math.abs(place-edge),.75,1.5));
+      bays[index].lamps[i%2].localToWorld(lamp.position.set(0,-.495,0));
+      lamp.intensity=4.75*(1-T.MathUtils.smoothstep(Math.abs(place-edge),.8,1.5));
     }
   };
-  return {sun,environment,sky,illuminate};
+  return {sun,environment,sky,atmosphere,illuminate,updateSky};
 }
 
 // 整数波数让纹理在两轴闭合。RG 存水面斜率，B 存较慢的起伏，远处交给 mipmap 滤波。
@@ -162,39 +131,77 @@ export function createReflection(gl,waterY,world,radius,stepAngle){
     material.onBeforeCompile=shader=>{
       shader.uniforms.uReflection={value:target.texture};
       shader.uniforms.uReflectedView={value:projection};
-      if(water)Object.assign(shader.uniforms,waterUniforms);
-      else shader.uniforms.pondSurface=waterUniforms.pondSurface;
+      Object.assign(shader.uniforms,waterUniforms);
       shader.vertexShader=`varying vec3 vPlace;
-        ${water?'varying vec2 vPond;':''}
+        ${water?'varying vec2 vPond;':'attribute vec3 patina; varying vec4 vPatina;'}
         ${shader.vertexShader}`.replace('#include <project_vertex>',`
         #include <project_vertex>
         vPlace=(modelMatrix*vec4(transformed,1.)).xyz;
-        ${water?'vPond=uv*2.-1.;':''}
+        ${water?'vPond=uv*2.-1.;':'vPatina=vec4(patina,uv.x);'}
       `);
+      if(!water){
+        shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+          #include <roughnessmap_fragment>
+          // R 为照片提取的石面高度。泥土留在暗缝，近墙、近栏更易长苔。
+          float relief=.72;
+          #ifdef USE_ROUGHNESSMAP
+            relief=texelRoughness.r;
+          #endif
+          float joint=1.-smoothstep(.18,.59,relief);
+          float moss=smoothstep(.27,.65,vPatina.y+.28*joint);
+          vec3 deposit=mix(vec3(.061,.038,.021),vec3(.046,.076,.026),moss);
+          diffuseColor.rgb=mix(diffuseColor.rgb,deposit*(.49+.82*relief),.77*joint);
+          // 水位和石面的高差按毫米计。高出的石粒露出水面，水沿低处的灰缝浸开。
+          float grain=0.;
+          #ifdef USE_ROUGHNESSMAP
+            grain=texture2D(roughnessMap,vRoughnessMapUv*3.87+vec2(.27,.83)).r-.5;
+          #endif
+          float depth=vPatina.z+(.49-relief)*3.7+.84*joint-1.18*grain;
+          float puddle=smoothstep(.08,1.82,depth)*smoothstep(.14,.63,vPatina.x);
+          float soaked=smoothstep(-3.8,.8,depth)*vPatina.x;
+          float wet=min(1.,.075+.63*smoothstep(.06,.94,vPatina.x+.15*joint)+.42*soaked);
+          float worn=(1.-smoothstep(.25,1.55,abs(vPatina.w-.5)*5.))*(1.-joint);
+          diffuseColor.rgb*=vec3(1.-.41*wet,1.-.35*wet,1.-.28*wet)*(1.-.16*soaked);
+          float grit=.045*(1.-.72*wet)*(1.-.5*worn);
+          roughnessFactor=mix(clamp(roughnessFactor-.19*wet-.08*worn+grit,.3,.97),.245,puddle);
+        `).replace('#include <normal_fragment_maps>',`
+          #include <normal_fragment_maps>
+          normal=normalize(mix(normal,mat3(viewMatrix)*vec3(0.,1.,0.),.97*puddle));
+        `);
+      }
       shader.fragmentShader=`varying vec3 vPlace;
         uniform mat4 uReflectedView;
         uniform sampler2D uReflection;
-        ${water?`${rainWaves}
-        uniform vec4 pondFlow,pondRings[4];
+        ${rainWaves}
+        uniform vec4 pondFlow;
         uniform sampler2D pondSurface;
-        varying vec2 vPond;
-        uniform vec3 pondSun;`:`uniform sampler2D pondSurface;`}
+        uniform vec3 pondSun;
+        ${water?`${pondMotionGLSL}
+        uniform vec4 pondRings[4];
+        varying vec2 vPond;`:`varying vec4 vPatina;`}
         ${shader.fragmentShader}`.replace('#include <opaque_fragment>',`
         // 镜像相机对准真水位；石板采样平移回地坪高度，复用同一次渲染。
         vec4 reflectedPosition=uReflectedView*vec4(vPlace${water?'':`+vec3(0.,${(2*waterY).toFixed(4)},0.)`},1.);
         vec2 mirrorUv=reflectedPosition.xy/reflectedPosition.w*.5+.5;
         float incidence=1.-clamp(normalize(cameraPosition-vPlace).y,0.,1.);
+        vec2 footprint=fwidth(vPlace.xz);
         ${water?`
           // 长波挟带斜向细纹，贴近石岸时减弱。圆面 UV 同步池径，适应不同开间数。
-          vec2 q=vPlace.xz-pondFlow.zw;
+          vec4 wave=pondMotion(vPlace.xz,rainAir);
+          vec2 q=vPlace.xz-2.12*pondFlow.zw;
           mat2 turn=mat2(.8,.6,-.6,.8);
           vec3 swell=texture2D(pondSurface,q*vec2(.17,.125)).rgb-.5;
-          vec2 capillary=texture2D(pondSurface,turn*(q+.39*pondFlow.zw)*.43+.047*swell.rg).rg-.5;
+          vec2 capillary=texture2D(pondSurface,turn*(q+.93*pondFlow.zw)*.43+.067*swell.rg+wave.zw*.43).rg-.5;
           float bank=1.-smoothstep(.73,.975,length(vPond)+swell.b*.024);
           float island=smoothstep(1.23,2.43,length(vPlace.xz*vec2(.93,1.12))+.13*swell.b);
           float depth=bank*island;
-          vec2 slope=(.113*swell.rg+.061*(capillary*turn))*(.53+.55*pondFlow.y)*(.62+.38*depth);
-          vec3 drops=rainRipple(vPlace.xz,0.)+rainRipple(vPlace.xz,1.);
+          // 迎风的波峰碎得快，背风处仍看得清倒影。向浅滩逐渐减弱，保留独立的雨圈。
+          float chop=wave.x*(.54+.46*depth);
+          float ridge=smoothstep(-.003,.008,wave.y+.008*swell.b);
+          vec2 slope=wave.zw*(.57+.65*depth)
+                    +swell.rg*(.052+.125*chop)
+                    +(capillary*turn)*(.024+chop*(.074+.08*ridge));
+          vec3 drops=rainRipple(vPlace.xz,0.,rainBounds.y,footprint)+rainRipple(vPlace.xz,1.,rainBounds.y,footprint);
           float visibility=1.-smoothstep(5.,21.,distance(cameraPosition,vPlace));
           slope+=drops.xy*(.021+.072*visibility);
           // 以落点为圆心，只扰动向外行进的窄波带，波后恢复平静。
@@ -214,33 +221,59 @@ export function createReflection(gl,waterY,world,radius,stepAngle){
           vec3 pondView=normalize(cameraPosition-vPlace);
           vec3 viewSlope=mat3(viewMatrix)*vec3(slope.x,0.,slope.y);
           mirrorUv+=viewSlope.xz*vec2(.137,-.259);
-          vec3 reflection=textureLod(uReflection,clamp(mirrorUv,.002,.998),.29+.47*pondFlow.y+.37*drops.z).rgb;
+          vec3 reflection=textureLod(uReflection,clamp(mirrorUv,.002,.998),.24+.57*chop+.37*drops.z).rgb;
           float grazing=1.-clamp(dot(pondView,pondNormal),0.,1.);
-          float fresnel=.085+.16*grazing+.61*pow(grazing,5.);
-          // 用原始受光量保留树影；深水吸收红光，岸石遮住的水线压暗。
-          float light=clamp(dot(outgoingLight,vec3(.28,.61,.11))*10.,0.,1.);
-          vec3 pool=mix(vec3(.038,.082,.069),vec3(.012,.071,.079),depth)*(.65+.69*light+.18*swell.b);
-          // 宽而淡的金色反光托住随波纹移动的亮点，背光水域保留青色。
-          float alignment=max(0.,dot(reflect(-pondView,pondNormal),pondSun));
-          float glint=.09*pow(alignment,58.)+.81*pow(alignment,460.);
-          reflection*=mix(vec3(.52,.87,.98),vec3(.96,.96,.93),smoothstep(.17,.93,reflection.r));
-          outgoingLight=mix(pool,reflection,fresnel)*(.56+.44*smoothstep(0.,.32,depth));
-          // 掠射角下的碎光随短波时隐时现，只在受光水面上显露。
-          float sparks=pow(max(dot(normalize(pondView+pondSun),pondNormal),0.),165.);
-          outgoingLight+=vec3(1.,.49,.23)*((.86*glint+1.3*sparks*light)*smoothstep(.08,.51,reflection.r)+.048*crest);
-          vec3 waterLight=mix(vec3(.33,.5,.58),vec3(1.1,.64,.32),smoothstep(.78,.98,alignment));
-          outgoingLight+=waterLight*drops.z*(.031+.161*visibility)*(.53+.47*light);
+          float fresnel=.075+.14*grazing+.69*pow(grazing,4.);
+          // 分开算透入池底的直射光与水面反射。浅滩露出暖灰石色，水深处先吸收红光。
+          vec3 incident=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.001));
+          float light=clamp(dot(incident,vec3(.44,.46,.10))*1.36,0.,1.);
+          float pathLength=depth*(1.+.32*grazing+.14*swell.b);
+          vec3 pool=vec3(.009,.024,.024)+vec3(.069,.055,.036)*exp(-vec3(2.6,1.53,1.16)*pathLength);
+          pool*=vec3(.72,.81,.87)+vec3(.66,.46,.25)*light;
+          // 暗处保留木柱、枫叶本色，亮处直接承接天空和灯火；水线仍受岸石遮挡。
+          float reflectedEnergy=dot(reflection,vec3(.34,.56,.10));
+          reflection*=mix(vec3(.86,.92,.93),vec3(1.,.97,.93),smoothstep(.05,.48,reflectedEnergy));
+          outgoingLight=mix(pool,reflection,fresnel)*(.54+.46*smoothstep(0.,.32,depth));
+          // 夕照沿日向拉长，窄波面在金带里闪动；树冠与屋瓦能遮断这条光路。
+          vec3 bounce=reflect(-pondView,pondNormal);
+          vec2 course=normalize(pondSun.xz);
+          float across=dot(bounce.xz,vec2(-course.y,course.x));
+          float rise=bounce.y-pondSun.y;
+          float spread=1.8*across*across+.39*rise*rise;
+          float glint=exp(-34.*spread)*smoothstep(.64,.91,dot(bounce.xz,course));
+          float facets=smoothstep(.035,.23,dot(capillary*turn,course)+.4*swell.b);
+          float sparks=glint*(.11+(.69+.48*ridge*chop)*facets+.56*exp(-154.*spread));
+          outgoingLight+=vec3(1.,.54,.21)*(sparks*light*smoothstep(.056,.34,reflectedEnergy)+.045*crest);
+          vec3 waterLight=mix(vec3(.39,.46,.47),vec3(1.08,.67,.36),glint);
+          outgoingLight+=waterLight*drops.z*(.029+.135*visibility)*(.52+.48*light);
         `:`
           vec3 stoneNormal=inverseTransformDirection(normal,viewMatrix);
-          // 风雨只润湿临水一侧。沿石纹凹处累积薄水，不把整条回廊磨成镜子。
-          float damp=texture2D(pondSurface,vPlace.xz*.093).b;
-          float edge=${radius.toFixed(4)}-length(vPlace.xz);
-          float wet=smoothstep(.39,2.3,edge+.94*(damp-.5));
-          float polish=(1.-smoothstep(.44,.91,roughnessFactor))*smoothstep(.22,.82,vColor.g);
-          mirrorUv+=stoneNormal.xz*vec2(.04,.085);
-          vec3 reflection=textureLod(uReflection,clamp(mirrorUv,.002,.998),1.3+roughnessFactor*3.3-1.7*wet).rgb;
-          outgoingLight*=1.-.22*wet;
-          outgoingLight+=reflection*(.057+.19*wet+.38*pow(incidence,3.))*polish*max(0.,stoneNormal.y);
+          // 水洼保留水底石纹，斜风带进的细滴在低洼处漾开，干石不动。
+          vec3 eyeDir=normalize(cameraPosition-vPlace);
+          vec2 slope=stoneNormal.xz;
+          float crest=0.,trough=0.;
+          if(puddle>0.){
+            vec3 drops=rainRipple(vPlace.xz,0.,0.,footprint)+rainRipple(vPlace.xz,1.,0.,footprint);
+            vec2 wave=textureLod(pondSurface,(vPlace.xz-.21*pondFlow.zw)*.35,1.35).rg-.5;
+            slope+=(.031*wave+.128*drops.xy)*puddle;
+            // 波峰只有转向亮处的部分能接到天光，不给整圈描白边。
+            float facet=dot(drops.xy,pondSun.xz-.72*eyeDir.xz);
+            crest=(max(0.,facet)+.12*drops.z)*puddle;
+            trough=max(0.,-facet)*puddle;
+          }
+          vec3 viewSlope=mat3(viewMatrix)*vec3(slope.x,0.,slope.y);
+          mirrorUv+=viewSlope.xz*vec2(.095,-.21);
+          float blur=mix(2.4+roughnessFactor*3.1,.62+.46*crest,puddle);
+          vec3 reflection=textureLod(uReflection,clamp(mirrorUv,.002,.998),blur).rgb;
+          float polish=(1.-.86*joint)*(.45+.55*worn)*max(0.,stoneNormal.y);
+          float fresnel=pow(incidence,3.);
+          vec3 filmNormal=normalize(vec3(slope.x,1.,slope.y));
+          float grazing=1.-clamp(dot(eyeDir,filmNormal),0.,1.);
+          float strength=mix((.02+.11*wet+.16*fresnel)*polish,
+            .16+.18*grazing+.61*pow(grazing,4.),puddle);
+          vec3 sky=vec3(.047,.074,.095)*vPatina.x;
+          outgoingLight=mix(outgoingLight,reflection+sky*puddle,strength)*(1.-.32*trough)
+            +crest*(vec3(.093,.12,.14)+.34*min(reflection,vec3(.64)));
         `}
         #include <opaque_fragment>
       `);
@@ -261,5 +294,6 @@ export function createReflection(gl,waterY,world,radius,stepAngle){
     try { renderer.render(scene,reflected); }
     finally { renderer.setRenderTarget(previous); }
   }
-  return {attach,render,updateWater,dispose(){surface.dispose();target.dispose()}};
+  const bounce={poolWaves:{value:surface},poolFlow:{value:flow},poolHeight:{value:waterY}};
+  return {attach,render,updateWater,bounce,dispose(){surface.dispose();target.dispose()}};
 }

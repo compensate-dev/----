@@ -52,8 +52,11 @@ export function tiledRoof(material,wood,distant=false){
       const rings=distant?[[.059,.018],[0,.018]]:[[.059,-.009],[.061,.022],[.053,.031],[.045,.03],[.041,.022],[.014,.022],[.009,.031],[0,.032]];
       grid(rings.length,distant?7:15,s>0,(j,k)=>{
         const [r,out]=rings[j],angle=k*Math.PI/(distant?3:7);
-        const h=r*Math.sin(angle),w=r*Math.cos(angle);
-        return [s*(edge+out),height(edge,z0)+h,z0+w,w*3,h*3,[.75,.94,1.24,1.18,.69,.82,1.09,1.12][j]];
+        // 勾头外圈偶有缺釉、掉角。在同一角度闭合首尾，中心乳钉保持完整。
+        const chip=r>.044?Math.max(0,Math.sin(i*27.83+angle*3+s)+.39*Math.cos(5*angle)-.94):0;
+        const h=(r-chip*.009)*Math.sin(angle),w=(r-chip*.009)*Math.cos(angle);
+        const shade=[.75,.94,1.24,1.18,.69,.82,1.09,1.12][j]*(1-.62*chip);
+        return [s*(edge+out-chip*.011),height(edge,z0)+h,z0+w,w*3+i*.32,h*3,shade];
       });
       // 滴水在两枚勾头之间，瓦舌有前后两面和折下的薄边。
       const tongue=distant?[[.019,0],[.022,1]]:[[-.004,0],[.019,0],[.027,.75],[.022,1],[.009,.98],[-.004,.04]];
@@ -61,8 +64,9 @@ export function tiledRoof(material,wood,distant=false){
         const f=k/(distant?2:4)-1,z=z0+pitch*(.5+.46*f);
         const [out,t]=tongue[j],d=(1-Math.abs(f));
         const rim=-.036*(1-f*f)+.013;
-        const y=height(edge,z)+rim-t*(.033+.062*d*d);
-        return [s*(edge+out),y,z,z*2,y*2,[.69,1,.89,1.15,.68,.64][j]];
+        const nick=Math.max(0,Math.cos(14.1*i+5*f+s)-.79)*t;
+        const y=height(edge,z)+rim-t*(.033+.062*d*d)+.028*nick;
+        return [s*(edge+out-.015*nick),y,z,z*2,y*2,[.69,1,.89,1.15,.68,.64][j]*(1-nick)];
       });
     }
     // 筒瓦下承着连续的苫背，檐口不能透出天空。
@@ -101,9 +105,14 @@ export function tiledRoof(material,wood,distant=false){
       const z=half*(i/18-1);
       for(let j=0;j<cols;j++){
         const [r,h]=section[j],offset=deckP.length/3;
-        deckP.push(s*r,height(r,z)+h,z);
+        const rim=j>=4 && j<=7;
+        const chip=rim && i>0 && i<36?Math.max(0,Math.sin(i*8.71+s)+.51*Math.sin(i*2.03)-.86):0;
+        deckP.push(s*(r-chip*.005),height(r,z)+h+chip*.009,z);
         deckUV.push((r+h)*1.6,z*.42);
         tint.setHex(j===5||j===6?0x875339:0x583427);
+        const drip=1-.18*Math.max(0,Math.cos(i*7.97+s))-.16*(j===3||j===8);
+        tint.multiplyScalar(drip);
+        tint.r+=.088*chip;tint.g+=.067*chip;tint.b+=.031*chip;
         deckC.push(tint.r,tint.g,tint.b);
         if(i && j){
           const a=offset-cols-1,b=offset-cols,c=offset,d=offset-1;

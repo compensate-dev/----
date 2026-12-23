@@ -11,16 +11,19 @@ export function breeze(t){
 
 function hangingLamp(lamp,phase){
   const fringes=lamp.children.filter(o=>o.name==='灯饰').map(o=>o.morphTargetInfluences);
-  const exposure=lamp.position.x>0?1:.71;
+  const exposure=lamp.position.x>0?1:.74;
+  const frequency=3.58+.17*sin(phase*1.7);
   return (t,x,z)=>{
-    // 灯身有惯性，风过后还会微微回摆；穗尾更轻，跟着较快的涡流偏折。
-    const pressure=exposure*breeze(t-.36);
-    const swing=t*2.72+phase+.48*sin(t*1.28);
-    const tilt=pressure*(.079+.057*sin(swing))+.012*sin(t*3.94+phase);
-    const cross=.022*sin(swing*.79+phase)*pressure;
-    lamp.rotation.set(-tilt*z-cross*x,.057*pressure*sin(t*1.55+phase),tilt*x-cross*z,'YXZ');
-    const tail=exposure*breeze(t-.12)*(.25+.13*sin(swing-.87)+.078*sin(t*5.4+phase));
-    const curl=.055*sin(4.37*t+phase)*pressure;
+    // 吊环为支点。风压先推偏灯身，摆幅的峰值稍晚，风弱时仍有回摆。
+    const pressure=exposure*breeze(t-.32);
+    const swing=t*frequency+phase+.29*sin(t*1.18+phase);
+    const amplitude=exposure*(.059+.104*breeze(t-.81));
+    const tilt=.112*pressure+amplitude*sin(swing)+.021*exposure*sin(t*4.39+phase);
+    const cross=.053*sin(swing*.83+phase)*pressure;
+    lamp.rotation.set(-tilt*z-cross*x,.091*pressure*sin(t*1.78+phase),tilt*x-cross*z,'YXZ');
+    // 穗尖的变形在灯身局部空间计算，扣除灯身已转过的角度，避免同向叠加。
+    const tail=exposure*breeze(t-.16)*(.24+.19*sin(swing-1.19)+.079*sin(t*5.4+phase))-.54*tilt;
+    const curl=.083*sin(4.37*t+phase)*pressure;
     for(const weights of fringes){
       weights[0]=tail*x-curl*z;
       weights[1]=tail*z+curl*x;

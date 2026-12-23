@@ -1,121 +1,137 @@
 import * as T from 'three';
+import {ImprovedNoise} from 'three/addons/math/ImprovedNoise.js';
+import {pagoda} from './pagoda.js';
+import {mountainAir} from './mist.js';
 
-// 廊外借景。按方位生成闭合的山脊，远近三层随行走产生视差。
-export function hills(sunward){
-  const {sin,cos,PI,floor}=Math, tau=2*PI;
-  const positions=[],colors=[],indices=[];
-  const warm=new T.Color('#ec9b76'),mist=new T.Color('#cf9790');
-  function vertex(x,y,z,c){
-    positions.push(x,y,z);
-    colors.push(c.r,c.g,c.b);
-    return positions.length/3-1;
+const {sin,cos,abs,hypot,max}=Math;
+const {smoothstep,lerp}=T.MathUtils;
+
+// 山外的斜阳超出了回廊阴影相机。沿太阳在地面的投影逐行扫过山脊，
+// 记录各处被上一道峰遮住的高度，薄云下的光在交界处有一段半影。
+function ridgeShadows(vertices,sun){
+  const n=256,step=160/n,map=new Float32Array(n*n);
+  const slope=sun.y/hypot(sun.x,sun.z),dx=sun.x/sun.y*slope,dz=sun.z/sun.y*slope;
+  const cells=new Uint32Array(vertices.length/3);
+  for(let i=0;i<cells.length;i++){
+    const x=vertices[3*i],z=vertices[3*i+2];
+    const u=Math.floor((x*dx+z*dz+80)/step),v=Math.floor((z*dx-x*dz+80)/step);
+    const k=cells[i]=v*n+u;
+    map[k]=max(map[k],vertices[i*3+1]);
   }
-  function quad(a,b,c,d){indices.push(a,b,c,c,b,d)}
-  function noise(t,n){
-    const f=t*n,k=floor(f),u=f-k;
-    const sample=i=>{const v=sin((i%n)*127.1+n*51.7)*43758.5453;return v-floor(v)-.5};
-    return T.MathUtils.lerp(sample(k),sample(k+1),u*u*(3-2*u));
+  for(let v=0;v<n;v++){
+    for(let k=(v+1)*n-2;k>=v*n;k--)map[k]=max(map[k],map[k+1]-step*slope);
   }
-  const bearing=-.87,nearRadius=51;
-  let plinth=0;
-  for(const [layer,r,base,stone] of [[0,74,17.1,0xaf8591],[1,62,13.7,0x927886],[2,nearRadius,9.3,0x775f70]]){
-    const tint=new T.Color(stone);
-    const ridge=t=>{
-      const q=t+.21*layer+1;
-      return base+3.8*noise(q,9)+3.1*noise(q,18)+1.46*noise(q,43)+
-        .66*noise(q,117)+.33*noise(q,288)+.17*noise(q,719)+
-        (layer===2?3.6*Math.exp(-16*(1-cos(t*tau-bearing))):0);
-    };
-    if(layer===2)plinth=ridge(bearing/tau+1)-.24;
-    const segments=1536;
-    for(let i=0;i<=segments;i++){
-      const t=i/segments,a=tau*t,x=r*cos(a),z=r*sin(a),h=ridge(t);
-      const side=(ridge(t+.0018)-ridge(t-.0018));
-      const lit=Math.max(0,cos(a)*sunward.x+sin(a)*sunward.z);
-      const shade=tint.clone().multiplyScalar(.95+.11*Math.tanh(side)+.1*noise(t,56));
-      shade.lerp(warm,.57*lit**5);
-      const low=shade.clone().lerp(mist,.79);
-      // 塔下的山脊向庭院伸出缓坡，先托住整圈塔基，再陡落入谷。沿用原山体顶点，坡脚无拼缝。
-      const shoulder=layer===2?Math.exp(-62*(1-cos(a-bearing))):0;
-      const ledge=1-2.35*shoulder/r,foot=1-9.2*shoulder/r;
-      const k=vertex(x,h,z,shade);
-      vertex(x*ledge,h-2.7+2.26*shoulder,z*ledge,shade.clone().lerp(low,.46-.34*shoulder));
-      vertex(x*foot,-1,z*foot,low);
-      if(i){quad(k-3,k-2,k,k+1);quad(k-2,k-1,k+1,k+2)}
-    }
+  const shadow=new Float32Array(cells.length);
+  for(let i=0;i<cells.length;i++){
+    const k=cells[i],level=(map[k-n]+2*map[k]+map[k+n])*.25;
+    shadow[i]=1-smoothstep(level-vertices[i*3+1],.12,1.95);
   }
-  // 山腹上一座七级小塔。每级用八角截面收分，檐角翘起，窗洞借天色透亮。
-  const centerX=nearRadius*cos(bearing),centerZ=nearRadius*sin(bearing);
-  const dark=new T.Color(0x785964),glow=new T.Color(0xb57c6b);
-  function ring(y,r,lift,color){
-    const first=positions.length/3;
-    for(let j=0;j<16;j++){
-      const a=tau*j/16,c=j%2?Math.cos(PI/8):1;
-      vertex(centerX+r*cos(a)*c,plinth+y+(j%2?0:lift),centerZ+r*sin(a)*c,
-        color.clone().multiplyScalar(.94+.12*cos(a)));
-    }
-    return first;
-  }
-  function join(a,b,windows=false){
-    for(let j=0;j<16;j++){
-      const next=(j+1)%16;
-      if(!windows)quad(a+j,a+next,b+j,b+next);
-      else{
-        const k=vertex(.64*positions[(a+j)*3]+.36*positions[(a+next)*3],
-          positions[(a+j)*3+1],.64*positions[(a+j)*3+2]+.36*positions[(a+next)*3+2],dark);
-        vertex(positions[k*3],positions[(b+j)*3+1],positions[k*3+2],dark);
-        quad(a+j,k,b+j,k+1);
+  return new T.BufferAttribute(shadow,1);
+}
+
+// 山势随方位分成几组。各层山脚错开收坡，坡尽处退到视线下方，留出开阔天际。
+function ridgeGroup(a,layer){
+  const range=(bearing,core,edge)=>{
+    const d=abs(Math.atan2(sin(a-bearing),cos(a-bearing)));
+    return 1-smoothstep(d,core,edge);
+  };
+  const shift=(layer-1)*.067;
+  return max(range(-.81+shift,.32,.73),range(.88-shift,.12,.43),
+    range(2.1+shift,.23,.57),range(-2.5-shift,.15,.47));
+}
+
+function relief(sun,tower){
+  const noise=new ImprovedNoise(),f=(x,z,s)=>noise.noise(x*s,z*s,2.73);
+  const points=[],faces=[],layers=[];
+  const small=matchMedia('(pointer:coarse)').matches;
+  const columns=small?640:1024;
+  const rings=[-14,-11,-9,-7.5,-6,-5,-4,-3,-2.1,-1.4,-.8,-.35,0,.39,.92,1.8,3,4.2];
+  for(const [layer,radius,base] of [[0,51,11.2],[1,61,16.7],[2,71,22.2]]){
+    const start=points.length/3;
+    for(let i=0;i<columns;i++){
+      const a=i*2*Math.PI/columns,c=cos(a),s=sin(a);
+      const mass=ridgeGroup(a,layer);
+      const mx=c*radius,mz=s*radius;
+      const peak=base+7.8*f(mx,mz,.052)+3.9*f(mx,mz,.106)+1.8*f(mx,mz,.229);
+      const shift=1.9*Math.tanh(1.63*f(mx+7,mz-8,.107)+.39*f(mx,mz,.44));
+      for(let j=0;j<rings.length;j++){
+        const d=rings[j],r=radius+d+shift*(1-smoothstep(abs(d),1,4.2));
+        const x=c*r,z=s*r;
+        const ribs=2.65*f(x,z,.218)+1.26*f(x,z,.49)+.72*f(x,z,1.16)+.37*f(x,z,2.27);
+        const cut=d<0?smoothstep(-d,-.85,15.2):smoothstep(d,-.65,4.55);
+        let y=lerp(-2,peak+ribs,mass*(1-cut));
+        if(layer===1){
+          // 石台埋进局部缓坡，周围的碎石逐渐过渡到原有起伏。
+          const distance=hypot(x-tower.x,z-tower.z);
+          const shoulder=smoothstep(distance,1.85,7.2);
+          y=lerp(tower.y-.055-.03*distance+.08*ribs,y,shoulder)
+            +1.65*ribs*shoulder*(1-shoulder);
+        }
+        const p=points.length/3,q=start+((i+1)%columns)*rings.length+j;
+        points.push(x,y,z);
+        layers.push(layer);
+        if(j&&mass>0)faces.push(p-1,q-1,p,p,q-1,q);
       }
     }
   }
-  let y=-.45;
-  // 石台向下埋入山肩；层层檐顶直接收至上层塔身外缘。
-  join(ring(y-.84,1.12,0,dark),ring(y,.94,0,dark));
-  join(ring(y,.94,0,dark),ring(y,1.24*.64,0,dark));
-  for(let i=0;i<7;i++){
-    const r=1.24-i*.088,h=i?1.08-i*.044:1.68;
-    const a=ring(y,r*.64,0,dark),b=ring(y+h*.51,r*.64,0,glow);
-    const c=ring(y+h*.79,r*.64,0,dark),d=ring(y+h*.79,r,.13,dark);
-    const e=ring(y+h*.85,r,.14,glow),f=ring(y+h,i<6?(r-.088)*.64:.45,0,dark);
-    join(a,b);join(b,c,true);join(c,d);join(d,e);join(e,f);
-    y+=h;
-  }
-  join(ring(y,.45,0,dark),ring(y+.46,.105,0,dark));
-  join(ring(y+.46,.105,0,dark),ring(y+1.45,.012,0,dark));
   const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  g.setIndex(indices);
-  const landscape=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}));
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  g.setAttribute('mountain',new T.Float32BufferAttribute(layers,1));
+  g.setAttribute('sunlight',ridgeShadows(points,sun));
+  g.setIndex(faces);
+  g.computeVertexNormals();
+  return g;
+}
+
+export function hills(atmosphere){
+  const sunward=atmosphere.sunDirection.value;
+  const tower=new T.Vector3(61*cos(-.696),16.7,61*sin(-.696));
+  const material=new T.ShaderMaterial({
+    uniforms:{...atmosphere,tower:{value:tower}},
+    vertexShader:`
+      attribute float sunlight,mountain;
+      varying vec3 place,slope;
+      varying float layer,lit;
+      void main(){
+        layer=mountain;
+        lit=sunlight;
+        slope=normal;
+        place=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      ${mountainAir}
+      uniform vec3 tower;
+      varying vec3 place,slope;
+      varying float layer,lit;
+      void main(){
+        vec3 n=normalize(slope);
+        float light=cloudLight(place);
+        float sunlit=lit*(.42+.81*light);
+        float day=sunlit*max(0.,dot(n,sunDirection));
+        float grain=texture(weather,place*.13).r;
+        vec3 rock=mix(vec3(.026,.021,.028),vec3(.104,.063,.041),smoothstep(.32,.68,grain));
+        rock*=.55+.49*max(0.,n.y)+.24*dot(n,vec3(.48,.42,.76));
+        // 只让越过谷雾并朝向夕阳的山肩接到金光。
+        float crest=smoothstep(10.7,14.,place.y-4.5*layer+(grain-.5)*1.9);
+        rock+=vec3(.31,.135,.047)*day*(.5+.8*grain);
+        rock+=vec3(.67,.284,.065)*crest*sunlit*smoothstep(-.12,.6,dot(n,sunDirection));
+        // 塔基接触影和背日坡投影，塔尖不会在雾中投出一根硬黑线。
+        vec2 delta=place.xz-tower.xz;
+        float run=max(0.,-dot(delta,normalize(sunDirection.xz)));
+        float axis=length(delta+run*normalize(sunDirection.xz));
+        float shade=(1.-smoothstep(.75,2.24+run*.14,axis))*(1.-smoothstep(2.,9.,run));
+        rock*=1.-.48*shade*(1.-abs(layer-1.));
+        gl_FragColor=vec4(aerialPerspective(rock,place,light),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const landscape=new T.Mesh(relief(sunward,tower),material);
   landscape.name='暮山与远塔';
-  // 两道贴山的晚雾，远浓近薄。沿坡面前方先画远层，避开塔尖和庭院近景。
-  // 颜色与透明度烘入顶点，共用一次绘制，池面倒影也能从镜像视角看见同一片雾。
-  const veil=[],rgba=[],faces=[],columns=80,rows=12;
-  const haze=new T.Color(0xc49799),light=new T.Color(0xe4b49c);
-  for(const [depth,drop,width,height,density] of [[3.8,1.13,11,1.85,.83],[5.7,1.98,15,1.58,.53]]){
-    for(let i=0;i<=columns;i++){
-      const u=2*i/columns-1,t=.5+.32*u+depth,a=bearing+u*width/nearRadius;
-      const r=nearRadius-depth+.53*noise(t,8);
-      const center=plinth-drop-.48*u+.68*noise(t,6)+.36*noise(t,17)+.16*noise(t,41);
-      const spread=height*(1+.42*noise(t,10)+.13*noise(t,27));
-      const thick=density*(1-T.MathUtils.smoothstep(Math.abs(u),.1,1))*(.92+.19*noise(t,13));
-      for(let j=0;j<=rows;j++){
-        const v=2*j/rows-1,k=veil.length/3;
-        const c=haze.clone().lerp(light,.38+.27*v+.19*noise(t,9));
-        veil.push(r*cos(a),center+v*spread,r*sin(a));
-        rgba.push(c.r,c.g,c.b,thick*(1-v*v)**2);
-        if(i&&j)faces.push(k-rows-2,k-rows-1,k-1,k-1,k-rows-1,k);
-      }
-    }
-  }
-  const cloud=new T.BufferGeometry();
-  cloud.setAttribute('position',new T.Float32BufferAttribute(veil,3));
-  cloud.setAttribute('color',new T.Float32BufferAttribute(rgba,4));
-  cloud.setIndex(faces);
-  const bank=new T.Mesh(cloud,new T.MeshBasicMaterial({
-    vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,fog:false
-  }));
-  bank.name='塔下岚气';
-  landscape.add(bank);
+  const pavilion=pagoda(atmosphere);
+  pavilion.scale.setScalar(.745);
+  pavilion.position.copy(tower);
+  landscape.add(pavilion);
   return landscape;
 }

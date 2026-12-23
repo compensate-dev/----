@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {tiledRoof} from './roof.js';
+import {dressStone} from './cut-stone.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // 周期噪声按整数格循环，颜色和高低共用同一组风化位置。
@@ -16,6 +17,7 @@ function finish(kind){
     return (grid[r+p]*(1-s)+grid[r+q]*s)*(1-t)+(grid[k+p]*(1-s)+grid[k+q]*s)*t;
   }
   const rgb=new Uint8ClampedArray(size*size*4),rg=new Uint8ClampedArray(size*size*2);
+  const weather=kind==='wood'?new Uint8ClampedArray(rgb.length):null;
   for(let i=0;i<size*size;i++){
     const u=(i%size)/size,v=Math.floor(i/size)/size;
     const cloud=noise(u,v,8),fine=noise(u,v,64),dust=random()-.5;
@@ -27,7 +29,12 @@ function finish(kind){
       const flow=u+.032*noise(u,v,8,2)+.005*noise(u,v,32,8);
       const grain=48*noise(flow,v,128,8)+31*noise(flow,v,64,4);
       const annual=Math.pow(.5+.5*Math.cos(2*Math.PI*(flow*28+noise(flow,v,8,2))),8);
-      const bare=T.MathUtils.smoothstep(cloud+.58*noise(flow,v,32,4)+.21*fine,.15,.44);
+      const loss=cloud+.58*noise(flow,v,32,4)+.21*fine;
+      const bare=T.MathUtils.smoothstep(loss,.15,.44);
+      // 裂缝顺着木纤维渐细、间断；另存漆层厚薄，照片替换底色后仍沿用这张图。
+      const split=Math.max(0,1-16*Math.abs(noise(flow,v,64,8)+.045*fine))*
+        T.MathUtils.smoothstep(noise(flow,v,32,16)+cloud*.48,.06,.34);
+      weather.set([128+grain*2.9-annual*43,255*split,120+loss*157+dust*32,128+cloud*228],i*4);
       const l=grit*.85+grain-68*crack-annual*(13+30*bare);
       r=211+l-bare*16;g=203+l+bare*49;b=195+l+bare*42;
       height=128+grain*.67+fine*14-70*crack-31*bare-annual*23;
@@ -51,9 +58,9 @@ function finish(kind){
     }else if(kind==='tile'){
       const streak=noise(u,v,64,4)*27;
       const moss=T.MathUtils.smoothstep(cloud+fine*.5,.34,.62);
-      const l=grit+streak;
+      const l=grit+streak-41*crack;
       r=83+l;g=87+l+moss*17;b=89+l-moss*27;
-      rough=182+grit+40*moss;height=128+grit+streak;
+      rough=159+grit+67*moss+55*crack;height=128+grit+streak-91*crack+18*moss;
     }else{
       const l=grit-70*crack;
       r=121+l;g=125+l;b=124+l;
@@ -70,8 +77,83 @@ function finish(kind){
   }
   const albedo=map(rgb,T.RGBAFormat),relief=map(rg,T.RGFormat);
   albedo.colorSpace=T.SRGBColorSpace;
-  return new T.MeshStandardMaterial({map:albedo,bumpMap:relief,roughnessMap:relief,
+  const material=new T.MeshStandardMaterial({map:albedo,bumpMap:relief,roughnessMap:relief,
     bumpScale:kind==='wood'?.002:.004,vertexColors:true});
+  if(weather)material.woodWeather=map(weather,T.RGBAFormat);
+  return material;
+}
+
+// 四类木料共用一张线性遮罩。开间的朝向决定取样起点，保持每根木料的纹路静止。
+function agedWood(wood,rail,joinery,shaft){
+  const varyings=`varying vec4 woodUV; varying vec2 woodPlace;\n`;
+  for(const mat of [wood,rail,joinery,shaft]){
+    const frame=mat===wood;
+    mat.customProgramCacheKey=()=>frame?'beam-wood':'aged-wood';
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.woodWeather={value:wood.woodWeather};
+      shader.uniforms.isBanister={value:mat===rail?1:0};
+      shader.vertexShader=(varyings+shader.vertexShader).replace('#include <uv_vertex>',`
+        #include <uv_vertex>
+        vec2 offset=vec2(0.);
+        #ifdef USE_INSTANCING
+          offset=fract(mat2(2.63,-4.71,3.38,1.83)*instanceMatrix[0].xz);
+        #endif
+        woodUV=vec4(uv+offset,normal.y,1.-max(max(abs(normal.x),abs(normal.y)),abs(normal.z)));
+        woodPlace=position.xy;
+        #ifdef USE_MAP
+          vMapUv+=(mapTransform*vec3(offset.x,${frame?'offset.y':'0.'},0.)).xy;
+        #endif
+        #ifdef USE_BUMPMAP
+          vBumpMapUv+=(bumpMapTransform*vec3(offset.x,${frame?'offset.y':'0.'},0.)).xy;
+        #endif
+        #ifdef USE_ROUGHNESSMAP
+          vRoughnessMapUv+=(roughnessMapTransform*vec3(offset.x,${frame?'offset.y':'0.'},0.)).xy;
+        #endif`);
+      shader.fragmentShader=(varyings+'uniform sampler2D woodWeather; uniform float isBanister;\n'+shader.fragmentShader)
+        .replace('#include <roughnessmap_fragment>',`
+          #include <roughnessmap_fragment>
+          vec4 age=texture2D(woodWeather,woodUV.xy);
+          float yWood=woodPlace.y, sideWood=woodPlace.x;
+          float rail=isBanister*smoothstep(2.12,2.24,sideWood);
+          float grip=rail*smoothstep(.936,.987,yWood);
+          float bevel=smoothstep(.018,.26,woodUV.w);
+          float joint=min(abs(yWood-.228),abs(yWood-.71));
+          float seat=rail*(1.-smoothstep(.003,.061,joint));
+          float grime=max(seat,${frame?'.24':'1.'}*(1.-smoothstep(.005,.096,abs(yWood-3.77))));
+          float dust=grime*(.22+.65*max(woodUV.z,0.))*(.3+.7*age.a);
+          float wear=smoothstep(.789,.871,age.b+.085*bevel+.096*grip);
+          float wet=max(smoothstep(2.25,2.46,sideWood),smoothstep(2.74,3.15,abs(sideWood)))*
+            (.18+.64*grip+.15*max(woodUV.z,0.));
+          float faded=smoothstep(.46,.92,age.a)*.32;
+          vec3 timberTone=diffuseColor.rgb*(.81+.39*age.r)*(1.-.21*grime-.12*wet);
+          timberTone=mix(timberTone,timberTone*vec3(.94,1.25,1.44)+vec3(.022,.017,.01),faded);
+          timberTone=mix(timberTone,vec3(.29,.147,.065)*(.52+.74*age.r),.64*wear);
+          diffuseColor.rgb=mix(timberTone,vec3(.135,.099,.064),dust*.52)*(1.-.81*age.g);
+          roughnessFactor=clamp(roughnessFactor+.24*wear+.16*dust+.14*age.g-.21*wet,.34,.97);
+          ${frame?`
+          // 缓慢弯曲的年轮来自整幅木料，细木丝另取一层不同尺度的顺纹。
+          vec4 fibre=texture2D(woodWeather,woodUV.xy*vec2(2.86,1.17)+.043*age.ra);
+          float grain=texelRoughness.r-.5;
+          float check=max(age.g,fibre.g*.62)*smoothstep(.25,.62,age.a);
+          float lacquer=smoothstep(.21,.78,.68*age.a+.32*fibre.b)*(1.-wear);
+          float rubbed=bevel*(.19+.81*fibre.a);
+          float thread=fibre.r-.5;
+          diffuseColor.rgb*=clamp(1.+1.42*grain+.34*thread,.52,1.57)*(1.-.47*check);
+          diffuseColor.rgb+=vec3(.052,.024,.009)*rubbed;
+          roughnessFactor=clamp(roughnessFactor-.18*lacquer-.095*rubbed-.16*thread+.16*check,.4,.92);
+          float timberHeight=.0018*grain+.00054*thread-.00125*check-.00046*wear;`:''}`)
+        .replace('#include <normal_fragment_maps>',`
+          #ifdef USE_BUMPMAP
+            ${frame?`
+            vec2 pixel=max(vec2(length(dFdx(vViewPosition)),length(dFdy(vViewPosition))),vec2(.0015));
+            vec2 relief=vec2(dFdx(timberHeight),dFdy(timberHeight))/pixel;
+            normal=perturbNormalArb(-vViewPosition,normal,clamp(relief,-.14,.14),faceDirection);`:`
+            #include <normal_fragment_maps>
+            float coatHeight=.024*age.r-.046*age.g-.017*wear;
+            normal=perturbNormalArb(-vViewPosition,normal,vec2(dFdx(coatHeight),dFdy(coatHeight)),faceDirection);`}
+          #endif`);
+    };
+  }
 }
 
 function tint(g,color,scale=1){
@@ -158,10 +240,9 @@ function joineryDetails(frame,bar){
     const finial=new T.LatheGeometry(profile.map(([a,b])=>new T.Vector2(a,b)),10);
     frame.push(tint(finial.translate(2.33,2.765,s*.98),red));
   }
-  // 扶手下的透雕连续成带，围绕原有菱心，内外两面均有真实进深。
+  // 直棂上下用短榫收口，和内侧的立梃齐平。
   for(let i=-3;i<=3;i++){
     const c=i*.595;
-    mould(2.316,[[c-.238,.47],[c,.246],[c+.238,.47],[c,.694]],.016,.022,edge,true);
     for(const side of [-1,1]){
       const z=c+side*.253;
       bar(frame,2.305,.47,z,.043,.50,.021,walnut);
@@ -174,6 +255,8 @@ function joineryDetails(frame,bar){
 // 两侧槛窗让开正中的习帖；纸背使用低强度漫透光，木棂单独投影。
 export function traditional(panel){
   const wood=finish('wood'),stone=finish('stone');
+  dressStone(stone);
+  dressStone(panel.getObjectByName('青石柱础').material);
   // 将牛腿木雕转入窗棂所在的深木批次；铜嵌边仍跟随各自的金属材质。
   const brackets=panel.getObjectByName('牛腿与雀替');
   const joinery=brackets.material;
@@ -208,7 +291,7 @@ export function traditional(panel){
       const dust=Math.max(0,n.getY(i))*.022;
       const rub=edge>.08 && edge<.98?.041:0;
       const fade=.94+.06*Math.sin(p.getZ(i)*6+y*1.7);
-      const soot=1-.29*Math.exp(-Math.abs(y-3.68)*6)-.2*Math.exp(-y*2);
+      const soot=1-.12*Math.exp(-Math.abs(y-3.68)*6)-.2*Math.exp(-y*2);
       const red=c.getX(i)*fade;
       c.setXYZ(i,(red*.84+dust+rub)*soot,(c.getY(i)*1.3+red*.069+dust+rub*.63)*soot,
         (c.getZ(i)*1.28+red*.054+dust*.85+rub*.34)*soot);
@@ -220,6 +303,7 @@ export function traditional(panel){
     m.dispose();
   }
   for(const t of unused)if(!panel.children.some(m=>m.material && Object.values(m.material).includes(t)))t.dispose();
+  agedWood(wood,rail.material,joinery,panel.getObjectByName('木纹圆柱').material);
   if(bronze){
     bronze.material.color.setHex(0xb9a784);
     bronze.material.roughness=.71;

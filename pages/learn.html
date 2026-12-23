@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>词学书斋｜一梦江愁</title>
-<meta name="theme-color" content="#f2ecd9">
+<meta name="theme-color" content="#071c23">
 <script src="../js/passage.js"></script>
 <link rel="stylesheet" href="../css/passage.css">
 <link rel="stylesheet" href="../css/halls.css?v=home1">
@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="../css/ci-reader.css">
 <link rel="stylesheet" href="../css/ci-recital.css">
 <link rel="stylesheet" href="../css/ci-library.css">
-<link rel="stylesheet" href="../css/study.css?v=gallery9">
-<link rel="stylesheet" href="../css/ink-gallery.css?v=gallery9">
+<link rel="stylesheet" href="../css/study.css?v=moon1">
+<link rel="stylesheet" href="../css/ink-gallery.css?v=gallery28">
 <link rel="stylesheet" href="../css/ink-zoom.css">
 <script defer src="../js/ci-recital.js"></script>
 <script defer src="../js/ci-reader.js"></script>
@@ -18,41 +18,54 @@
 <script defer src="../js/ink-collection.js"></script>
 <script defer src="../js/ink-zoom.js"></script>
 <script defer src="../js/ink-intro.js?v=gallery9"></script>
-  <script defer src="../js/ink-gallery.js?v=gallery9"></script>
-<script defer src="../js/study.js?v=gallery9"></script>
+<script defer src="../js/ink-gallery.js?v=gallery30"></script>
+<script defer src="../js/study-water.js?v=moon1"></script>
+<script defer src="../js/study.js?v=gallery28"></script>
 <script defer src="../js/mode.js"></script></head>
 <body class="studio" data-study="home">
 <div id="inkgate" aria-hidden="true"><i></i></div>
 <header class="hallbar hallbar-centered"><a class="hall-brand" href="../index.html"><b>煜</b><span>一梦江愁</span></a><nav aria-label="主导航"><a href="story.html">生平叙事</a><a href="wenwu.html">文创雅集</a><a aria-current="page" href="learn.html">词学书斋</a></nav><a class="hall-back" href="../index.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>回到首页</span></a></header>
 <main>
 <section class="study-lobby" aria-labelledby="study-title">
-  <header class="study-inscription">
-    <h1 id="study-title">词学书斋</h1><b aria-hidden="true">重光</b>
-    <p>一笔临春水，一阕寄平生。</p>
-  </header>
-  <nav class="study-scrolls" aria-label="入斋选课">
-    <a href="#brush" class="study-scroll" style="--painting:url('../assets/image/ci-hero-background.jpg')">
-      <span class="study-mount">
-        <span class="study-art"></span>
-        <span class="study-letter"><b>壹</b><strong>书法评鉴</strong><span>观墨迹，习笔意</span></span>
-        <span class="study-invite">步入画廊<i aria-hidden="true">→</i></span>
-      </span>
-    </a>
-    <a href="#write" class="study-scroll" style="--painting:url('../assets/image/listen-writing-background.jpg')">
-      <span class="study-mount">
-        <span class="study-art"></span>
-        <span class="study-letter"><b>贰</b><strong>填词写作</strong><span>循词谱，寄心事</span></span>
-        <span class="study-invite">铺笺填词<i aria-hidden="true">→</i></span>
-      </span>
-    </a>
-    <a href="#voice" class="study-scroll" style="--painting:url('../assets/image/listen-recitation-background.jpg')">
-      <span class="study-mount">
-        <span class="study-art"></span>
-        <span class="study-letter"><b>叁</b><strong>吟诵练习</strong><span>听词声，辨抑扬</span></span>
-        <span class="study-invite">走近书架<i aria-hidden="true">→</i></span>
-      </span>
-    </a>
-  </nav>
+  <div class="study-river" aria-hidden="true">
+    <canvas class="study-landscape"></canvas>
+    <canvas class="study-current"></canvas>
+  </div>
+  <div class="study-desk">
+    <header class="study-inscription">
+      <h1 id="study-title">词学书斋</h1><b aria-hidden="true">重光</b>
+      <p>一笔临春水，一阕寄平生。</p>
+    </header>
+    <nav class="study-paths" aria-label="入斋选课">
+      <a href="#brush">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M19 41 47 8q2-3 5-1t0 5L25 46zM23 37l6 5m-3-8 6 5M19 41C7 43 14 53 5 56c12 2 22-3 20-10M8 56q7-1 12-10"/>
+          <path d="M30 49c7-3 20-3 25 0s-1 7-14 7q-8 0-14-3m28-4v5q-2 7-26 5M36 51q8-2 14 0"/>
+        </svg>
+        <strong>书法评鉴</strong><span>观墨迹，习笔意</span><i aria-hidden="true"></i>
+      </a>
+      <a href="#write">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d="m9 18 35-8q-6 13 4 32L13 53Q3 31 9 18ZM13 53q3 4 7 3l34-11q-4 0-6-3M39 11q-5 14 4 32M15 23l4 18m2-20 2 11m4-13 4 18m1-19 2 9"/>
+          <path d="M51 7q6 4 4 10l-4 12-2-13q-1-6 2-9Zm0 22 1 6m-1-4 6-6"/>
+        </svg>
+        <strong>填词写作</strong><span>循词谱，寄心事</span><i aria-hidden="true"></i>
+      </a>
+      <a href="#voice">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M31 3v8m-4 4q-1-6 4-6t4 6M14 35q5-3 6-11 2-10 11-10t11 10q1 8 6 11M14 35q17-7 34 0-17 8-34 0ZM23 31q0-10 6-14M20 26q9-5 22 0M31 35v11m-2-8q2 4 4 0M31 46q-1 7-6 12l8 2q5-6 3-13z"/>
+          <path d="M10 20q-4 7-1 12m4-8q-2 3-1 5m40-9q4 7 1 12m-4-8q2 3 1 5"/>
+        </svg>
+        <strong>吟诵练习</strong><span>听词声，辨抑扬</span><i aria-hidden="true"></i>
+      </a>
+    </nav>
+  </div>
+  <p class="study-ripple-hint" hidden>
+    <svg aria-hidden="true" viewBox="0 0 54 30" fill="none" stroke="currentColor">
+      <path d="M27 2c0 3-4 6-4 9a4 4 0 0 0 8 0c0-3-4-6-4-9ZM19 15c-12 3 3 6 8 6s20-3 8-6M12 14c-20 4-8 13 15 13s35-9 15-13"/>
+    </svg>
+    轻拨江面，荡起涟漪
+  </p>
 </section>
 <section class="ink-hall" aria-labelledby="ink-title" hidden>
   <div class="ink-track" tabindex="0" role="region" aria-label="漫游展厅，滚动或用方向键行进，回车赏析当前作品">
@@ -152,30 +165,26 @@
     <strong>请横置手机</strong>
     <span>横屏漫游回廊 · 滑动环顾 · 轻触作品赏析</span>
   </div>
-  <div class="ink-music" data-ink-music hidden>
-    <aside class="ink-music-guide" data-ink-music-guide aria-live="polite" hidden>
-      <button type="button" class="ink-music-guide-close" data-ink-music-guide-close aria-label="关闭伴乐导引">×</button>
-      <span class="ink-music-guide-kicker">檐下新声</span>
-      <strong>开启回廊伴乐</strong>
-      <p>雨声、檐铃与脚步暂歇<br>按住 Ctrl 后点击开启</p>
-      <button type="button" class="ink-music-guide-start" data-ink-music-guide-start>轻启伴乐</button>
-    </aside>
-    <div class="ink-music-dock">
-      <button type="button" class="ink-music-toggle" data-ink-music-toggle aria-pressed="false">
-        <span class="ink-music-disc" aria-hidden="true">
-          <svg viewBox="0 0 28 28"><path d="M11 19.5V7.7l10-2.2v11.8M11 9.5l10-2.2"/><ellipse cx="8.4" cy="20" rx="3.1" ry="2.4"/><ellipse cx="18.4" cy="18" rx="3.1" ry="2.4"/></svg>
-          <i></i>
-        </span>
-        <span class="ink-music-copy"><b>回廊伴乐</b><small data-ink-music-state>已关闭</small></span>
-      </button>
-      <label class="ink-music-volume">
-        <span class="visually-hidden">回廊伴乐音量</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h3l4-3v12l-4-3H5zm10.5 0a4.2 4.2 0 0 1 0 6m2.2-8.2a7.4 7.4 0 0 1 0 10.4"/></svg>
-        <input type="range" data-ink-music-volume min="0" max="100" step="1" value="55" aria-label="回廊伴乐音量" disabled>
-        <output data-ink-music-output>55%</output>
-      </label>
-    </div>
-    <audio class="ink-music-audio" data-ink-music-audio src="../assets/audio/lanting-accompaniment.mp3" preload="none" loop></audio>
+  <audio data-ink-music-audio src="../assets/audio/lanting-accompaniment.mp3" preload="none" loop></audio>
+  <div class="ink-music" data-ink-music role="group" aria-label="回廊伴乐" hidden>
+    <button type="button" class="ink-music-toggle" data-ink-music-toggle aria-pressed="false" aria-label="开启回廊伴乐">
+      <svg class="ink-music-disc" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="14.5"/>
+        <path class="ink-music-play" d="M13 10.5 22 16l-9 5.5z"/>
+        <path class="ink-music-pause" d="M12 10.5h2.6v11H12zm5.4 0H20v11h-2.6z"/>
+      </svg>
+      <span class="ink-music-title">回廊伴乐</span>
+      <span class="ink-music-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    </button>
+    <button type="button" class="ink-music-sound" data-ink-music-sound aria-label="调节伴乐音量" aria-controls="ink-volume" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="ink-sound-waves" d="M15.5 8.6a4.8 4.8 0 0 1 0 6.8m3-10a9 9 0 0 1 0 13.2"/><path class="ink-sound-mute" d="m16 9 6 6m0-6-6 6"/></svg>
+    </button>
+    <label class="ink-music-volume" id="ink-volume" hidden>
+      音量
+      <input type="range" data-ink-music-volume min="0" max="100" step="1" value="55" aria-label="回廊伴乐音量">
+      <output data-ink-music-output>55%</output>
+    </label>
+    <span class="ink-music-status" data-ink-music-state role="status" hidden></span>
   </div>
 </section>
 <dialog class="ink-detail" aria-labelledby="ink-work-title">

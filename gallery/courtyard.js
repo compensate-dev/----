@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {mapleBark} from './bark.js';
 import {addRockery} from './rockery.js';
-import {appendLotus} from './lotus.js';
+import {appendLotus,createLotusMotion} from './lotus.js';
+import {lotusVeins} from './lotus-veins.js';
 
 const {sin,cos,PI}=Math;
 const tau=2*PI;
@@ -205,12 +206,27 @@ export function courtyard(radius,photo,waterY) {
     const v=vec(-sin(angle)*cos(lift),sin(lift),cos(angle)*cos(lift)).multiplyScalar(size);
     const cell=Math.floor(random()*4);
     const k=leaves.positions.length/3;
-    for(const [s,t] of [[0,0],[1,0],[1,1],[0,1]]){
-      vertex(leaves,origin.clone().addScaledVector(u,s*2-1).addScaledVector(v,t-.11),
-        tint.clone().multiplyScalar(t?.97:.52));
-      leaves.uv.push((cell%2+s)/2,(Math.floor(cell/2)+t)/2);
+    // Fold the maple blade around a raised centre ridge. The broken outline
+    // reads as a pointed leaf in close shots while remaining a tiny mesh.
+    const points=[
+      [0,-.11,0],[-1,.18,0],[-.5,.69,0],[0,1.01,0],
+      [.5,.69,0],[1,.18,0],[0,.55,.075]
+    ];
+    const uv=[
+      [.5,0],[0,.22],[.24,.68],[.5,1],[.76,.68],[1,.22],[.5,.55]
+    ];
+    const normal=u.clone().cross(v).normalize();
+    for(let i=0;i<points.length;i++){
+      const [sx,sy,sz]=points[i];
+      const p=origin.clone().addScaledVector(u,sx).addScaledVector(v,sy-.11)
+        .addScaledVector(normal,sz*size);
+      vertex(leaves,p,tint.clone().multiplyScalar(i===6?1.08:(i===0?.52:.97)));
+      leaves.uv.push((cell%2+uv[i][0])/2,(Math.floor(cell/2)+uv[i][1])/2);
     }
-    leaves.indices.push(k,k+1,k+2,k,k+2,k+3);
+    leaves.indices.push(
+      k,k+6,k+1, k+1,k+6,k+2, k+2,k+6,k+3,
+      k+3,k+6,k+4, k+4,k+6,k+5, k+5,k+6,k
+    );
   }
   // 支点、梢端、基径、末梢下垂量。下层疏而长，主冠分成三叠，斜阳从枝层间漏下。
   const amber=new T.Color(1.74,3.55,.85),red=new T.Color(.88,.39,.53);
@@ -304,8 +320,8 @@ export function courtyard(radius,photo,waterY) {
     `);
   };
   mesh('丹枫',leaves,maple);
-  appendLotus(plants,radius,spread,waterY);
-  mesh('菖蒲与残荷',plants,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+  island.userData.lotus=appendLotus(plants,radius,spread,waterY);
+  mesh('菖蒲与残荷',plants,new T.MeshLambertMaterial({map:lotusVeins(),vertexColors:true,side:T.DoubleSide}));
   island.scale.set(spread,1,spread);
   addRockery(island,radius,waterY);
   return island;
@@ -316,14 +332,17 @@ export function createGardenMotion(island,dx,dz){
   const layers=['枫干','丹枫','菖蒲与残荷'].map((name,index)=>{
     const geometry=island.getObjectByName(name).geometry;
     const pos=geometry.attributes.position.setUsage(T.DynamicDrawUsage);
-    const rest=pos.array.slice(),stride=index===1?12:3;
-    const bend=new Float32Array(rest.length/stride);
+    const rest=pos.array.slice(),stride=index===1?21:3;
+    const lotus=index===2?island.userData.lotus:null;
+    const moveLotus=lotus && createLotusMotion(lotus,geometry,rest,island.scale.x,dx,dz);
+    const end=(lotus?.stems[0]?.start ?? pos.count)*3;
+    const bend=new Float32Array(end/stride);
     const phase=new Float32Array(bend.length);
-    for(let i=0,k=0;i<rest.length;i+=stride,k++){
-      // 每张叶簇卡片的下缘中心是柄，四角跟随同一段细枝。
-      const x=stride===12?(rest[i]+rest[i+3])*.5:rest[i];
-      const y=stride===12?(rest[i+1]+rest[i+4])*.5:rest[i+1];
-      const z=stride===12?(rest[i+2]+rest[i+5])*.5:rest[i+2];
+    for(let i=0,k=0;i<end;i+=stride,k++){
+      // 每片叶的基点跟随同一段细枝，叶尖和两侧尖角有不同的风摆幅度。
+      const x=rest[i];
+      const y=rest[i+1];
+      const z=rest[i+2];
       // 按真实距离算风吹过树冠的时差。高枝先动，枝下缓一拍，叶柄与邻近木梢同相。
       const along=x*island.scale.x*dx+z*island.scale.z*dz;
       phase[k]=along*.21-.057*y+.13*sin(.87*z+.51*x);
@@ -331,19 +350,21 @@ export function createGardenMotion(island,dx,dz){
         .113*T.MathUtils.smoothstep(y+.87*Math.hypot(x,z),1.55,7.9);
     }
     geometry.computeBoundingSphere();
-    geometry.boundingSphere.radius+=.32;
-    return {pos,rest,stride,bend,phase};
+    geometry.boundingSphere.radius+=lotus?.68:.32;
+    return {pos,rest,stride,bend,phase,end,moveLotus};
   });
   return (time,gust)=>{
-    for(const {pos,rest,stride,bend,phase} of layers){
+    for(const {pos,rest,stride,bend,phase,end,moveLotus} of layers){
       const out=pos.array;
-      for(let i=0,k=0;i<rest.length;i+=stride,k++){
+      moveLotus?.(time,gust);
+      for(let i=0,k=0;i<end;i+=stride,k++){
         if(!bend[k])continue;
         const local=time-phase[k],strength=gust*bend[k];
         const sway=strength*(.63+.51*sin(2.14*local)+.23*sin(3.87*local));
-        const flutter=stride===12?gust*(.036*sin(6.2*local)+.017*sin(9.4*local+k*2.4)):0;
+        const flutter=stride===21?gust*(.036*sin(6.2*local)+.017*sin(9.4*local+k*2.4)):0;
         for(let j=i;j<i+stride;j+=3){
-          const tip=j-i>=6?flutter:0;
+          const leafVertex=(j-i)/3;
+          const tip=stride===21?flutter*[0,.34,.72,1,.72,.34,.68][leafVertex]:0;
           out[j]=rest[j]+dx*(sway+tip);
           out[j+1]=rest[j+1]-.12*sway+.5*tip;
           out[j+2]=rest[j+2]+dz*(sway+tip);

@@ -7,9 +7,12 @@ const {smoothstep}=T.MathUtils;
 // 石身由几段错落的峰脊连成：宽脚收腰、偏斜高冠，再以主孔与细孔切出漏透。
 // 两级域扭曲打散规则椭球面，高频溶蚀褶皱与细颗粒叠出太湖石的瘦皱。
 function limestone(x,y,z,phase){
-  const u=x+.072*sin(7.6*y+phase)+.036*cos(10.8*z-5*y)+.014*sin(17*y+6*z+phase);
-  const v=y+.036*sin(8.6*x+4.2*z+phase)+.014*cos(13*z-5*x);
-  const w=z+.068*sin(7.8*x+4.4*y)+.032*sin(12.6*y+phase)+.014*cos(16*x-5*y);
+  // 两层风蚀扭曲：低频控制石骨，高频只留在迎光面的皱褶，避免远景变成颗粒噪声。
+  const u=x+.072*sin(7.6*y+phase)+.036*cos(10.8*z-5*y)+.014*sin(17*y+6*z+phase)
+    +.008*sin(31*z+11*x);
+  const v=y+.036*sin(8.6*x+4.2*z+phase)+.014*cos(13*z-5*x)+.009*sin(24*u+phase);
+  const w=z+.068*sin(7.8*x+4.4*y)+.032*sin(12.6*y+phase)+.014*cos(16*x-5*y)
+    +.007*cos(29*x+8*z);
   const body=max(
     1-((u+.04)/.65)**2-((v+.61)/.25)**2-(w/.53)**2,
     1-((u-.16*v)/.40)**2-((v+.04)/.73)**2-((w-.03*v)/.42)**2,
@@ -24,11 +27,16 @@ function limestone(x,y,z,phase){
     ((u-.17-.13*w)/.128)**2+((v-.435)/.14)**2-1,
     ((w+.08-.3*u)/.158)**2+((v+.38-.19*u)/.122)**2-1,
     ((u-.27+.10*w)/.105)**2+((v+.68-.06*u)/.115)**2-1,
-    ((u-.18+.05*v)/.085)**2+((w+.12)/.095)**2-1
+    ((u-.18+.05*v)/.085)**2+((w+.12)/.095)**2-1,
+    // 两道偏斜的漏窗，让主峰在侧光下有真正的透空，而不是贴图画出的黑洞。
+    ((u-.02+.16*w-.07*v)/.108)**2+((v-.16+.09*w)/.18)**2-1,
+    ((u+.34-.11*v)/.09)**2+((w-.17+.08*v)/.13)**2-1
   );
   const folds=abs(sin(21*u+4.5*v+1.2*sin(10*w+phase))*cos(15*w+4.6*v+.8*cos(9*u)));
   const grain=abs(sin(33*v+11*w+1.4*sin(14*u))*cos(27*u-8*v+1.2*sin(12*w+phase)));
-  return min(body,holes)+.21*(folds-.48)+.07*(grain-.48)+.068*sin(28*v+10*w+phase)*sin(23*u-3*w);
+  const weather=sin(7*u+3*w+phase)*sin(10*v-2*u)+.4*sin(26*w+5*v);
+  return min(body,holes)+.21*(folds-.48)+.07*(grain-.48)
+    +.068*sin(28*v+10*w+phase)*sin(23*u-3*w)+.018*weather;
 }
 
 // 与中岛共用石材照片、粗糙度和凹凸贴图；全组只提交一个网格。
@@ -54,10 +62,14 @@ export function addRockery(garden,waterRadius,waterY=-.16){
       n.set(n.x/width,n.y/height,n.z/depth).normalize().applyAxisAngle(up,angle);
       p.x+=x;p.y+=y;p.z+=z;
       const wet=smoothstep(p.y+.035*crease,-.025,.22);
+      const waterline=1-smoothstep(p.y+.02*mottle,-.34,.14);
       const green=smoothstep(n.y+.32*crease+.12*mottle,.38,.95);
       const shade=.84+.14*crease+.13*n.y+.08*mottle+.07*(ledge-.48);
       const wash=.92+.08*sin(23*p.y+7*mottle+z);
+      // 水线下的石身偏青黑、粗糙反光；高处保留灰白石骨和被雨洗亮的脊线。
       tint.copy(stone).lerp(moss,green).multiplyScalar(shade*wash*(.48+.52*wet));
+      tint.lerp(new T.Color(.24,.31,.25),waterline*.32);
+      if(waterline>.18)tint.r*=.92,tint.g*=1.04,tint.b*=1.01;
       positions.push(p.x,p.y,p.z);
       normals.push(n.x,n.y,n.z);
       colors.push(tint.r,tint.g,tint.b);

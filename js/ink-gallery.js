@@ -13,8 +13,7 @@ window.createInkGallery = function (hall, works, inspect) {
   let walk, loading=false, attempt=0, loadTimer, noticeTimer, dismissIntro;
   let gardenMode=false, joystickPointer=null;
   let walkStatus={near:null,locked:false,ctrl:false,touch:false,garden:false};
-  let musicEnabled=false, musicError=false, musicVolume=.55, musicGuideDone=false, musicGuideShown=false;
-  let musicGuideTimer=0, musicGuideHideTimer=0;
+  let musicEnabled=false, musicError=false, musicVolume=.55, gradeMusic=false, playRequest=0;
   function endIntro(){
     dismissIntro?.();
     dismissIntro=null;
@@ -46,9 +45,9 @@ window.createInkGallery = function (hall, works, inspect) {
   const portrait=matchMedia('(orientation:portrait) and (pointer:coarse)');
   const rotateGate=find('[data-ink-rotate]');
   const music=find('[data-ink-music]');
-  const musicGuide=find('[data-ink-music-guide]');
-  const musicGuideClose=find('[data-ink-music-guide-close]');
-  const musicGuideStart=find('[data-ink-music-guide-start]');
+  const detail=document.querySelector('.ink-detail');
+  const musicSound=find('[data-ink-music-sound]');
+  const volumePanel=find('.ink-music-volume');
   const musicToggle=find('[data-ink-music-toggle]');
   const musicState=find('[data-ink-music-state]');
   const musicVolumeInput=find('[data-ink-music-volume]');
@@ -185,139 +184,84 @@ window.createInkGallery = function (hall, works, inspect) {
     joystick.addEventListener('pointercancel',endJoystick,{passive:false});
     joystick.addEventListener('lostpointercapture',endJoystick,{passive:false});
   }
+  const canPlayMusic=()=>gradeMusic || !!isWalking();
+  function showVolume(open){
+    volumePanel.hidden=!open;
+    musicSound.setAttribute('aria-expanded',String(open));
+    if(open)musicVolumeInput.focus({preventScroll:true});
+  }
+  // 只移动控件，音频节点始终留在原位，进出模态框和评鉴时不重载音轨。
+  function placeMusic(){
+    music.hidden=!canPlayMusic();
+    showVolume(false);
+    if(music.hidden)return;
+    if(detail.open)detail.querySelector('.ink-close').before(music);
+    else if(gradeMusic)document.querySelector('.studyhead').append(music);
+    else document.querySelector('.hallbar .hall-back').before(music);
+  }
   function updateMusicUi(){
-    if(!music)return;
     const amount=Math.round(musicVolume*100);
     music.classList.toggle('is-on',musicEnabled);
-    musicToggle?.setAttribute('aria-pressed',String(musicEnabled));
-    musicToggle?.setAttribute('aria-label',musicEnabled?'关闭回廊伴乐':'开启回廊伴乐');
-    if(musicVolumeInput){
-      musicVolumeInput.disabled=!musicEnabled;
-      musicVolumeInput.value=String(amount);
-      musicVolumeInput.style.setProperty('--music-volume',`${amount}%`);
-    }
-    if(musicOutput)musicOutput.textContent=`${amount}%`;
-    if(musicState){
-      musicState.textContent=musicError?'点击重试':musicEnabled
-        ?(musicAudio&&!musicAudio.paused&&!musicAudio.ended?'播放中':'准备播放')
-        :'已关闭';
-    }
-    if(musicAudio)musicAudio.volume=musicVolume;
+    music.classList.toggle('is-playing',musicEnabled && !musicAudio.paused);
+    music.classList.toggle('is-muted',!amount);
+    musicToggle.setAttribute('aria-pressed',String(musicEnabled));
+    musicToggle.title=musicEnabled?'暂停回廊伴乐':musicError?'重试播放伴乐':'开启回廊伴乐';
+    musicToggle.setAttribute('aria-label',musicToggle.title);
+    musicState.hidden=!musicError;
+    musicState.textContent=musicError?'伴乐未能播放，轻点重试':'';
+    musicVolumeInput.value=String(amount);
+    musicVolumeInput.style.setProperty('--music-volume',`${amount}%`);
+    musicOutput.textContent=`${amount}%`;
+    musicAudio.volume=musicVolume;
   }
-  function clearMusicGuide(dismiss=false){
-    clearTimeout(musicGuideTimer);
-    clearTimeout(musicGuideHideTimer);
-    musicGuideTimer=musicGuideHideTimer=0;
-    if(musicGuide)musicGuide.hidden=true;
-    music?.classList.remove('is-guide');
-    musicGuideShown=false;
-    if(dismiss)musicGuideDone=true;
-  }
-  function scheduleMusicGuide(){
-    if(!music||!musicGuide)return;
-    clearTimeout(musicGuideTimer);
-    musicGuideTimer=0;
-    if(musicGuideDone||musicGuideShown||musicEnabled||!isWalking()||gardenMode||portrait.matches)return;
-    musicGuideTimer=setTimeout(()=>{
-      musicGuideTimer=0;
-      if(musicGuideDone||musicGuideShown||musicEnabled||!isWalking()||gardenMode||portrait.matches)return;
-      musicGuideShown=true;
-      musicGuide.hidden=false;
-      music.classList.add('is-guide');
-      musicGuideHideTimer=setTimeout(()=>clearMusicGuide(true),10000);
-    },5200);
-  }
-  function syncMusicGuide(){
-    clearMusicGuide(false);
-    scheduleMusicGuide();
-  }
-  function attemptMusicPlay(){
-    if(!musicAudio||!musicEnabled||!isWalking())return;
-    musicError=false;
-    walk?.ambience?.setEnvironment?.(false);
-    updateMusicUi();
-    if(document.hidden)return;
-    const play=musicAudio.play();
-    play?.catch?.(()=>{
-      if(!musicEnabled)return;
-      musicEnabled=false;
-      musicError=true;
+  function syncPlayback(){
+    const active=canPlayMusic() && musicEnabled;
+    if(isWalking())walk.ambience?.setEnvironment?.(!active);
+    if(!active || document.hidden){
+      playRequest++;
       musicAudio.pause();
-      walk?.ambience?.setEnvironment?.(true);
-      updateMusicUi();
-    });
-  }
-  function setMusicEnabled(next){
-    if(!music)return;
-    const enabled=!!next;
-    if(!enabled){
-      musicEnabled=false;
-      musicError=false;
-      musicAudio?.pause();
-      if(isWalking())walk?.ambience?.setEnvironment?.(true);
-      updateMusicUi();
-      syncMusicGuide();
-      return;
+    }else if(musicAudio.paused){
+      const request=++playRequest;
+      musicAudio.play().catch(()=>{
+        if(request!==playRequest || document.hidden || !canPlayMusic())return;
+        musicEnabled=false;
+        musicError=true;
+        if(isWalking())walk.ambience?.setEnvironment?.(true);
+        updateMusicUi();
+      });
     }
-    musicEnabled=true;
-    musicError=false;
-    clearMusicGuide(true);
     updateMusicUi();
-    attemptMusicPlay();
   }
   function syncMusic(){
-    if(!music)return;
-    const visible=!!isWalking();
-    music.hidden=!visible;
-    clearMusicGuide(false);
-    if(!visible){
-      musicAudio?.pause();
-      walk?.ambience?.setEnvironment?.(true);
-      updateMusicUi();
-      return;
-    }
-    updateMusicUi();
-    if(musicEnabled){
-      attemptMusicPlay();
-      return;
-    }
-    walk?.ambience?.setEnvironment?.(true);
-    scheduleMusicGuide();
+    placeMusic();
+    syncPlayback();
   }
-  if(musicToggle)musicToggle.onclick=e=>{
-    clearMusicGuide(true);
-    setMusicEnabled(!musicEnabled);
-    if(e.detail>0)walk?.focusControls?.({lock:true});
-  };
-  if(musicGuideStart)musicGuideStart.onclick=()=>{
-    clearMusicGuide(true);
-    setMusicEnabled(true);
-    walk?.focusControls?.({lock:true});
-  };
-  if(musicGuideClose)musicGuideClose.onclick=e=>{
-    clearMusicGuide(true);
-    if(e.detail>0)walk?.focusControls?.({lock:true});
-  };
-  if(musicVolumeInput)musicVolumeInput.oninput=()=>{
-    musicVolume=Math.max(0,Math.min(1,Number(musicVolumeInput.value)/100));
-    updateMusicUi();
-  };
-  musicVolumeInput?.addEventListener('pointerup',()=>{
-    if(isWalking())walk?.focusControls?.({lock:true});
-  });
-  musicAudio?.addEventListener('playing',()=>{
+  musicToggle.onclick=()=>{
+    musicEnabled=!musicEnabled;
     musicError=false;
-    if(isWalking()&&musicEnabled)walk?.ambience?.setEnvironment?.(false);
+    showVolume(false);
+    syncPlayback();
+  };
+  musicSound.onclick=()=>showVolume(volumePanel.hidden);
+  musicVolumeInput.oninput=()=>{
+    musicVolume=Number(musicVolumeInput.value)/100;
     updateMusicUi();
+  };
+  music.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||volumePanel.hidden)return;
+    e.preventDefault();
+    e.stopPropagation();
+    showVolume(false);
+    musicSound.focus({preventScroll:true});
   });
-  musicAudio?.addEventListener('pause',updateMusicUi);
-  musicAudio?.addEventListener('ended',updateMusicUi);
-  document.addEventListener('visibilitychange',()=>{
-    if(!music)return;
-    if(document.hidden)musicAudio?.pause();
-    else if(isWalking()&&musicEnabled)attemptMusicPlay();
-    updateMusicUi();
-  });
+  const closeVolume=e=>{
+    if(!volumePanel.hidden && !music.contains(e.target))showVolume(false);
+  };
+  document.addEventListener('pointerdown',closeVolume,true);
+  document.addEventListener('focusin',closeVolume);
+  musicAudio.addEventListener('playing',updateMusicUi);
+  musicAudio.addEventListener('pause',updateMusicUi);
+  document.addEventListener('visibilitychange',syncPlayback);
   coarse.addEventListener('change',()=>{
     syncTouch();
     walkStatus={...walkStatus,touch:coarse.matches};
@@ -335,8 +279,6 @@ window.createInkGallery = function (hall, works, inspect) {
     find('.ink-next').setAttribute('aria-label',enabled?'向右移步':'下一幅');
     if(joystickLabel)joystickLabel.textContent=enabled?'移步':'行走';
     if(enabled)updatePrompt(null);
-    if(enabled)clearMusicGuide(false);
-    else syncMusicGuide();
     applyHint();
     syncJoystick();
     syncOrientation();
@@ -353,7 +295,7 @@ window.createInkGallery = function (hall, works, inspect) {
   function loadScript(file){
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src=`../js/ink-build/${file}.js?v=gallery9`;
+      script.src=`../js/ink-build/${file}.js?v=gallery30`;
       script.onload=resolve;
       script.onerror=()=>{script.remove();reject(new Error(`无法载入 ${file}`));};
       document.head.append(script);
@@ -742,6 +684,7 @@ window.createInkGallery = function (hall, works, inspect) {
   track.onpointerleave=()=>{if(!moved)drag=null};
   return {
     enter(n,{fromGrade=false,snapshot=null}={}) {
+      gradeMusic=false;
       if(!frames.length){
         for(let i=0;i<poolSize;i++){
           const item=makeFrame(false);
@@ -780,7 +723,12 @@ window.createInkGallery = function (hall, works, inspect) {
       select(snapshot?.current ?? n);
       enterButton.hidden=false;
     },
-    leave(){stop();resetWalk();},
+    leave({accompany=false}={}){
+      gradeMusic=accompany;
+      stop();
+      resetWalk();
+    },
+    placeMusic,
     snapshot(){
       if(isWalking()){
         const walkState=walk.snapshot?.();

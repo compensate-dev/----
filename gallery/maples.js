@@ -5,29 +5,52 @@ import {breeze,windX,windZ} from './wind.js';
 const {sin,cos,PI}=Math;
 const {smoothstep,clamp}=T.MathUtils;
 
-// 共用一张透明图集，叶面沿主脉微折。两种叶形各一次实例绘制。
+// 轮廓由照片的透明通道裁出，网格只负责主脉隆起和叶缘卷曲。
 function leafBatch(kind,material,count){
-  const geometry=new T.PlaneGeometry(1,1,6,5);
+  const geometry=new T.PlaneGeometry(1.08,1.22,8,7);
   const {position:p,uv}=geometry.attributes;
   for(let i=0;i<p.count;i++){
     uv.setX(i,(kind+uv.getX(i))*.5);
-    p.setZ(i,.15*Math.abs(p.getX(i))-.22*p.getY(i)**2);
+    const x=p.getX(i),y=p.getY(i);
+    const vein=(1-Math.min(1,Math.abs(x)/.54))*Math.max(0,1-Math.abs(y/.61));
+    p.setZ(i,.06*Math.abs(x)+.115*vein-.18*y*y+.018*Math.sin(y*13+x*7));
   }
   geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
   const leaves=new T.InstancedMesh(geometry,material,count);
   leaves.name=kind?'落枫 · 细叶':'落枫 · 宽叶';
   leaves.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  // 以朱红为主，少量叶片偏橙金。实例色在线性空间中调制照片的透射色。
+  const tint=new T.Color();
+  for(let i=0;i<count;i++){
+    const amber=((i*7+kind*5)%13)/12;
+    tint.setRGB(1.05+.16*amber,.11+.94*amber*amber,.26+.14*amber);
+    leaves.setColorAt(i,tint);
+  }
+  if(leaves.instanceColor)leaves.instanceColor.needsUpdate=true;
   // 实例在庭院和回廊间移动，不能沿用首帧的局部包围球。
   leaves.frustumCulled=false;
+  leaves.castShadow=true;
   leaves.receiveShadow=true;
   return leaves;
 }
 
 export function fallingMaples(world,garden,photo,radius,waterY,mirror,step){
   const map=foliageMap(photo);
-  const material=new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.36,
-    emissiveMap:map,emissive:0xb66537,emissiveIntensity:.55});
-  const count=matchMedia('(pointer:coarse)').matches?16:24;
+  const material=new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.32});
+  // 平面没有顶点色，只使用实例色。以照片红通道保留叶脉的明暗，
+  // 将一部分暖光透到背面，叶片翻转或进入檐影时仍能辨出颜色。
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <map_fragment>',`
+        #include <map_fragment>
+        diffuseColor.gb+=diffuseColor.r*vec2(.39,.064);`)
+      .replace('#include <emissivemap_fragment>',`
+        float mapleEdge=1.-abs(dot(normal,normalize(vViewPosition)));
+        totalEmissiveRadiance+=diffuseColor.rgb*(.45+.17*mapleEdge*mapleEdge);`);
+  };
+  // 近景与远景都保留足够的叶量；两批实例合计 64 / 112 片，阴影成本仍可控。
+  const count=matchMedia('(pointer:coarse)').matches?32:56;
   const batches=[leafBatch(0,material,count),leafBatch(1,material,count)];
   world.add(...batches);
   const pose=new T.Object3D();
@@ -39,11 +62,11 @@ export function fallingMaples(world,garden,photo,radius,waterY,mirror,step){
   const rail=radius+.15;
   const gap=rail*Math.tan(step/2)-.58;
   function tipAt(index,p){
-    return p.set((tips.getX(index)+tips.getX(index+1))*.5,tips.getY(index),
-      (tips.getZ(index)+tips.getZ(index+1))*.5).multiply(garden.scale);
+    return p.fromBufferAttribute(tips,index).multiply(garden.scale);
   }
   const tip=new T.Vector3();
-  for(let i=0;i<tips.count;i+=4){
+  // 树冠每簇七个顶点，第四个是外梢；起飞时重读随风摆动后的尖端。
+  for(let i=3;i<tips.count;i+=7){
     const {x,y,z}=tipAt(i,tip);
     const along=x*windX+z*windZ,side=z*windX-x*windZ;
     if(Math.hypot(x,z)>radius-.65)continue;
@@ -60,7 +83,7 @@ export function fallingMaples(world,garden,photo,radius,waterY,mirror,step){
   }
   const states=Array.from({length:count*2},(_,i)=>({
     phase:i*2.39996,age:-1,cycle:0,start:new T.Vector3(),
-    inHall:hall.length>0 && i%3!==2,size:.146+.046*sin(3.7*i)
+    inHall:hall.length>0 && i%4!==3,size:.165+.064*sin(3.7*i)
   }));
   function launch(leaf,i){
     const {phase,start,inHall,cycle}=leaf;

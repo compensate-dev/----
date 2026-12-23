@@ -1,6 +1,19 @@
 import * as T from 'three';
 import {windX,windZ,breeze} from './wind.js';
 
+export const eaveDepth=3.22,eaveHeight=3.92;
+const deckInset=eaveDepth-2.5;
+const drift=.38,gustDrift=.24,dropDrift=.135;
+// 积水记录整场雨。沿盛行风反推到檐口，低洼处可比瞬时落点再多汇一点水。
+// 在世界坐标上求二十边形的内切距，使相邻开间的湿痕连续。
+export function pavingRain(x,z,radius,step){
+  const reach=eaveHeight*(drift+gustDrift*1.12+dropDrift*.58);
+  const tx=x-windX*reach,tz=z-windZ*reach;
+  const angle=Math.round(Math.atan2(tz,tx)/step)*step;
+  const overhang=tx*Math.cos(angle)+tz*Math.sin(angle)-(radius-eaveDepth);
+  return 1-T.MathUtils.smoothstep(overhang,-.65,1.65);
+}
+
 // 雨线和水纹用同一格点、时钟和落点。两重格网斜交，换一场雨滴时重新取样落点。
 // 每个波圈都在本格内消退，水面只查当前两格，不需要逐滴搜索。
 export const rainField=`
@@ -25,20 +38,21 @@ export const rainField=`
   vec2 impact(vec2 cell,float layer,float serial){
     return .5+(rainHash(vec3(cell,serial+layer*39.)).xy-.5)*.45;
   }
-  float slant(float weight){return .135+.114*rainAir.y+.048*weight;}
-  float exposed(vec2 landing,float slope){
+  float slant(float weight){return ${drift}+${gustDrift}*rainAir.y+${dropDrift}*weight;}
+  float impactHeight(vec2 landing){
+    return roofDistance(landing)>=rainBounds.x+${deckInset.toFixed(3)} ? 0. : rainBounds.y;
+  }
+  float exposed(vec2 landing,float slope,float height){
     // 从落点沿斜雨反推到檐高：被瓦面截住的那一滴不能出现在檐下。
-    vec2 top=landing-rainAir.zw*slope*(3.92-rainBounds.y);
+    vec2 top=landing-rainAir.zw*slope*(${eaveHeight}-height);
     // 池心远离檐口，不需要按每开间的多边形逐像素求角度。
-    if(dot(top,top)<pow(rainBounds.x-.1,2.) && dot(landing,landing)<pow(rainBounds.x+.5,2.))return 1.;
-    float rim=roofDistance(top);
-    return (1.-smoothstep(rainBounds.x-.1,rainBounds.x,rim))*
-           (1.-smoothstep(rainBounds.x+.50,rainBounds.x+.67,roofDistance(landing)));
+    if(dot(top,top)<pow(rainBounds.x-.1,2.))return 1.;
+    return 1.-smoothstep(rainBounds.x-.1,rainBounds.x,roofDistance(top));
   }`;
 
 export const rainWaves=`
   ${rainField}
-  vec3 rainRipple(vec2 world,float layer){
+  vec3 rainRipple(vec2 world,float layer,float height,vec2 footprint){
     float size=spacing(layer);
     vec2 q=(layer<.5?world:rainTurn*world)/size;
     vec2 cell=floor(q);
@@ -46,25 +60,29 @@ export const rainWaves=`
     vec2 delta=fract(q)-impact(cell,layer,tick.y);
     if(layer>.5)delta=delta*rainTurn;
     float age=tick.x,dist=length(delta);
-    // 波头被像素覆盖时放宽滤波带，远水不闪白点。
-    float width=max(.021,fwidth(dist)*.54);
-    float front=dist-.27*sqrt(age);
-    float wave=exp(-abs(front)/width)-.69*exp(-abs(front+.053)/width);
+    // 以世界空间的像素足迹滤掉远处的细波。浅水的波列更短，大小随雨滴而变。
+    vec2 direction=delta/max(dist,.012);
+    float width=max(.014,dot(abs(direction),footprint)*.46/size);
+    float front=dist-(.21+.073*tick.z)*sqrt(age);
+    float wave=exp(-abs(front)/width)-.78*exp(-abs(front+.036)/width);
+    wave+=.29*exp(-abs(front+.077)/(width*1.24));
     float amp=(1.-smoothstep(.06,.78,age))*(1.-smoothstep(.22,.275,dist))*
       (.5+.5*tick.z)*min(1.,.055/width);
-    amp*=exposed(world-delta*size,slant(tick.z));
-    return vec3(delta/max(dist,.024)*wave,max(0.,wave)+1.8*exp(-dist*26.-age*39.))*amp;
+    amp*=exposed(world-delta*size,slant(tick.z),height);
+    return vec3(direction*wave,max(0.,wave)+1.8*exp(-dist*26.-age*39.))*amp;
   }`;
 
 export function createRain(world,radius,step,waterY,sunward){
-  const rim=radius-3.22,compact=matchMedia('(pointer:coarse)').matches;
+  const rim=radius-eaveDepth,compact=matchMedia('(pointer:coarse)').matches;
   const air=new T.Vector4(0,breeze(0),windX,windZ);
   const uniforms={rainAir:{value:air},rainBounds:{value:new T.Vector3(rim,waterY,step)}};
   const seeds=[];
+  const reach=eaveHeight*(drift+1.42*gustDrift+dropDrift);
+  const extent=rim/Math.cos(step/2)+reach+.24;
   for(let layer=0;layer<2;layer++){
-    const pitch=layer?.64:.49,limit=Math.ceil((rim+1)/pitch);
+    const pitch=layer?.64:.49,limit=Math.ceil(extent/pitch);
     for(let x=-limit;x<=limit;x++)for(let z=-limit;z<=limit;z++){
-      if(Math.hypot(x+.5,z+.5)*pitch>rim+1.16)continue;
+      if(Math.hypot(x+.5,z+.5)*pitch>extent)continue;
       seeds.push(x,z,layer,0);
     }
   }
@@ -109,34 +127,35 @@ export function createRain(world,radius,step,waterY,sunward){
           vec2 landing=(cell+impact(cell,layer,tick.y+(splash?0.:1.)))*spacing(layer);
           if(layer>.5)landing=landing*rainTurn;
           slope=slant(seed);
-          fade=exposed(landing,slope);
+          float base=impactHeight(landing);
+          fade=exposed(landing,slope,base);
           if(splash){
             float t=phase/.064;
-            h=rainBounds.y+(.072+.091*seed)*t*(1.-t);
+            h=base+(.072+.091*seed)*t*(1.-t);
             xz=landing+rainAir.zw*(.012+.029*seed)*t;
             fade*=smoothstep(.0,.12,t)*(1.-smoothstep(.37,1.,t));
           }else{
-            h=rainBounds.y+(1.-phase)*10.68;
-            xz=landing-rainAir.zw*slope*(h-rainBounds.y);
+            h=base+(1.-phase)*10.68;
+            xz=landing-rainAir.zw*slope*(h-base);
             fade*=smoothstep(.064,.135,phase)*smoothstep(0.,.011,1.-phase);
           }
         }
         vec3 p=vec3(xz.x,h,xz.y);
-        float len=splash?.012+.014*seed:(drip?.045+.17*phase:.112+.156*seed);
+        float len=splash?.012+.014*seed:(drip?.04+.152*phase:.085+.126*seed);
         vec3 trail=vec3(-rainAir.z*slope,1.,-rainAir.w*slope);
         vec4 eye=viewMatrix*vec4(p+trail*len*position.y,1.);
         vec2 axis=(mat3(viewMatrix)*trail).xy;
         float dist=max(0.,-eye.z);
         // 保留亚像素细丝的可见度，按远近淡出，而非将整屏叠一层雨。
-        float width=max(splash?.006:(drip?.0047:.0026),dist*${compact?'.00132':'.00103'});
+        float width=max(splash?.005:(drip?.0038:.0022),dist*${compact?'.00114':'.00088'});
         eye.xy+=normalize(vec2(axis.y,-axis.x))*position.x*width;
         gl_Position=projectionMatrix*eye;
         strip=position.xy;
         vec3 sight=normalize(p-cameraPosition);
         float sun=pow(max(0.,dot(sight,rainSun)),6.);
-        float amount=(splash?.75:(drip?.55:.24+.265*seed))*fade*(1.-.73*smoothstep(3.,23.,dist));
+        float amount=(splash?.53:(drip?.31:.11+.163*seed))*fade*(1.-.76*smoothstep(3.,23.,dist));
         // 逆光水珠在深色檐影前透金，到了高亮云隙前则留下偏冷的折射暗线。
-        vec3 color=mix(vec3(.68,.79,.88),vec3(2.7,1.43,.67),sun);
+        vec3 color=mix(vec3(.56,.67,.74),vec3(1.65,.97,.51),sun);
         color=mix(color,vec3(.23,.21,.2),smoothstep(.17,.35,sight.y)*smoothstep(.55,.95,sun));
         light=vec4(color,amount*(.89+.44*sun));
       }`,
