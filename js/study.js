@@ -8,6 +8,26 @@
   const heading = q('.studyhead');
   const home = q('.study-lobby');
   const river = window.createStudyRiver?.(home);
+  const verse = home.querySelector('.study-verse');
+  const initialVerse = Array.from(verse.children,el=>el.textContent).join('|');
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  let lastVerse=initialVerse;
+  function preview(lines){
+    if(lines===lastVerse)return;
+    lastVerse=lines;
+    lines.split('|').forEach((text,i)=>{ verse.children[i].textContent=text; });
+    if(still.matches)return;
+    verse.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:540,easing:'ease-out'});
+    if(lines!==initialVerse)home.dispatchEvent(new Event('study:breeze'));
+  }
+  for(const link of home.querySelectorAll('[data-verse]')){
+    link.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')preview(link.dataset.verse);});
+    link.addEventListener('focus',()=>preview(link.dataset.verse));
+    link.addEventListener('blur',()=>preview(initialVerse));
+  }
+  home.querySelector('.study-paths').addEventListener('pointerleave',()=>{
+    preview(home.querySelector('[data-verse]:focus-visible')?.dataset.verse || initialVerse);
+  });
   const nav = q('.hallbar [aria-current]');
   const back = q('.hallbar .hall-back');
   const backLabel = back?.querySelector('span');
@@ -128,13 +148,14 @@
     document.body.dataset.study=view;
     document.body.id='library';
     home.hidden=view!=='home';
+    if(view==='home')preview(initialVerse);
     river?.(view==='home');
     hall.hidden=view!=='brush';
     desk.hidden=heading.hidden=!['grade','write'].includes(view);
     nav.href='#home';
     nav.textContent=view==='home'?'词学书斋':'← 返回书斋';
     document.title=`${({home:'词学书斋',brush:'书法展厅',grade:'书法评鉴',write:'填词写作',voice:'吟诵书架'})[view]}｜一梦江愁`;
-    document.querySelector('meta[name=theme-color]').content=view==='home'?'#071c23':view==='voice'?'#682b30':'#f2ecd9';
+    document.querySelector('meta[name=theme-color]').content=view==='home'?'#f3eddd':view==='voice'?'#682b30':'#f2ecd9';
     syncBack();
     if(view==='voice')window.dispatchEvent(new Event('ci:voice'));
     if(view==='brush'){

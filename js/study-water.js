@@ -1,309 +1,234 @@
-// 江面与天空分层：静景只在尺寸变化时重画，水面取同一幅画的下半部折射。
+// 用原画坐标描岸，画面与两层画布共用居中裁切和左右镜像。
 (() => {
-  const portrait = matchMedia('(max-width:760px) and (orientation:portrait), (max-width:610px)');
-  const reduced = matchMedia('(prefers-reduced-motion:reduce)');
-  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-  const smooth = (a,b,x) => {
-    const t=clamp((x-a)/(b-a),0,1);
-    return t*t*(3-2*t);
-  };
-  const tau = Math.PI * 2;
-  function pondEdges(x) {
-    const cove=Math.exp(-((x-.56)/.12)**2);
-    return {
-      top:.548-.018*cove+.045*smooth(.88,.99,x)+.04*(1-smooth(.30,.47,x)),
-      bottom:.825+.018*smooth(.40,.62,x)-.095*smooth(.88,.99,x),
-      sides:smooth(.39,.42,x)*(1-smooth(.965,.99,x))
-    };
-  }
-  function pondCoverage(x,y) {
-    const edge=pondEdges(x);
-    return edge.sides*smooth(edge.top,edge.top+.018,y)
-      *(1-smooth(edge.bottom-.025,edge.bottom,y));
-  }
+  const size=768, right=854, tau=2*Math.PI;
+  const pond=new Path2D(`M369 586 L405 581 415 576 450 574 458 569 495 562 497 552
+    534 547 621 539 705 535 732 526 732 510 787 504 818 499 854 498
+    V734 L729 719 720 689 679 680 676 650 631 640 465 619 396 608 Z`);
+  const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
+  const between=(lo,hi)=>lo+(hi-lo)*Math.random();
 
-  function paint(canvas, images, width, height) {
-    const [courtyard] = images;
-    const ctx = canvas.getContext('2d');
-    const scale = Math.min(devicePixelRatio, 2, 2560 / width, 2000 / height);
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
-    ctx.scale(canvas.width / width, canvas.height / height);
-    const cover = Math.max(width/courtyard.width, height/courtyard.height);
-    const imageWidth = courtyard.width * cover;
-    const imageHeight = courtyard.height * cover;
-    const left = (width-imageWidth)/2;
-    const top = (height-imageHeight)/2;
-    ctx.drawImage(courtyard,left,top,imageWidth,imageHeight);
-
-    // Keep the rain courtyard distinct from the homepage while giving the study
-    // title a quiet, ink-dark field to sit on.
-    const side = ctx.createLinearGradient(0,0,width*.78,0);
-    side.addColorStop(0,'rgba(4,20,25,.83)');
-    side.addColorStop(.58,'rgba(5,24,29,.53)');
-    side.addColorStop(1,'rgba(5,24,29,.08)');
-    ctx.fillStyle = side;
-    ctx.fillRect(0,0,width,height);
-    const veil = ctx.createLinearGradient(0,0,0,height);
-    veil.addColorStop(0,'rgba(4,17,22,.18)');
-    veil.addColorStop(.45,'rgba(5,22,27,.02)');
-    veil.addColorStop(1,'rgba(3,18,23,.43)');
-    ctx.fillStyle = veil;
-    ctx.fillRect(0,0,width,height);
-
-    // The illustration's pond meets the stepping stones at roughly this line.
-    // Keep its reflection in sync with the interactive water canvas below.
-    return clamp(top + imageHeight*.47, height*.38, height*.58);
-  }
-
-  // 双缓冲高度场；横向波速比纵向快，模拟俯看江面的透视压缩。
-  function waves(width, height) {
-    const cols = clamp(Math.round(width/4),96,360);
-    const rows = clamp(Math.round(height/2.55),72,210);
-    let current = new Float32Array(cols*rows), previous = new Float32Array(cols*rows);
-    const slope = new Uint8Array(cols*rows*2).fill(128);
-    function drop(x,y,force) {
-      const cx=x*cols, cy=y*rows;
-      for(let j=Math.max(1,Math.floor(cy)-5);j<=Math.min(rows-2,cy+5);j++){
-        for(let i=Math.max(1,Math.floor(cx)-5);i<=Math.min(cols-2,cx+5);i++){
-          const d=(i-cx)**2+(j-cy)**2;
-          current[j*cols+i]+=force*Math.exp(-d*.21);
-        }
-      }
-    }
-    function step() {
-      for(let y=1;y<rows-1;y++){
-        for(let i=y*cols+1,end=i+cols-2;i<end;i++){
-          const dx=current[i+1]-current[i-1],dy=current[i+cols]-current[i-cols];
-          slope[i*2]=clamp(128+dx*46,0,255);
-          slope[i*2+1]=clamp(128+dy*46,0,255);
-          const neighbours=current[i+1]+current[i-1]+current[i+cols]+current[i-cols];
-          previous[i]=.985*(.46*neighbours+.16*current[i]-previous[i]);
-        }
-      }
-      [current,previous]=[previous,current];
-    }
-    return {cols,rows,drop,step,slope};
-  }
-
-  function refract(canvas) {
-    const gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,powerPreference:'low-power'});
-    if(!gl)return null;
-    gl.clearColor(0,0,0,0);
-    const program=gl.createProgram();
-    function attach(type,source) {
-      const shader=gl.createShader(type);
-      gl.shaderSource(shader,source);
-      gl.compileShader(shader);
-      gl.attachShader(program,shader);
-      gl.deleteShader(shader);
-    }
-    attach(gl.VERTEX_SHADER,`
-      attribute vec2 point;
-      varying vec2 uv;
-      void main(){
-        uv=point*vec2(.5,-.5)+.5;
-        gl_Position=vec4(point,0.,1.);
-      }`);
-    attach(gl.FRAGMENT_SHADER,`
-      precision highp float;
-      varying vec2 uv;
-      uniform sampler2D scene, gradient;
-      uniform vec2 texel;
-      uniform float shore,time;
-      void main(){
-        vec2 p=vec2(uv.x,mix(shore,1.,uv.y));
-        vec2 n=texture2D(gradient,uv).ra-128./255.;
-        float breeze=sin(uv.y*137.+time+uv.x*14.)+.6*sin(uv.y*311.-time*1.4+uv.x*9.);
-        float cove=exp(-pow((p.x-.56)/.12,2.));
-        float waterTop=.548-.018*cove+.045*smoothstep(.88,.99,p.x)
-          +.04*(1.-smoothstep(.30,.47,p.x));
-        float waterBottom=.825+.018*smoothstep(.40,.62,p.x)-.095*smoothstep(.88,.99,p.x);
-        float waterShape=smoothstep(.39,.42,p.x)*(1.-smoothstep(.965,.99,p.x))
-          *smoothstep(waterTop,waterTop+.018,p.y)
-          *(1.-smoothstep(waterBottom-.025,waterBottom,p.y));
-        float mask=waterShape*smoothstep(0.,.07,uv.y);
-        vec2 bend=vec2(breeze*.76,breeze*.51)+n*vec2(46.,32.);
-        vec3 col=texture2D(scene,p+texel*bend*mask).rgb;
-        float glint=(n.x*.38-n.y)*mask;
-        col+=vec3(.81,.96,1.)*glint*.61+vec3(.97,.72,.34)*glint*glint;
-        gl_FragColor=vec4(col,waterShape);
-      }`);
-    gl.linkProgram(program);
-    if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
-    gl.useProgram(program);
-    const location=name=>gl.getUniformLocation(program,name);
-    const clock=location('time');
-    const point=gl.getAttribLocation(program,'point');
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-    gl.vertexAttribPointer(point,2,gl.FLOAT,false,0,0);
-    gl.enableVertexAttribArray(point);
-    const type=gl.TEXTURE_2D;
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-    for(const [index,name] of ['scene','gradient'].entries()){
-      gl.activeTexture(gl.TEXTURE0+index);
-      gl.bindTexture(type,gl.createTexture());
-      gl.texParameteri(type,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-      gl.texParameteri(type,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-      gl.texParameteri(type,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-      gl.texParameteri(type,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-      gl.uniform1i(location(name),index);
-    }
-    return (scene,field,width,height,shore)=>{
-      canvas.width=scene.width;
-      canvas.height=Math.round(scene.height*(1-shore/height));
-      canvas.style.top=`${shore}px`;
-      canvas.style.height=`${height-shore}px`;
-      gl.viewport(0,0,canvas.width,canvas.height);
-      gl.uniform2f(location('texel'),1/width,1/height);
-      gl.uniform1f(location('shore'),shore/height);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.texImage2D(type,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,scene);
-      gl.activeTexture(gl.TEXTURE1);
-      const {cols,rows,slope}=field;
-      gl.texImage2D(type,0,gl.LUMINANCE_ALPHA,cols,rows,0,gl.LUMINANCE_ALPHA,gl.UNSIGNED_BYTE,null);
-      return time=>{
-        gl.uniform1f(clock,time);
-        gl.texSubImage2D(type,0,0,0,cols,rows,gl.LUMINANCE_ALPHA,gl.UNSIGNED_BYTE,slope);
-        gl.drawArrays(gl.TRIANGLES,0,3);
-      };
-    };
-  }
-
-  // 无 WebGL（或本地文件不允许上传纹理）时分块移动原画，仍沿用同一片波场。
-  function canvasWater(canvas) {
+  // 只计算池面：一个格子宽四像素、高两像素，圆波在俯视的水面上呈椭圆。
+  function waterField(canvas,image){
     const ctx=canvas.getContext('2d');
-    return (scene,field,width,height,shore)=>{
-      canvas.width=scene.width;
-      canvas.height=Math.round(scene.height*(1-shore/height));
-      canvas.style.top=`${shore}px`;
-      canvas.style.height=`${height-shore}px`;
-      const {cols,rows,slope}=field;
-      const dx=canvas.width/cols,dy=canvas.height/rows;
-      const shoreY=Math.round(scene.height*shore/height);
-      return ()=>{
-        ctx.clearRect(0,0,canvas.width,canvas.height);
-        ctx.save();
-        ctx.beginPath();
-        const left=[],right=[];
-        for(let i=0;i<=80;i++){
-          const x=i/80,edge=pondEdges(x);
-          left.push([x*canvas.width,(edge.top-shore/height)/(1-shore/height)*canvas.height]);
-          right.push([x*canvas.width,(edge.bottom-shore/height)/(1-shore/height)*canvas.height]);
+    const x0=350,y0=480,cols=126,rows=128;
+    let height=new Float32Array(cols*rows),last=height.slice();
+    const wet=[],mask=new Uint8Array(cols*rows);
+    canvas.width=canvas.height=size;
+    for(let j=1;j<rows-1;j++){
+      for(let i=1;i<cols-1;i++){
+        if(ctx.isPointInPath(pond,x0+4*i+2,y0+2*j+1)){
+          mask[j*cols+i]=1;
+          wet.push(j*cols+i);
         }
-        ctx.moveTo(...left[0]);
-        for(let i=1;i<left.length;i++)ctx.lineTo(...left[i]);
-        for(let i=right.length-1;i>=0;i--)ctx.lineTo(...right[i]);
-        ctx.closePath();
-        ctx.clip();
-        ctx.drawImage(scene,0,shoreY,scene.width,scene.height-shoreY,0,0,canvas.width,canvas.height);
-        for(let j=1;j<rows-1;j++){
-          const sceneY=shore/height+(1-shore/height)*j/(rows-1);
-          for(let i=1;i<cols-1;i++){
-            const sceneX=i/(cols-1);
-            const shape=pondCoverage(sceneX,sceneY);
-            if(shape<.08)continue;
-            const index=(j*cols+i)*2;
-            const sx=(slope[index]-128)/12,sy=(slope[index+1]-128)/18;
-            if(Math.abs(sx)+Math.abs(sy)<.35)continue;
-            const x=Math.floor(i*dx),y=Math.floor(j*dy);
-            ctx.drawImage(scene,x+sx,shoreY+y+sy,dx+1,dy+1,x,y,dx+1,dy+1);
-          }
+      }
+    }
+    ctx.setTransform(-1,0,0,1,right,0);
+    ctx.clip(pond);
+    function drop(x,y,power){
+      const u=(x-x0)/4,v=(y-y0)/2;
+      for(let j=Math.max(1,Math.floor(v)-4);j<=Math.min(rows-2,v+4);j++){
+        for(let i=Math.max(1,Math.floor(u)-4);i<=Math.min(cols-2,u+4);i++){
+          if(!mask[j*cols+i])continue;
+          const d=(i-u)**2+(j-v)**2;
+          height[j*cols+i]+=power*Math.exp(-d*.34);
         }
-        ctx.restore();
-      };
-    };
+      }
+    }
+    function step(){
+      for(let k=0;k<wet.length;k++){
+        const i=wet[k];
+        const near=height[i-1]+height[i+1]+height[i-cols]+height[i+cols];
+        last[i]=.971*(.44*near+.24*height[i]-last[i]);
+      }
+      [height,last]=[last,height];
+    }
+    // 从底画取样，不读回图片像素，本地双击打开时也可以拨水。
+    function draw(){
+      step();
+      step();
+      ctx.clearRect(x0,y0,cols*4,rows*2);
+      for(let k=0;k<wet.length;k++){
+        const i=wet[k];
+        const dx=height[i+1]-height[i-1],dy=height[i+cols]-height[i-cols];
+        // 小于半个原画像素的偏移交给底画，避开拨水尾声的大量零碎重绘。
+        if(Math.abs(dx)+Math.abs(dy)<.23)continue;
+        const x=x0+(i%cols)*4,y=y0+Math.floor(i/cols)*2;
+        ctx.drawImage(image,x+clamp(dx*2.5,-7,7),y+clamp(dy*1.7,-4,4),4,2,x,y,4,2);
+      }
+    }
+    return {drop,draw};
   }
 
   window.createStudyRiver=home=>{
-    const scene=home.querySelector('.study-landscape');
+    const windowBox=home.querySelector('.study-river');
+    const image=windowBox.querySelector('.study-landscape');
+    const surface=windowBox.querySelector('.study-current');
+    const weather=windowBox.querySelector('.study-weather');
     const hint=home.querySelector('.study-ripple-hint');
-    let surface=home.querySelector('.study-current');
-    let active=false,images,loading,renderer,field,draw,width,height,shore;
-    let lastPoint,frame=0,lastTime=0,elapsed=0,nextDrop=1.2;
-    function tick(now) {
+    const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+    const ctx=weather.getContext('2d');
+    const rings=[],petals=[];
+    let active=false,frame=0,water,elapsed=0,lastTime=0,nextDrop=0,nextBloom=0,nextTrail=0,previous;
+    const rain=Array.from({length:82},()=>({
+      x:between(-40,850),y:between(-60,768),speed:between(390,700),length:between(9,29)
+    }));
+    // 远处石岸与近处台阶之间的落点，均在圆窗可见范围内。
+    function landing(){
+      const x=between(449,751);
+      const top=x<507?579:x<629?556:539;
+      return {x,y:between(top,Math.min(624+(x-510)*.12,369+Math.sqrt(378**2-(x-470)**2)))};
+    }
+    function ripple(x,y,power){
+      water.drop(x,y,power);
+      if(rings.length>=18)rings.shift();
+      rings.push({x,y,start:elapsed,power});
+    }
+    function drawRings(){
+      ctx.save();
+      ctx.clip(pond);
+      for(let i=rings.length-1;i>=0;i--){
+        const {x,y,start,power}=rings[i];
+        const strong=power>3;
+        const age=(elapsed-start)/(strong?1.52:.94);
+        if(age>=1){rings.splice(i,1);continue;}
+        const radius=2+(strong?122:37)*(1-(1-age)**1.4);
+        ctx.globalAlpha=(1-age)**1.6*(strong?.91:.63);
+        ctx.lineWidth=strong?1.7:1.15;
+        for(const r of [radius,radius-(strong?15:8)]){
+          if(r<=0)continue;
+          ctx.beginPath();
+          ctx.ellipse(x,y+1.25,r,r*.32,0,.1,Math.PI+.5);
+          ctx.strokeStyle='#38595895';
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(x,y,r,r*.32,0,-.8,Math.PI+.84);
+          ctx.strokeStyle='#fffae8';
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    function bloom(age=0){
+      if(petals.length>=13)return;
+      const branch=between(231,528);
+      petals.push({
+        x:branch,y:branch*.48+between(44,126),target:landing(),
+        phase:between(0,tau),width:between(4.1,7.2),start:elapsed-age,
+        duration:between(4.4,6.9),floating:false
+      });
+    }
+    function drawPetals(){
+      for(let i=petals.length-1;i>=0;i--){
+        const petal=petals[i],{x,y,start,phase,duration,width,target}=petal;
+        const age=elapsed-start,rest=age-duration;
+        if(rest>2){petals.splice(i,1);continue;}
+        const t=Math.min(age/duration,1),sway=Math.sin(age*3.4+phase)*Math.sin(Math.PI*t);
+        if(rest>=0 && !petal.floating){
+          petal.floating=true;
+          ripple(target.x,target.y,1.8);
+        }
+        ctx.save();
+        ctx.translate(x+(target.x-x)*t+38*sway+Math.max(0,rest)*5,y+(target.y-y)*t+9*sway);
+        ctx.rotate(rest<0?phase+age*1.6:-.12+.13*Math.sin(age*2));
+        ctx.scale(width,width*(rest<0?.17+.53*Math.abs(Math.cos(age*3+phase)):.32));
+        ctx.globalAlpha=.91*Math.min(1,age*2,2-rest);
+        ctx.beginPath();
+        ctx.moveTo(-1,.29);
+        ctx.bezierCurveTo(-.67,-1.23,.09,-1.07,.42,-.64);
+        ctx.bezierCurveTo(1.3,-.72,1.28,.42,.56,.66);
+        ctx.quadraticCurveTo(-.26,1,-1,.29);
+        ctx.fillStyle=width>5.3?'#cb6b58':'#e59d83';
+        ctx.fill();
+        ctx.fillStyle='#fad0ac';
+        ctx.beginPath();
+        ctx.moveTo(-1,.29);
+        ctx.quadraticCurveTo(.65,-.12,.89,-.36);
+        ctx.quadraticCurveTo(.99,.82,-1,.29);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    function drawRain(dt){
+      ctx.beginPath();
+      for(const streak of rain){
+        streak.y+=streak.speed*dt;
+        if(streak.y>size){streak.y=-36;streak.x=between(-40,850);}
+        const {x,y,length}=streak;
+        const u=x+y*.155;
+        ctx.moveTo(u,y);
+        ctx.lineTo(u+length*.155,y+length);
+      }
+      ctx.lineWidth=1.05;
+      ctx.strokeStyle='#fffef48c';
+      ctx.stroke();
+    }
+    function tick(now){
       frame=requestAnimationFrame(tick);
       if(now-lastTime<1000/32)return;
-      elapsed+=Math.min(.08,(now-lastTime)/1000);
+      const dt=Math.min(.08,(now-lastTime)/1000);
+      elapsed+=dt;
       lastTime=now;
       if(elapsed>=nextDrop){
-        field.drop(.47+Math.random()*.47,.19+Math.random()*.54,1.5);
-        nextDrop=elapsed+2.4+Math.random()*2;
+        const {x,y}=landing();
+        ripple(x,y,between(.64,1.34));
+        nextDrop=elapsed+between(.16,.41);
       }
-      field.step();
-      field.step();
-      draw(elapsed);
-    }
-    function fallback(){
-      const plain=surface.cloneNode(false);
-      surface.replaceWith(plain);
-      surface=plain;
-      renderer=canvasWater(surface);
-    }
-    function resize() {
-      if(!active||!images||document.hidden)return;
-      width=home.clientWidth;
-      height=home.clientHeight;
-      if(!width||!height)return;
-      shore=paint(scene,images,width,height);
-      home.style.setProperty('--water-height',`${height-shore}px`);
-      if(reduced.matches)return;
-      if(!renderer){
-        if(location.protocol!=='file:')renderer=refract(surface);
-        if(!renderer)fallback();
-        else surface.addEventListener('webglcontextlost',()=>{fallback();sync();},{once:true});
-      }
-      field=waves(width,height-shore);
-      draw=renderer(scene,field,width,height,shore);
-      draw(elapsed);
-      if(!frame)frame=requestAnimationFrame(tick);
+      if(elapsed>=nextBloom){bloom();nextBloom=elapsed+between(1.16,2.1);}
+      ctx.clearRect(right-size,0,size,size);
+      drawRain(dt);
+      drawPetals();
+      water.draw();
+      drawRings();
     }
     function sync(){
       cancelAnimationFrame(frame);
       frame=0;
-      lastPoint=null;
-      surface.hidden=hint.hidden=!active||reduced.matches||!images;
-      if(!active||document.hidden)return;
-      if(!images){
-        if(loading)return;
-        loading=true;
-        Promise.all(['recite-rain-courtyard'].map(async name=>{
-          const image=new Image();
-          image.src=`../assets/image/${name}.jpg`;
-          await image.decode();
-          return image;
-        })).then(loaded=>{images=loaded;sync();}).catch(()=>{loading=false;});
-        return;
+      previous=null;
+      const run=active&&!reduced.matches&&!document.hidden&&image.naturalWidth>0;
+      surface.hidden=weather.hidden=hint.hidden=!run;
+      if(!run)return;
+      if(!water){
+        water=waterField(surface,image);
+        weather.width=weather.height=size;
+        ctx.setTransform(-1,0,0,1,right,0);
+        for(const age of [1.8,3.2,4])bloom(age);
       }
       lastTime=performance.now();
-      resize();
+      frame=requestAnimationFrame(tick);
     }
-    function disturb(event) {
-      if(!frame||event.target.closest('a')){lastPoint=null;return;}
-      const box=home.getBoundingClientRect();
-      const x=(event.clientX-box.left)/width,y=(event.clientY-box.top-shore)/(height-shore);
-      if(y<=0||y>=1){lastPoint=null;return;}
-      const sceneY=shore/height+y*(1-shore/height);
-      if(pondCoverage(x,sceneY)<.1){lastPoint=null;return;}
-      const press=event.type==='pointerdown';
-      const from=press||!lastPoint ? {x,y} : lastPoint;
-      const distance=Math.hypot((x-from.x)*width,(y-from.y)*(height-shore));
-      if(!press&&lastPoint&&distance<4)return;
-      const count=clamp(Math.ceil(distance/10),1,12);
-      for(let i=1;i<=count;i++){
-        field.drop(from.x+(x-from.x)*i/count,from.y+(y-from.y)*i/count,press?6.2:1.7);
+    function disturb(event){
+      if(!frame||event.target.closest('a,button'))return;
+      const box=windowBox.getBoundingClientRect();
+      const x=right-(event.clientX-box.left)*size/box.width;
+      const y=(event.clientY-box.top)*size/box.height;
+      if((x-470)**2+(y-384)**2>384**2||!ctx.isPointInPath(pond,right-x,y)){
+        previous=null;
+        return;
       }
-      lastPoint={x,y};
+      if(event.type==='pointerdown')ripple(x,y,6.2);
+      else{
+        const from=previous||{x,y};
+        const distance=Math.hypot(x-from.x,y-from.y);
+        if(previous&&distance<5)return;
+        const count=clamp(Math.ceil(distance/9),1,8);
+        for(let i=1;i<=count;i++)water.drop(from.x+(x-from.x)*i/count,from.y+(y-from.y)*i/count,2.4);
+        if(!previous||elapsed>=nextTrail){ripple(x,y,1.2);nextTrail=elapsed+.17;}
+      }
+      previous={x,y};
       hint.classList.add('is-known');
     }
-    for(const name of ['pointerdown','pointermove'])home.addEventListener(name,disturb,{passive:true});
-    for(const name of ['pointerleave','pointercancel','pointerup'])home.addEventListener(name,()=>{lastPoint=null;});
-    new ResizeObserver(()=>{
-      if(width!==home.clientWidth||height!==home.clientHeight)resize();
-    }).observe(home);
+    home.addEventListener('study:breeze',()=>{
+      if(!frame)return;
+      const {x,y}=landing();
+      ripple(x,y,5.6);
+      bloom();
+      bloom(.4);
+    });
+    for(const type of ['pointerdown','pointermove'])home.addEventListener(type,disturb,{passive:true});
+    for(const type of ['pointerleave','pointercancel','pointerup'])home.addEventListener(type,()=>{previous=null;});
     reduced.addEventListener('change',sync);
     document.addEventListener('visibilitychange',sync);
+    image.addEventListener('load',sync,{once:true});
     return visible=>{active=visible;sync();};
   };
 })();
