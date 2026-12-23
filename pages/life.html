@@ -14,10 +14,10 @@
   <meta property="og:image" content="../assets/image/listen-recitation-background.jpg">
   <meta property="og:locale" content="zh_CN">
   <title>江山旧梦｜一梦江愁·李煜词境</title>
-  <link rel="stylesheet" href="../css/style.css?v=story4">
+  <link rel="stylesheet" href="../css/style.css?v=folio3">
   <link rel="stylesheet" href="../css/umbrella-paper.css?v=2">
-  <script src="../js/script.js?v=story4" defer></script>
-  <script src="../js/ai-guide.js?v=story4" defer></script>
+  <script src="../js/script.js?v=folio3" defer></script>
+  <script src="../js/ai-guide.js?v=years1" defer></script>
   <script src="../js/mode.js?v=f1" defer></script>
 </head>
 <body class="life-page">
@@ -41,16 +41,16 @@
         <source src="../assets/video/listen-hero.mp4?v=f68b" type="video/mp4">
       </video>
       <div class="subhero-copy"><p class="eyebrow">A LIFE IN VERSE · 02</p><h1>月色曾照过<br><em>他的</em>江山。</h1><p>梦里先见一个人。937 到 978，宫灯与囚窗之间，隔着一场回不去的春天。往下走，看他怎样把一生慢慢落进词里。</p></div>
-      <div class="scroll-hint" aria-hidden="true"><i><b></b></i><span class="hint-desktop">滚轮向下 · 沿着时间走</span><span class="hint-touch">向上滑动 · 沿着时间走</span></div>
+      <div class="scroll-hint" aria-hidden="true"><i><b></b></i><span class="hint-desktop">向下滚动 · 看李煜年表</span><span class="hint-touch">向上滑动 · 看李煜年表</span></div>
     </section>
 <!-- 区块二：生平时间线。十段人生节点(937 / 954 / 961 / 964 / 971 / 974 / 975 / 976 / 978 / 978)，每张卡片可点击展开完整故事；此块即钉合舞台的覆盖面板 -->
     <section class="story section-wrap">
-<!-- 叙事容器：左侧为随滚动联动的章节侧栏，右侧为十段人生时间线 -->
-      <div class="timeline-narrative" id="timeline">
-<!-- 章节侧栏：内容由 script.js 依据当前阅读到的段落自动同步（章节序号 / 年份 / 地名 / 标题 / 词句 / 进度） -->
-        <aside class="timeline-scene" aria-label="李煜人生章节">
+      <div class="timeline-narrative" id="timeline" role="region" aria-label="李煜生平年表">
+        <div class="timeline-years" role="tablist" aria-label="选择年份与事迹"></div>
+        <div class="timeline-art" aria-hidden="true">
+          <div class="timeline-scene">
 <!-- 章节背景层：按章节年份切换的插图（937/961/975/978 为旧图，954/964/971/974/976 与 978b 归葬段为新图），由 script.js 按当前年份或 sceneKey 切换 is-active，旧的渐隐、新的缓放渐显 -->
-          <div class="timeline-scene-bg" data-year="937" aria-hidden="true"></div>
+          <div class="timeline-scene-bg is-active" data-year="937" aria-hidden="true"></div>
           <div class="timeline-scene-bg" data-year="954" aria-hidden="true"></div>
           <div class="timeline-scene-bg" data-year="961" aria-hidden="true"></div>
           <div class="timeline-scene-bg" data-year="964" aria-hidden="true"></div>
@@ -60,57 +60,94 @@
           <div class="timeline-scene-bg" data-year="976" aria-hidden="true"></div>
           <div class="timeline-scene-bg" data-year="978" aria-hidden="true"></div>
           <div class="timeline-scene-bg" data-year="978b" aria-hidden="true"></div>
-<!-- 侧栏装饰：竖排「南唐」印记，纯装饰不对读屏软件播报 -->
-          <div class="timeline-scene-art" aria-hidden="true"><span>南唐</span><i></i></div>
-<!-- 侧栏文案区：aria-live 让章节切换时读屏软件也能感知 -->
-          <div class="timeline-scene-copy" aria-live="polite" aria-atomic="true">
-            <span class="timeline-scene-kicker">A LIFE IN VERSE · CHAPTER 01</span>
-            <span class="timeline-scene-year">937</span>
-            <span class="timeline-scene-label">金陵 · 初生</span>
-            <h2>生于南唐，长于宫苑</h2>
-            <blockquote>“晚妆初了明肌雪，<br>春殿嫔娥鱼贯列。”</blockquote>
-<!-- 章节计数与十段进度指示：is-current 为当前章，is-complete 为已读章（十枚 span 对应十段） -->
-            <div class="timeline-scene-footer"><span class="timeline-scene-count">01 <i>/ 10</i></span><div class="timeline-scene-progress" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
           </div>
-        </aside>
-<!-- 时间线主体：十个年份节点，滚动时当前段落会被高亮并同步到左侧侧栏 -->
+        </div>
         <div class="timeline">
 <!-- 937：金陵初生 -->
-        <article class="timeline-item" id="y937"><span class="timeline-year">937</span><div class="timeline-dot"></div><div class="timeline-card" role="button" tabindex="0" aria-haspopup="dialog" aria-label="展开李煜出生与南唐宫廷生活的故事"><span class="timeline-label">金陵 · 初生</span><h3>生于南唐，长于宫苑</h3><p>七夕生于金陵宫苑，初名从嘉，丰额骈齿、一目重瞳。祖辈开创的江南文脉与宫苑繁华，成为他早期词作绮丽底色。</p><span class="timeline-quote">“红日已高三丈透，金炉次第添香兽。”</span><span class="timeline-open-hint">点击展开故事 <span aria-hidden="true">↗</span></span></div></article>
+          <article class="timeline-item" id="y937">
+            <header><span class="timeline-year">937</span><span class="timeline-label">金陵 · 初生</span></header>
+            <h2>生于南唐，长于宫苑</h2>
+            <blockquote class="timeline-quote">“红日已高三丈透，金炉次第添香兽。”</blockquote>
+            <p>七夕生于金陵宫苑，初名从嘉，丰额骈齿、一目重瞳。祖辈开创的江南文脉与宫苑繁华，成为他早期词作绮丽底色。</p>
+            <button type="button" class="timeline-card" aria-haspopup="dialog" aria-label="展开李煜出生与南唐宫廷生活的故事">展开故事<span aria-hidden="true">↗</span></button>
+          </article>
 <!-- 954：东宫琴瑟（迎娶大周后娥皇） -->
-        <article class="timeline-item" id="y954"><span class="timeline-year">954</span><div class="timeline-dot"></div><div class="timeline-card" role="button" tabindex="0" aria-haspopup="dialog" aria-label="展开李煜与大周后琴瑟和鸣的故事"><span class="timeline-label">东宫 · 琴瑟</span><h3>娥皇入府，丝竹正欢</h3><p>十八岁迎娶周宗长女娥皇。她通书史、善音律，两人重订《霓裳羽衣》残谱，词曲相和——这是李煜一生最明亮的时光。</p><span class="timeline-quote">“烂嚼红茸，笑向檀郎唾。”</span><span class="timeline-open-hint">点击展开故事 <span aria-hidden="true">↗</span></span></div></article>
+          <article class="timeline-item" id="y954">
+            <header><span class="timeline-year">954</span><span class="timeline-label">东宫 · 琴瑟</span></header>
+            <h2>娥皇入府，丝竹正欢</h2>
+            <blockquote class="timeline-quote">“烂嚼红茸，笑向檀郎唾。”</blockquote>
+            <p>十八岁迎娶周宗长女娥皇。她通书史、善音律，两人重订《霓裳羽衣》残谱，词曲相和——这是李煜一生最明亮的时光。</p>
+            <button type="button" class="timeline-card" aria-haspopup="dialog" aria-label="展开李煜与大周后琴瑟和鸣的故事">展开故事<span aria-hidden="true">↗</span></button>
+          </article>
 <!-- 961：南唐即位 -->
-        <article class="timeline-item" id="y961"><span class="timeline-year">961</span><div class="timeline-dot"></div><div class="timeline-card" role="button" tabindex="0" aria-haspopup="dialog" aria-label="展开李煜继位与南唐局势的故事"><span class="timeline-label">南唐 · 即位</span><h3>仓促登上帝位</h3><p>长兄暴卒，中主迁都洪州后病逝，二十五岁的李煜在金陵柩前即位。宋朝新立、岁贡称臣，词里仍有春殿嫔娥，纸下已见愁云。</p><span class="timeline-quote">“晚妆初了明肌雪，春殿嫔娥鱼贯列。”</span><span class="timeline-open-hint">点击展开故事 <span aria-hidden="true">↗</span></span></div></article>
+          <article class="timeline-item" id="y961">
+            <header><span class="timeline-year">961</span><span class="timeline-label">南唐 · 即位</span></header>
+            <h2>仓促登上帝位</h2>
+            <blockquote class="timeline-quote">“晚妆初了明肌雪，春殿嫔娥鱼贯列。”</blockquote>
+            <p>长兄暴卒，中主迁都洪州后病逝，二十五岁的李煜在金陵柩前即位。宋朝新立、岁贡称臣，词里仍有春殿嫔娥，纸下已见愁云。</p>
+            <button type="button" class="timeline-card" aria-haspopup="dialog" aria-label="展开李煜继位与南唐局势的故事">展开故事<span aria-hidden="true">↗</span></button>
+          </article>
 <!-- 964：昭惠长恨（大周后与幼子相继离世） -->
-        <article class="timeline-item" id="y964"><span class="timeline-year">964</span><div class="timeline-dot"></div><div class="timeline-card" role="button" tabindex="0" aria-haspopup="dialog" aria-label="展开大周后病逝与李煜悼亡的故事"><span class="timeline-label">昭惠 · 长恨</span><h3>大周后逝，仲宣夭折</h3><p>昭惠周后病逝，幼子仲宣同年夭折。李煜哀悼骨立，亲写诔文自署「鳏夫煜」——词自此多了一层追忆与空凉。</p><span class="timeline-quote">“别来春半，触目愁肠断。”</span><span class="timeline-open-hint">点击展开故事 <span aria-hidden="true">↗</span></span></div></article>
+          <article class="timeline-item" id="y964">
+            <header><span class="timeline-year">964</span><span class="timeline-label">昭惠 · 长恨</span></header>
+            <h2>大周后逝，仲宣夭折</h2>
+            <blockquote class="timeline-quote">“别来春半，触目愁肠断。”</blockquote>
+            <p>昭惠周后病逝，幼子仲宣同年夭折。李煜哀悼骨立，亲写诔文自署「鳏夫煜」——词自此多了一层追忆与空凉。</p>
+            <button type="button" class="timeline-card" aria-haspopup="dialog" aria-label="展开大周后病逝与李煜悼亡的故事">展开故事<span aria-hidden="true">↗</span></button>
+          </article>
 <!-- 971：江南去号（削去唐号、改称江南国主） -->
-        <article class="timeline-item" id="y971"><span class="timeline-year">971</span><div class="timeline-dot"></div><div class="timeline-card" role="button" tabindex="0" aria-haspopup="dialog" aria-label="展开李煜去号称江南国主的故事"><span class="timeline-label">江南 · 去号</span><h3>去唐号，称江南国主</h3><p>弟从善入贡被扣，李煜上表削去唐号、改称「江南国主」，贬损仪制、岁贡不绝——宫殿可以改小，宋军南下的脚步却改不了。</p><span class="timeline-quote">“还似旧时游上苑，车如流水马如龙。”</span><span class="timeline-open-hint">点击展开故事 <span aria-hidden="true">↗</span></span></div></article>
+          <article class="timeline-item" id="y971">
+            <header><span class="timeline-year">971</span><span class="timeline-label">江南 · 去号</span></header>
+            <h2>去唐号，称江南国主</h2>
+            <blockquote class="timeline-quote">“还似旧时游上苑，车如流水马如龙。”</blockquote>
+            <p>弟从善入贡被扣，李煜上表削去唐号、改称「江南国主」，贬损仪制、岁贡不绝——宫殿可以改小，宋军南下的脚步却改不了。</p>
+            <button type="button" class="timeline-card" aria-haspopup="dialog" aria-label="展开李煜去号称江南国主的故事">展开故事<span aria-hidden="true">↗</span></button>
+          </article>
 <!-- 974：采石浮桥（宋军踏浮桥渡江） -->
-        <article class="timeline-item" id="y974"><span class="timeline-year">974</span><div class="timeline-dot"></div><div class="timeline-card" role="button" tabindex="0" aria-haspopup="dialog" aria-label="展开采石矶浮桥与宋军渡江的故事"><span class="timeline-label">采石 · 浮桥</span><h3>大军踏江，金陵成孤岛</h3><p>樊若水于采石矶测江架桥，曹彬、潘美大军踏浮桥渡江。三千里地山河，挡不住一道浮桥，金陵从此孤悬、围城日蹙。</p><span class="timeline-quote">“四十年来家国，三千里地山河。”</span><span class="timeline-open-hint">点击展开故事 <span aria-hidden="true">↗</span></span></div></article>
+          <article class="timeline-item" id="y974">
+            <header><span class="timeline-year">974</span><span class="timeline-label">采石 · 浮桥</span></header>
+            <h2>大军踏江，金陵成孤岛</h2>
+            <blockquote class="timeline-quote">“四十年来家国，三千里地山河。”</blockquote>
+            <p>樊若水于采石矶测江架桥，曹彬、潘美大军踏浮桥渡江。三千里地山河，挡不住一道浮桥，金陵从此孤悬、围城日蹙。</p>
+            <button type="button" class="timeline-card" aria-haspopup="dialog" aria-label="展开采石矶浮桥与宋军渡江的故事">展开故事<span aria-hidden="true">↗</span></button>
+          </article>
 <!-- 975：金陵城破（肉袒出降、辞庙北上） -->
-        <article class="timeline-item" id="y975"><span class="timeline-year">975</span><div class="timeline-dot"></div><div class="timeline-card" role="button" tabindex="0" aria-haspopup="dialog" aria-label="展开金陵陷落与李煜被俘的故事"><span class="timeline-label">金陵 · 城破</span><h3>故国山河，一朝易主</h3><p>围城经年，城破之日李煜肉袒出降。教坊乐工奏别离歌相送，他挥泪对宫娥——四十年家国，一朝画上句点。</p><span class="timeline-quote">“最是仓皇辞庙日，教坊犹奏别离歌。”</span><span class="timeline-open-hint">点击展开故事 <span aria-hidden="true">↗</span></span></div></article>
+          <article class="timeline-item" id="y975">
+            <header><span class="timeline-year">975</span><span class="timeline-label">金陵 · 城破</span></header>
+            <h2>故国山河，一朝易主</h2>
+            <blockquote class="timeline-quote">“最是仓皇辞庙日，教坊犹奏别离歌。”</blockquote>
+            <p>围城经年，城破之日李煜肉袒出降。教坊乐工奏别离歌相送，他挥泪对宫娥——四十年家国，一朝画上句点。</p>
+            <button type="button" class="timeline-card" aria-haspopup="dialog" aria-label="展开金陵陷落与李煜被俘的故事">展开故事<span aria-hidden="true">↗</span></button>
+          </article>
 <!-- 976：汴京囚居（违命侯岁月） -->
-        <article class="timeline-item" id="y976"><span class="timeline-year">976</span><div class="timeline-dot"></div><div class="timeline-card" role="button" tabindex="0" aria-haspopup="dialog" aria-label="展开汴京囚居与违命侯岁月的故事"><span class="timeline-label">汴京 · 囚居</span><h3>违命侯，泪洗面</h3><p>押至汴京，封「违命侯」。深院梧桐、月如弯钩，故国只在梦里。他自言「此中日夕，只以眼泪洗面」，词却在这一时期臻于巅峰。</p><span class="timeline-quote">“无言独上西楼，月如钩。”</span><span class="timeline-open-hint">点击展开故事 <span aria-hidden="true">↗</span></span></div></article>
+          <article class="timeline-item" id="y976">
+            <header><span class="timeline-year">976</span><span class="timeline-label">汴京 · 囚居</span></header>
+            <h2>违命侯，泪洗面</h2>
+            <blockquote class="timeline-quote">“无言独上西楼，月如钩。”</blockquote>
+            <p>押至汴京，封「违命侯」。深院梧桐、月如弯钩，故国只在梦里。他自言「此中日夕，只以眼泪洗面」，词却在这一时期臻于巅峰。</p>
+            <button type="button" class="timeline-card" aria-haspopup="dialog" aria-label="展开汴京囚居与违命侯岁月的故事">展开故事<span aria-hidden="true">↗</span></button>
+          </article>
 <!-- 978（上）：七夕绝唱（作《虞美人》，词成人逝） -->
-        <article class="timeline-item" id="y978"><span class="timeline-year">978</span><div class="timeline-dot"></div><div class="timeline-card" role="button" tabindex="0" aria-haspopup="dialog" aria-label="展开七夕绝唱与李煜之死的故事"><span class="timeline-label">七夕 · 绝唱</span><h3>一江春水，词成人逝</h3><p>四十二岁生辰之夜，与故臣小酌，作《虞美人》。声闻于外，是夜暴卒——世传赐牵机药。词成而人逝，绝唱自此不朽。</p><span class="timeline-quote">“问君能有几多愁？恰似一江春水向东流。”</span><span class="timeline-open-hint">点击展开故事 <span aria-hidden="true">↗</span></span></div></article>
+          <article class="timeline-item" id="y978">
+            <header><span class="timeline-year">978</span><span class="timeline-label">七夕 · 绝唱</span></header>
+            <h2>一江春水，词成人逝</h2>
+            <blockquote class="timeline-quote">“问君能有几多愁？恰似一江春水向东流。”</blockquote>
+            <p>四十二岁生辰之夜，与故臣小酌，作《虞美人》。声闻于外，是夜暴卒——世传赐牵机药。词成而人逝，绝唱自此不朽。</p>
+            <button type="button" class="timeline-card" aria-haspopup="dialog" aria-label="展开七夕绝唱与李煜之死的故事">展开故事<span aria-hidden="true">↗</span></button>
+          </article>
 <!-- 978（下）：北邙归处（以王礼归葬，词心不朽） -->
-        <article class="timeline-item" id="y978b" data-scene-key="978b"><span class="timeline-year">978</span><div class="timeline-dot"></div><div class="timeline-card" role="button" tabindex="0" aria-haspopup="dialog" aria-label="展开北邙归葬与词心不朽的故事"><span class="timeline-label">北邙 · 归处</span><h3>王礼归葬，词心不朽</h3><p>以王礼葬于洛阳北邙山，小周后哀毁骨立、未几亦逝，相继归葬。词人已逝，而词心越过千年，仍在抵达每一个读者。</p><span class="timeline-quote">“流水落花春去也，天上人间。”</span><span class="timeline-open-hint">点击展开故事 <span aria-hidden="true">↗</span></span></div></article>
-<!-- 尽头导读：时间轴的竖线走到末站后不再收束，而是漫成一团墨、落成两行墨字，提示去右侧「水墨行迹」（is-on 由脚本点亮） -->
-        <div class="trail-guide">
-          <!-- 枯枝：由时间轴竖线长出，几根细枝向右探入文字区；pathLength 统一为 100，便于用 stroke-dashoffset 做生长动画 -->
-          <svg class="trail-branch" viewBox="0 0 300 220" aria-hidden="true" focusable="false">
-            <path pathLength="100" d="M0 0 C0 12 1 22 2 34"/>
-            <path pathLength="100" d="M0 2 C12 6 24 10 34 14"/>
-            <path pathLength="100" d="M0 10 C10 20 20 32 34 44"/>
-            <path pathLength="100" d="M0 18 C12 44 24 68 34 94"/>
-            <path pathLength="100" d="M15 28 C18 24 20 21 22 18"/>
-            <path pathLength="100" d="M16 54 C19 50 21 47 23 43"/>
-          </svg>
-          <span class="trail-guide-dot" aria-hidden="true"></span>
-          <span class="trail-guide-kicker">A LIFE WELL WALKED · 这一生，走完了</span>
-          <p class="trail-guide-line">故事在 978 年落笔，梦在这里断了一截；剩下的路，在画里。</p>
-          <p class="trail-guide-line">点页面右侧的「江山旧梦」侧签，去<em>水墨行迹</em>，顺着他的脚步把南唐走一遍<span class="trail-guide-arrow" aria-hidden="true">→</span></p>
-        </div>
+          <article class="timeline-item" id="y978b" data-scene-key="978b">
+            <header><span class="timeline-year">978</span><span class="timeline-label">北邙 · 归处</span></header>
+            <h2>王礼归葬，词心不朽</h2>
+            <blockquote class="timeline-quote">“流水落花春去也，天上人间。”</blockquote>
+            <p>以王礼葬于洛阳北邙山，小周后哀毁骨立、未几亦逝，相继归葬。词人已逝，而词心越过千年，仍在抵达每一个读者。</p>
+            <button type="button" class="timeline-card" aria-haspopup="dialog" aria-label="展开北邙归葬与词心不朽的故事">展开故事<span aria-hidden="true">↗</span></button>
+          </article>
+          <div class="timeline-pager" hidden>
+            <button type="button" data-step="-1" aria-label="上一章" title="上一章"><svg viewBox="0 0 26 18" aria-hidden="true"><path d="M24 9H2L10 2M2 9l8 7"/></svg></button>
+            <span class="timeline-count" aria-live="polite" aria-atomic="true"></span>
+            <button type="button" data-step="1" aria-label="下一章" title="下一章"><svg viewBox="0 0 26 18" aria-hidden="true"><path d="M2 9h22l-8-7m8 7-8 7"/></svg></button>
+          </div>
         </div>
       </div>
     </section>

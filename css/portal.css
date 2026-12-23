@@ -128,7 +128,8 @@ main{flex:1;display:flex;flex-direction:column}
 .scene{display:flex;align-items:center;flex:1;padding:4vh 0 5vh 9.4%}
 .inscription{position:relative;max-width:100%}
 .era{display:flex;align-items:center;gap:14px;font-size:clamp(15px,1.2vw,22px);color:#e4c696;letter-spacing:.25em}
-.era i{width:clamp(30px,3.2vw,62px);height:1px;background:linear-gradient(90deg,#d4ad71,transparent)}.era time{font: .8em Georgia,serif;letter-spacing:.18em;margin-left:6px;color:#e8d9b8b8}
+.era i{width:clamp(30px,3.2vw,62px);height:1px;background:linear-gradient(90deg,#d4ad71,transparent)}
+.era time{font:.86em/1 "Times New Roman",serif;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap;letter-spacing:.18em;margin-left:6px;color:#e8d9b8b8}
 h1{position:relative;width:clamp(380px,min(40vw,69svh),820px);margin:clamp(22px,3vh,48px) 0 0 -.8vw;line-height:0}
 h1 img{width:100%;aspect-ratio:1260/499;filter:invert(1) sepia(.36) brightness(1.04) drop-shadow(0 3px 12px #08101055)}
 h1 .seal{position:absolute;left:100%;top:54%;font-size:clamp(14px,1.2vw,22px);background:#b44129}

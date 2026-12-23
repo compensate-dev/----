@@ -59,8 +59,8 @@
       lead: "937 到 978，一生不过四十二年。关于这段身世，你可以问我。",
       chips: ["937 到 978 发生了什么", "你为什么守不住南唐", "小周后是个怎样的人", "韩熙载是个怎样的人", "潘佑是怎么死的"],
       hints: [
-        { sel: ".timeline-item", text: "937 年，我出生在金陵。往下走，是我的一生。", question: "你出生那年，南唐是什么样子？" },
-        { sel: ".trail-guide", text: "故事到这里断了一截。剩下的路，你可以问我。", question: "978 年之后，你的故事是怎样的？" },
+        { sel: "#y937", text: "937 年，我出生在金陵。点选年份，看看后来发生了什么。", question: "你出生那年，南唐是什么样子？" },
+        { sel: "#y978b", text: "故事到这里断了一截。剩下的路，你可以问我。", question: "978 年之后，你的故事是怎样的？" },
       ],
       // 段落语境：读到哪一段，快捷问题与解读就跟到哪一段（sel 指向时间轴各节点）
       sections: [
@@ -627,11 +627,15 @@
   // 跟随带路卡：同页走平滑交互（不整页刷新），跨页拼相对站点根的路径
   const followNavigate = (card) => {
     if (card.page === pageKey) {
-      // 同在江山旧梦：滚到对应年份段落
+      // 年份共用同一块画面，先选中，再定位到年表。
       if (card.page === "life" && card.anchor) {
         const el = document.getElementById(card.anchor);
         if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          const timeline = el.closest("#timeline");
+          if (timeline && el.matches(".timeline-item")) {
+            el.dispatchEvent(new Event("timeline:select", { bubbles: true }));
+          }
+          (timeline || el).scrollIntoView({ block: "start" });
           return;
         }
       }
@@ -1493,7 +1497,7 @@
   };
 
   // ---------- 段落语境：读到哪一段，关键词与解读跟到哪一段 ----------
-  // life 等长页：取「离视口中心最近」的段落为正在读的段落；
+  // 年表只跟随当前可见的年份，其他长页取离视口中心最近的段落；
   // map 页没有滚动段落：取笺卡上展开的站点名为正在读的段落。
   // 进入段落时立即换快捷问题；在同一段停留 1.2 秒以上，印章旁才浮出这段的解读
   //（停留门槛防止快速划过时气泡连珠炮；解读内容本地预写，零延迟零花费）
@@ -1537,6 +1541,7 @@
       .map((s) => ({ ...s, el: document.querySelector(s.sel) }))
       .filter((s) => s.el);
     if (!items.length) return;
+    const timeline = pageKey === "life" && document.getElementById("timeline");
     let ticking = false;
     const check = () => {
       ticking = false;
@@ -1544,7 +1549,9 @@
       let best = null;
       let bestDist = Infinity;
       items.forEach((s) => {
+        if (timeline && (s.el.hidden || !s.el.classList.contains("is-active"))) return;
         const rect = s.el.getBoundingClientRect();
+        if (timeline && (!rect.height || rect.bottom <= 0 || rect.top >= window.innerHeight)) return;
         const dist = Math.abs(rect.top + rect.height / 2 - mid);
         if (dist < bestDist) {
           bestDist = dist;
@@ -1552,20 +1559,26 @@
         }
       });
       // 最近的段落也得在大半屏之内才算「正在读」；都不在就恢复页面默认关键词
-      if (best && bestDist < window.innerHeight * 0.75) {
+      if (best && (timeline || bestDist < window.innerHeight * 0.75)) {
         applySection(best);
       } else if (activeKey) {
+        window.clearTimeout(dwellTimer);
         activeKey = "";
         liveChips = null;
         if (body.dataset.ready) renderChips();
       }
     };
-    window.addEventListener("scroll", () => {
+    const scheduleCheck = () => {
       if (!ticking) {
         ticking = true;
         requestAnimationFrame(check);
       }
-    }, { passive: true });
+    };
+    window.addEventListener("scroll", scheduleCheck, { passive: true });
+    if (timeline) {
+      timeline.addEventListener("timeline:change", scheduleCheck);
+      window.addEventListener("resize", scheduleCheck);
+    }
     check();
   };
 

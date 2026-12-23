@@ -1225,6 +1225,7 @@
   });
   // 后退/前进同样整页重载，避免沿用上一页替换过的 DOM 与旧监听
   window.addEventListener("popstate", () => {
+    if (document.getElementById("timeline") && /^#(?:timeline|y\d{3}b?)$/.test(location.hash)) return;
     if (document.querySelector(".finale-audio") && isFinaleAudioPage(location.pathname)) {
       sessionStorage.setItem(finaleAudioTransferKey, "1");
     } else {
@@ -1233,74 +1234,78 @@
     if (location.protocol !== "file:" && location.pathname.endsWith(".html")) location.reload();
   });
 
-  let timelineScrollTicking = false;
-  const updateTimelineNarrative = () => {
-    const timeline = document.querySelector(".timeline");
-    if (!timeline) return;
-    const items = [...timeline.querySelectorAll(".timeline-item")];
-    if (!items.length) return;
-    let progress = timeline.querySelector(".timeline-progress");
-    if (!progress) {
-      progress = document.createElement("span");
-      progress.className = "timeline-progress";
-      progress.setAttribute("aria-hidden", "true");
-      timeline.append(progress);
-    }
-    const timelineBounds = timeline.getBoundingClientRect();
-    const readingLine = window.innerHeight * 0.46;
-    const progressAmount = Math.min(1, Math.max(0, (readingLine - timelineBounds.top) / timelineBounds.height));
-    timeline.style.setProperty("--narrative-progress", String(progressAmount));
-    let activeIndex = 0;
-    let nearestDistance = Infinity;
-    items.forEach((item, index) => {
-      const bounds = item.getBoundingClientRect();
-      const distance = Math.abs((bounds.top + bounds.bottom) / 2 - readingLine);
-      if (distance < nearestDistance) {
-        nearestDistance = distance;
-        activeIndex = index;
-      }
+  const initializeTimeline = () => {
+    const root = document.querySelector(".timeline-narrative");
+    if (!root) return;
+    const rail = root.querySelector(".timeline-years");
+    const pager = root.querySelector(".timeline-pager");
+    const items = [...root.querySelectorAll(".timeline-item")];
+    const paintings = root.querySelectorAll(".timeline-scene-bg");
+    const count = root.querySelector(".timeline-count");
+    let current = -1;
+
+    const tabs = items.map((item, index) => {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.id = `tab-${item.id}`;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-controls", item.id);
+      item.setAttribute("role", "tabpanel");
+      item.setAttribute("aria-labelledby", tab.id);
+      const eventName = document.createElement("span");
+      eventName.textContent = item.querySelector(".timeline-label").textContent.split("·").pop().trim();
+      tab.append(item.querySelector(".timeline-year").textContent, eventName);
+      tab.addEventListener("click", () => select(index));
+      rail.append(tab);
+      return tab;
     });
-    items.forEach((item, index) => item.classList.toggle("is-active", index === activeIndex));
-    const scene = document.querySelector(".timeline-scene");
-    if (!scene || Number(scene.dataset.activeIndex) === activeIndex) return;
-    scene.dataset.activeIndex = String(activeIndex);
-    scene.dataset.chapter = String(activeIndex + 1);
-    const activeItem = items[activeIndex];
-    const year = activeItem.querySelector(".timeline-year")?.textContent.trim();
-    // 同一年可能有两段故事（978 七夕绝唱 / 北邙归葬），优先用 item 上的 sceneKey 取场景图
-    const bgKey = activeItem.dataset.sceneKey || year;
-    scene.querySelectorAll(".timeline-scene-bg").forEach((bg) => bg.classList.toggle("is-active", bg.dataset.year === bgKey));
-    const label = activeItem.querySelector(".timeline-label")?.textContent.trim();
-    const title = activeItem.querySelector(".timeline-card h3")?.textContent.trim();
-    const quote = activeItem.querySelector(".timeline-quote")?.textContent.trim();
-    const copy = scene.querySelector(".timeline-scene-copy");
-    copy?.classList.add("is-changing");
-    window.setTimeout(() => {
-      scene.querySelector(".timeline-scene-year").textContent = year || "";
-      scene.querySelector(".timeline-scene-label").textContent = label || "";
-      scene.querySelector(".timeline-scene-copy h2").textContent = title || "";
-      scene.querySelector(".timeline-scene-copy blockquote").textContent = quote || "";
-      const count = scene.querySelector(".timeline-scene-count");
-      count.firstChild.textContent = `${String(activeIndex + 1).padStart(2, "0")} `;
-      count.querySelector("i").textContent = `/ ${String(items.length).padStart(2, "0")}`;
-      scene.querySelector(".timeline-scene-kicker").textContent = `A LIFE IN VERSE · CHAPTER ${String(activeIndex + 1).padStart(2, "0")}`;
-      scene.querySelectorAll(".timeline-scene-progress span").forEach((segment, index) => {
-        segment.classList.toggle("is-current", index === activeIndex);
-        segment.classList.toggle("is-complete", index < activeIndex);
+    function select(index, updateAddress = true) {
+      if (!items[index] || current === index) return;
+      current = index;
+      const active = items[index];
+      items.forEach((item, i) => {
+        item.hidden = i !== index;
+        item.classList.toggle("is-active", i === index);
+        tabs[i].tabIndex = i === index ? 0 : -1;
+        tabs[i].setAttribute("aria-selected", String(i === index));
       });
-      copy?.classList.remove("is-changing");
-    }, 120);
-  };
-  const scheduleTimelineNarrativeUpdate = () => {
-    if (timelineScrollTicking) return;
-    timelineScrollTicking = true;
-    window.requestAnimationFrame(() => {
-      updateTimelineNarrative();
-      timelineScrollTicking = false;
+      // 七夕绝唱与北邙归葬同在 978 年，沿用各自的插图与深链接。
+      const key = active.dataset.sceneKey || active.querySelector(".timeline-year").textContent;
+      paintings.forEach(bg => bg.classList.toggle("is-active", bg.dataset.year === key));
+      count.textContent = `${String(index + 1).padStart(2, "0")} / ${items.length}`;
+      for (const button of pager.querySelectorAll("button")) {
+        button.disabled = !items[index + Number(button.dataset.step)];
+      }
+      if (updateAddress) history.replaceState(history.state, "", `#${active.id}`);
+      root.dispatchEvent(new Event("timeline:change", { bubbles: true }));
+    }
+    rail.addEventListener("keydown", event => {
+      const last = items.length - 1;
+      const next = { ArrowLeft: current ? current - 1 : last, ArrowRight: current === last ? 0 : current + 1, Home: 0, End: last }[event.key];
+      if (next === undefined || event.altKey || event.metaKey || event.ctrlKey) return;
+      event.preventDefault();
+      select(next);
+      tabs[next].focus({ preventScroll: true });
     });
+    pager.addEventListener("click", event => {
+      const button = event.target.closest("[data-step]");
+      if (button) select(current + Number(button.dataset.step));
+    });
+    root.addEventListener("timeline:select", event => select(items.indexOf(event.target)));
+    const selectAnchor = () => {
+      const index = items.findIndex(item => `#${item.id}` === location.hash);
+      if (index >= 0) {
+        select(index, false);
+        // 直接打开年份链接时，浏览器还会原生定位到文章，给上方的年份栏和画面留位。
+        const offset = items[index].getBoundingClientRect().top - root.getBoundingClientRect().top;
+        items[index].style.scrollMarginTop = `${offset + parseFloat(getComputedStyle(root).scrollMarginTop)}px`;
+        root.scrollIntoView({ behavior: "instant", block: "start" });
+      } else if (current === -1 || location.hash === "#timeline") select(0, false);
+    };
+    pager.hidden = false;
+    selectAnchor();
+    window.addEventListener("hashchange", selectAnchor);
   };
-  window.addEventListener("scroll", scheduleTimelineNarrativeUpdate, { passive: true });
-  window.addEventListener("resize", scheduleTimelineNarrativeUpdate);
 
   let revealObserver;
   let scrollUiInitialized = false;
@@ -1361,7 +1366,7 @@
       card.parentNode.insertBefore(layer, card);
       layer.appendChild(card);
     });
-    const revealTargets = document.querySelectorAll(".timeline-item, .poem-card, .media-card, .memory-line article, .intro-card");
+    const revealTargets = document.querySelectorAll(".poem-card, .media-card, .memory-line article, .intro-card");
     if (reducedMotion || !("IntersectionObserver" in window)) {
       revealTargets.forEach((element) => element.classList.add("is-visible"));
       return;
@@ -1382,7 +1387,7 @@
 
     // 滚动视差：给标题与装饰层按视口位置施加 --scroll-y
     if (!reducedMotion) {
-      const parallaxSelector = ".hero h1, .hero .eyebrow, .hero-art, .section-wrap h2, .section-kicker, .closing h2, .memory-lead h2, .bg-parallax, .timeline-narrative .timeline, .timeline-scene, .intro, .story, .afterlife-section, .closing, .screen-world, .poet-portrait, .note-ornament, .echo-quote, .closing-pine";
+      const parallaxSelector = ".hero h1, .hero .eyebrow, .hero-art, .section-wrap:not(.story) h2, .section-kicker, .closing h2, .memory-lead h2, .bg-parallax, .intro, .afterlife-section, .closing, .screen-world, .poet-portrait, .note-ornament, .echo-quote, .closing-pine";
       parallaxElements = Array.from(document.querySelectorAll(parallaxSelector)).map((el) => {
         let speed = "1";
         let cls = "scroll-parallax";
@@ -1392,8 +1397,6 @@
         else if (el.matches(".note-ornament, .echo-quote")) { speed = "0.4"; cls = "scroll-parallax-slow"; }
         else if (el.classList.contains("closing-pine")) { speed = "0.6"; cls = "scroll-parallax"; }
         else if (el.classList.contains("hero-art")) { speed = "0.55"; cls = "hero-art-scroll"; }
-        else if (el.classList.contains("timeline-scene")) { speed = "-0.5"; }
-        else if (el.classList.contains("timeline")) { speed = "0.8"; }
         el.classList.add(cls);
         el.dataset.parallaxSpeed = speed;
         return el;
@@ -1650,15 +1653,10 @@
         attribution.textContent = story.poemNote;
         content.append(quote, attribution);
         dialog.showModal();
+        dialog.scrollTop = 0;
         closeButton.focus();
       };
       card.addEventListener("click", openStory);
-      card.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          openStory();
-        }
-      });
     });
   };
 
@@ -1906,7 +1904,7 @@
   const initializeDepthInteractions = () => {
     if (reducedMotion || window.innerWidth <= 700 || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     /* 悬浮微倾斜 + 轻微放大的作用于这些卡片；首屏主画框 .hero-art 已移出，避免鼠标移到图上时画面突然放大 */
-    document.querySelectorAll(".poem-card, .timeline-card, .memory-line article, .intro-card").forEach((surface) => {
+    document.querySelectorAll(".poem-card, .memory-line article, .intro-card").forEach((surface) => {
       if (surface.dataset.depthInitialized === "true") return;
       surface.dataset.depthInitialized = "true";
       surface.classList.add("depth-surface");
@@ -1957,7 +1955,7 @@
   function initializePageContent() {
   initializeScrollInteractions();
   initializeHeroPointerParallax();
-  updateTimelineNarrative();
+  initializeTimeline();
   initializeBambooLeaves();
   initializeDepthInteractions();
   initializeMagneticButtons();
@@ -2727,24 +2725,6 @@
     });
   })();
 
-  // 时间轴尽头导读：读到最后一段时点亮提示，并让右侧「月色故人 · 水墨行迹」侧签同步提亮（仅月色故人页）
-  (function initializeTrailGuide() {
-    if (!document.body.classList.contains("life-page")) return;
-    const guide = document.querySelector(".trail-guide");
-    if (!guide) return;
-    const mapTab = document.querySelector(".map-tab");
-    // 导读显隐与侧签提亮一起切换，滚回上方时侧签即停止闪动
-    const setOn = (on) => {
-      guide.classList.toggle("is-on", on);
-      if (mapTab) mapTab.classList.toggle("is-call", on);
-    };
-    if (!("IntersectionObserver" in window)) { setOn(true); return; } // 老浏览器直接常显
-    // 导读露出六成即视为「已读到底」，提前半屏就给出提示
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => setOn(entry.isIntersecting));
-    }, { threshold: 0.6 });
-    observer.observe(guide);
-  })();
   }
   initializePageContent();
 })();

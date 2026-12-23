@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" preserveAspectRatio="none">
+  <defs>
+    <!-- 两层宣纸渗边：大笔铺开，细纹只咬住边缘。 -->
+    <filter id="wash" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feTurbulence baseFrequency=".012 .017" numOctaves="4" seed="8" result="pool"/>
+      <feDisplacementMap in="SourceGraphic" in2="pool" scale="134" xChannelSelector="R" yChannelSelector="G" result="stain"/>
+      <feTurbulence baseFrequency=".09 .14" numOctaves="3" seed="2" result="fibres"/>
+      <feDisplacementMap in="stain" in2="fibres" scale="29" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="bloom" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="23"/>
+    </filter>
+    <path id="stroke" d="M-98 158 Q89 45 274 64 T553 85 Q708 94 655 198 T702 379 Q742 441 683 510 T658 646 Q639 730 494 706 T260 755 Q134 801 -98 765Z"/>
+  </defs>
+  <g filter="url(#wash)" fill="white">
+    <use href="#stroke" filter="url(#bloom)" transform="translate(16 -5) scale(1.028 1.014)" opacity=".5"/>
+    <use href="#stroke" opacity=".27"/>
+    <use href="#stroke" filter="url(#bloom)" transform="translate(-35 30) scale(1 .92)"/>
+    <path d="M677 262q14-21 18 1t-18-1m22 35q-18 38 6 33t-6-33M560 728q-27 12-12 22t12-22" opacity=".32"/>
+  </g>
+</svg>
