@@ -11,16 +11,22 @@
 <link rel="stylesheet" href="../css/study.css?v=rain2">
 <link rel="stylesheet" href="../css/ink-gallery.css?v=gallery31">
 <link rel="stylesheet" href="../css/ink-zoom.css">
+<link rel="stylesheet" href="../css/ci-compose.css?v=brocade1">
+<link rel="stylesheet" href="../css/study-tour.css?v=3">
 <script defer src="../js/ci-recital.js"></script>
 <script defer src="../js/ci-reader.js"></script>
 <script defer src="../js/ci-shelf.js?v=story4"></script>
-<script defer src="../js/studio.js"></script>
+<script defer src="../js/ci-patterns.js?v=folio2"></script>
+<script defer src="../js/ci-prosody.js?v=folio3"></script>
+<script defer src="../js/ci-compose.js?v=folio3"></script>
+<script defer src="../js/studio.js?v=folio1"></script>
 <script defer src="../js/ink-collection.js"></script>
 <script defer src="../js/ink-zoom.js"></script>
 <script defer src="../js/ink-intro.js?v=gallery9"></script>
 <script defer src="../js/ink-gallery.js?v=gallery31"></script>
 <script defer src="../js/study-water.js?v=rain1"></script>
-<script defer src="../js/study.js?v=rain2"></script>
+<script defer src="../js/study-tour.js?v=3"></script>
+<script defer src="../js/study.js?v=folio2"></script>
 <script defer src="../js/mode.js"></script></head>
 <body class="studio" data-study="home">
 <div id="inkgate" aria-hidden="true"><i></i></div>
@@ -260,14 +266,71 @@
     <button type="button" class="ci-dismiss" aria-label="关闭吟诵练习" autofocus>×</button>
   </header>
 </dialog>
-<section class="studyhead" id="practice" hidden><small>南唐　·　李煜</small><h1>填词写作</h1><a href="#brush">← 返回书法展厅</a></section>
+<section id="ci-cabinet" aria-labelledby="cw-title" hidden>
+  <div class="cw-mast">
+    <button class="cw-edition" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="1.35" fill="none" aria-hidden="true"><path d="M4 3h16v18H4zM8 3v18M2 7h4m-4 5h4m-4 5h4m5-10h6m-6 4h6m-6 4h4"/></svg>
+      词牌总目
+    </button>
+    <h1 id="cw-title">倚声填词</h1>
+    <button class="cw-free" type="button">自由写作 <span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="cw-shelf" aria-label="选择词牌" role="group">
+    <div class="cw-row"></div>
+  </div>
+  <div class="cw-index">
+    <div class="cw-counter"><b></b><span></span><em></em></div>
+    <div class="cw-browse">
+      <button type="button" data-cw-step="-1" aria-label="上一个词牌">←</button>
+      <button type="button" class="cw-current" aria-live="polite"><strong></strong><span></span></button>
+      <button type="button" data-cw-step="1" aria-label="下一个词牌">→</button>
+    </div>
+    <button type="button" class="cw-open">展开词谱 <span aria-hidden="true">⟶</span></button>
+  </div>
+  <dialog id="cw-catalogue" aria-labelledby="cw-catalogue-title">
+    <header>
+      <h2 id="cw-catalogue-title">词牌总目</h2>
+      <button type="button" class="cw-sort" aria-pressed="false">按字数排列</button>
+      <button type="button" class="cw-dismiss" aria-label="关闭总目">×</button>
+    </header>
+    <div class="cw-directory"></div>
+  </dialog>
+  <dialog id="ci-folio" aria-labelledby="cw-name">
+    <div class="cw-spread">
+      <button class="cw-close" aria-label="合卷，返回词牌书架" type="button">×</button>
+      <div class="cw-plate" aria-hidden="true"></div>
+      <section class="cw-leaf">
+        <div class="cw-page-top"><span class="cw-volume"></span><span class="cw-author"></span></div>
+        <div class="cw-leaf-title">
+          <h2 id="cw-name"></h2>
+          <div class="cw-scope" role="group" aria-label="选择练习范围"></div>
+        </div>
+        <p class="cw-summary"></p>
+        <div class="cw-legend"><span><b>平</b> 平声</span><span><b>仄</b> 仄声</span><span><b>中</b> 可平可仄</span><span>／ 小停</span><span>同号同韵</span></div>
+        <div class="cw-lines" role="region" aria-label="点选词句，细读停顿与押韵"></div>
+        <div class="cw-advice" aria-live="polite"></div>
+        <div class="cw-leaf-foot">
+          <button class="cw-turn" type="button">下一调 <span aria-hidden="true">→</span></button>
+          <button class="cw-start" type="button">依谱填词 <span aria-hidden="true">⟶</span></button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+</section>
+<section class="studyhead" id="practice" hidden><small>南唐　·　李煜</small><h1>书法评鉴</h1><a href="#brush">← 返回书法展厅</a></section>
 <div class="workshop" hidden>
 <div class="desk"><section class="practice">
 <div id="brush"><div class="row"><h2>呈帖问字</h2><small>墨迹一纸　·　以字会心</small></div>
 <button type="button" class="ink-example"><img alt=""><span></span><i>查看原帖 ↗</i></button>
 <label id="drop"><input id="photo" type="file" accept="image/jpeg,image/png,image/webp"><span><svg viewBox="0 0 48 48"><path d="M4 16V5h11m18 0h11v11M4 32v11h11m18 0h11V32M14 24h20m-10-10v20"/></svg>上传书法作品<small>点选或拖入照片 · JPG / PNG / WebP</small></span><img hidden id="preview" alt="待评阅的书法作品"></label>
 <div class="row"><small>确认评阅后，压缩照片将发送给视觉 AI。</small><button id="remove" hidden>移除照片</button></div></div>
-<div id="composition" hidden><div class="row"><h2>倚声填词</h2><select id="form" aria-label="选择题式"><option>虞美人 · 上片</option><option>相见欢 · 上片</option><option>自由写作</option></select></div><p id="prompt"></p><textarea id="draft" maxlength="480" aria-label="习作" placeholder="在此落笔，写下你的词句……"></textarea><p id="count"></p></div>
+<div id="composition" hidden>
+  <div class="cw-page-top"><button type="button" class="cw-back">← 选词牌</button><span class="cw-saved" role="status"></span></div>
+  <h2 id="cw-work-title"></h2>
+  <p id="prompt"></p>
+  <textarea id="draft" maxlength="480" aria-label="习作" aria-describedby="prompt count" spellcheck="false" placeholder="在此落笔，写下你的词句……"></textarea>
+  <div class="cw-under"><p id="count"></p><button type="button" class="cw-copy">复制习作</button></div>
+</div>
 <div id="voice" hidden>
   <div class="row"><h2>依词吟诵</h2><select id="poem" aria-label="选择朗读篇目"></select></div>
   <p id="lines"></p>
@@ -277,5 +340,18 @@
   <small>录音留在本机。评分只发送词文与节奏、音量数据，不判读音。</small>
 </div>
 <div class="submit"><button id="review">请李煜评阅　⟶</button><a href="#voice">去书架读词 ↗</a></div><p id="notice" role="status"></p></section>
-<aside><div class="teacher"><small>南唐后主　／　AI 陪练</small><h2>李煜批笺 <b>重光</b></h2></div><div id="feedback" aria-live="polite"></div></aside></div></div></main>
+<aside>
+  <div class="cw-tabs" role="group" aria-label="写作参照" hidden>
+    <button type="button" data-panel="check">随写校谱</button>
+    <button type="button" data-panel="sample">范词</button>
+    <button type="button" data-panel="review" disabled>李煜批笺</button>
+  </div>
+  <section class="cw-reference" aria-label="填词参考" hidden>
+    <p class="cw-status" role="status"></p>
+    <div class="cw-lines"></div>
+    <div class="cw-advice"></div>
+  </section>
+  <div class="teacher"><small>南唐后主　／　AI 陪练</small><h2>李煜批笺 <b>重光</b></h2></div>
+  <div id="feedback" aria-live="polite"></div>
+</aside></div></div></main>
 </body></html>

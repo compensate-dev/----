@@ -1,0 +1,86 @@
+/* 用一圈外阴影留出透明窗口；原控件仍在原处，不复制画面。 */
+html:has(#study-tour[open]) { overflow:hidden }
+#study-tour {
+  position:fixed; inset:0; margin:0; padding:0; width:100%; height:100%;
+  max-width:none; max-height:none; overflow:hidden; background:transparent; border:0;
+  color:#213934; font:16px/1.65 Kai,KaiTi,serif; overscroll-behavior:contain;
+  box-shadow:none; outline:none; text-align:left;
+}
+#study-tour::before,#study-tour::after { content:none }
+#study-tour::backdrop { background:transparent; backdrop-filter:none }
+#doors ~ #study-tour { font-family:Portal,KaiTi,serif }
+#study-tour:not([open]) { animation:none }
+.tour-light {
+  position:absolute; border-radius:7px; pointer-events:none;
+  box-shadow:0 0 0 1px #ffedbb,0 0 0 5px #ffd88827,0 0 25px #e5bd695c,0 0 0 200vmax #030d10b8;
+}
+.tour-note {
+  position:absolute; width:min(332px,calc(100% - 28px)); padding:19px 23px 20px;
+  background:linear-gradient(120deg,#fffaf0d6,#faf1ddc9),url(../assets/image/portal-paper.webp) center/400px,#fffaf2;
+  border:1px solid #e7d2aa; border-radius:5px; box-shadow:0 18px 58px #0005,inset 0 0 0 4px #f8f1e4,inset 0 0 0 5px #b0905859;
+}
+.tour-note::before {
+  content:""; position:absolute; width:13px; height:13px; background:#f7f0e1; transform:rotate(45deg);
+}
+.tour-note[data-side=below]::before { top:-7px; left:calc(var(--tip-x) - 7px) }
+.tour-note[data-side=above]::before { bottom:-7px; left:calc(var(--tip-x) - 7px) }
+.tour-note[data-side=left]::before { right:-7px; top:calc(var(--tip-y) - 7px) }
+.tour-note[data-side=right]::before { left:-7px; top:calc(var(--tip-y) - 7px) }
+.tour-note :is(header,footer) { display:flex; align-items:center; justify-content:space-between; gap:15px }
+.tour-note header { color:#765634; font-size:14px; letter-spacing:.1em; padding:0 }
+#study-tour .tour-skip { color:#6e675b; letter-spacing:0; padding:5px 0; margin:-5px 0 }
+#study-tour #tour-title { font-size:30px; margin:8px 0 5px; font-weight:400; line-height:1.22 }
+#tour-copy { margin:0; color:#474d41; line-height:1.65 }
+.tour-note footer { margin-top:15px; padding-top:12px; border-top:1px solid #ad905850; font-size:15px }
+.tour-count { color:#97623d; font:15px/1.3 Georgia,serif; letter-spacing:.08em; margin-right:auto; white-space:pre }
+#study-tour .tour-next { background:#19423c; color:#fff5df; padding:6px 15px; border-radius:2px; min-height:37px }
+#study-tour .tour-next:hover { background:#803723 }
+#study-tour .tour-prev:hover,#study-tour .tour-skip:hover { color:#923321 }
+#study-tour button:focus-visible { outline:2px solid #bd8744; outline-offset:2px }
+/* 入场或翻书的位移动画不能把目标带出窗口。 */
+body:has(#study-tour[open]) :is(.cw-binding,.ci-rehearsal[open],.ci-volume,.ci-block) {
+  animation:none; transition:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #study-tour[open] { animation:tour-appear .27s ease both }
+  .tour-light { transition:left .29s,top .29s,width .29s,height .29s }
+  @keyframes tour-appear { from { opacity:0 } to { opacity:1 } }
+}
+@media (max-width:410px),(max-height:580px) {
+  #study-tour { font-size:15px }
+  #study-tour #tour-title { margin:4px 0; font-size:25px }
+  .tour-note { padding:14px 18px 15px; width:min(302px,calc(100% - 26px)) }
+  .tour-note footer { margin-top:9px; padding-top:9px; gap:10px }
+  .tour-note header { font-size:13px }
+}
+@media (max-height:600px) {
+  .tour-note { padding:11px 16px 12px; width:min(316px,calc(100% - 26px)) }
+  .tour-note header { position:absolute; right:16px; top:14px }
+  .tour-name { display:none }
+  #study-tour #tour-title { font-size:21px; margin:0 54px 4px 0 }
+  #tour-copy { font-size:14px; line-height:1.45 }
+  .tour-note footer { margin-top:6px; padding-top:6px }
+  #study-tour .tour-next { min-height:34px; padding-block:4px }
+}
+/* 横屏时狭长的书册旁留出一栏，横向诗句则配扁平的横笺。 */
+@media (max-height:500px) and (min-width:510px) {
+  .tour-note.tour-tall-target { width:min(35vw,316px) }
+  .tour-tall-target footer { gap:6px }
+  #study-tour .tour-tall-target .tour-next { padding-inline:7px }
+  .tour-tall-target .tour-count { letter-spacing:0; white-space:nowrap }
+  .tour-note:not(.tour-tall-target) { width:min(525px,calc(100% - 26px)); padding-block:9px 11px }
+  .tour-note:not(.tour-tall-target) header { top:15px; right:220px }
+  #study-tour .tour-note:not(.tour-tall-target) #tour-title { margin:0 265px 3px 0; line-height:34px }
+  .tour-note:not(.tour-tall-target) footer {
+    position:absolute; top:9px; right:15px; border:0; padding:0; margin:0; gap:12px;
+  }
+}
+/* 首页保留原画的月色，纸笺沿三个入口依次移动。 */
+#poem-leaf ~ #study-tour { font-family:KaiTi,STKaiti,Portal,serif }
+#poem-leaf ~ #study-tour .tour-light {
+  box-shadow:0 0 0 1px #f7d596,0 0 0 5px #ffd88821,0 0 25px #e5bd695c,0 0 0 200vmax #020c14a8;
+}
+#poem-leaf ~ #study-tour #tour-title { letter-spacing:.04em }
+@media (max-height:500px) and (min-width:510px) {
+  #poem-leaf ~ #study-tour .tour-note header { right:251px }
+}

@@ -24,7 +24,7 @@ function choose(name){
   if(kind==='voice' && name!==kind)closeVoice();
   kind=name;
   $('review').textContent=kind==='voice'?(location.protocol==='file:'?'查看节奏分析':'AI 评分'):
-    kind==='brush'?'AI 评鉴临作　⟶':'请李煜评阅　⟶';
+    kind==='brush'?'AI 评鉴临作　⟶':'请李煜评分　⟶';
   for(const section of Object.keys(courses))$(section==='write'?'composition':section).hidden=section!==kind;
   reset();
 }
@@ -49,9 +49,7 @@ async function loadPhoto(file){
 }
 $('photo').onchange=e=>loadPhoto(e.target.files[0]);$('remove').onclick=clearPhoto;
 $('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();loadPhoto(e.dataTransfer.files[0])};
-const patterns=['七、五、七、九字','六、三、九字','不限字数'];
-function count(){reset();$('prompt').textContent=patterns[$('form').selectedIndex]+'　·　以标点或换行分句';$('count').textContent='各句字数　'+($('draft').value.split(/[，。！？、；,.!?;\n]+/).map(x=>x.match(/\p{Script=Han}/gu)?.length).filter(Boolean).join(' · ')||'待落笔');}
-$('draft').oninput=$('form').onchange=count;count();
+window.ciCompose.onEdit = reset;
 // 以书架下标区别同一词牌下的不同作品，整阕共用一份正文。
 books.forEach(({tune,name},i)=>$('poem').add(new Option(`${tune}·${name}`,String(i))));
 const clock=seconds=>[Math.floor(seconds/60),Math.floor(seconds%60)].map(n=>String(n).padStart(2,'0')).join(':');
@@ -263,8 +261,9 @@ function showReview(result){
     marks.append(item);
   });
   add('p',comment);
-  add('h3','再练一遍');
+  add('h3',kind==='write'?'改写建议':'再练一遍');
   add('p',next);
+  if(kind==='write')window.ciCompose.showReview();
 }
 
 // 离线只列实测值；本地指标不参与历史 AI 分数比较。
@@ -288,7 +287,7 @@ $('review').onclick=async()=>{
     }
     if(kind==='write'){
       if(($('draft').value.match(/\p{Script=Han}/gu)||[]).length<4)throw Error('请先写下至少四个汉字。');
-      message=`${$('form').value}，${$('prompt').textContent}。${$('count').textContent}。习作：${$('draft').value}`;
+      message=window.ciCompose.message();
     }
     if(!message)throw Error('请先完成录音或导入一段朗读。');
     if(kind==='voice' && location.protocol==='file:'){
@@ -302,7 +301,7 @@ $('review').onclick=async()=>{
     if(!response.ok||data.action!=='studio'||!Array.isArray(data.scores)||data.scores.length!==3||
       !data.scores.every(n=>Number.isInteger(n)&&n>=0&&n<=100)||![data.comment,data.next].every(s=>typeof s==='string'&&s.trim()))
       throw Error(data.error||'未获得有效评阅，请调整习作后重试。');
-    const key=kind+(kind==='brush'?$('brush').dataset.focus:kind==='voice'?$('poem').value:$('form').value);
+    const key=kind+(kind==='brush'?$('brush').dataset.focus:kind==='voice'?$('poem').value:window.ciCompose.key());
     const result={scores:data.scores,comment:data.comment,next:data.next,prior:previous.get(key)};
     previous.set(key,Math.round(data.scores.reduce((a,b)=>a+b)/3));
     if(kind==='voice')take.result=result;

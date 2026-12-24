@@ -131,6 +131,7 @@
     const recite=new URLSearchParams(location.search).has('recite');
     const view=routes.get(hash) || (recite?'voice':'home');
     if(lastView===view)return;
+    window.studyTour.stop();
     const lastRouteWasGrade=lastView==='grade';
     let accompany=false;
     if(view==='grade' && lastView==='brush'){
@@ -151,11 +152,12 @@
     if(view==='home')preview(initialVerse);
     river?.(view==='home');
     hall.hidden=view!=='brush';
-    desk.hidden=heading.hidden=!['grade','write'].includes(view);
+    desk.hidden=heading.hidden=view!=='grade';
+    window.ciCompose.setActive(view==='write');
     nav.href='#home';
     nav.textContent=view==='home'?'词学书斋':'← 返回书斋';
     document.title=`${({home:'词学书斋',brush:'书法展厅',grade:'书法评鉴',write:'填词写作',voice:'吟诵书架'})[view]}｜一梦江愁`;
-    document.querySelector('meta[name=theme-color]').content=view==='home'?'#f3eddd':view==='voice'?'#682b30':'#f2ecd9';
+    document.querySelector('meta[name=theme-color]').content=view==='home'?'#f3eddd':view==='voice'?'#682b30':view==='write'?'#0c1415':'#f2ecd9';
     syncBack();
     if(view==='voice')window.dispatchEvent(new Event('ci:voice'));
     if(view==='brush'){
@@ -165,13 +167,12 @@
         gallery.enter(origin.current,{fromGrade:true,snapshot:origin});
       }else gallery.enter(lastRouteWasGrade ? sample : gallery.current,{fromGrade:lastRouteWasGrade});
     }else gallery.leave({accompany});
-    if(!desk.hidden){
-      heading.querySelector('h1').textContent=view==='write'?'填词写作':'书法评鉴';
-      heading.querySelector('a').hidden=view==='write';
+    if(view==='grade'||view==='write'){
       if(view==='grade')showSample();
       window.ciStudio.choose(view==='write'?'write':'brush');
     }
     window.scrollTo({top:0,left:0,behavior:'instant'});
+    if(view!=='grade' || !gradeOrigin?.walk)window.studyTour.start(view);
   }
   window.addEventListener('hashchange',route);
   document.addEventListener('DOMContentLoaded',route,{once:true});

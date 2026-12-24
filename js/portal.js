@@ -6,7 +6,8 @@ const poems = [
   ['清平乐', '别来春半，触目柔肠断。\n砌下落梅如雪乱，拂了一身还满。\n\n雁来音信无凭，路遥归梦难成。\n离恨恰如春草，更行更远还生。', -1],
 ];
 const find = selector => document.querySelector(selector);
-const dialog = find('dialog');
+const dialog = find('#poem-leaf');
+const guide = find('#study-tour');
 const cover = find('#cover');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const verse = find('#verse');
@@ -59,7 +60,7 @@ function changeSky() {
 let carouselTimer;
 function canPlay() {
   return coverVisible && !cover.inert && !document.documentElement.dataset.entry &&
-    !document.hidden && !dialog.open;
+    !document.hidden && !dialog.open && !guide?.open;
 }
 function syncCarousel() {
   clearTimeout(carouselTimer);
@@ -94,7 +95,7 @@ find('.prev').onclick = find('.backward').onclick = () => turn(-1);
 find('.next').onclick = find('.forward').onclick = () => turn(1);
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
-  if (cover.inert || (!dialog.open && !coverVisible)) return;
+  if (cover.inert || guide?.open || (!dialog.open && !coverVisible)) return;
   if (dialog.open && find('#read').hidden) return;
   if (event.key === 'ArrowLeft') turn(-1);
   if (event.key === 'ArrowRight') turn(1);
@@ -573,6 +574,7 @@ window.addEventListener('blur', () => {
   parTargetX = parTargetY = 0;
 });
 dialog.addEventListener('close', updateMotion);
+guide?.addEventListener('toggle', updateMotion);
 new ResizeObserver(resize).observe(canvas);
 reduced.addEventListener('change', updateMotion);
 document.addEventListener('visibilitychange', updateMotion);

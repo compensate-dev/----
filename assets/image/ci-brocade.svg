@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112">
+  <defs>
+    <g id="sprig" fill="none" stroke="currentColor" stroke-width=".9">
+      <path d="M0-4C-1-10-7-12-4-18L0-23 4-18C7-12 1-10 0-4Z"/>
+      <path d="M0-9C-3-15-3-15 0-19 3-15 3-15 0-9ZM-4-5C-8-6-12-11-10-14M4-5C8-6 12-11 10-14"/>
+    </g>
+    <g id="flower">
+      <use href="#sprig"/><use href="#sprig" transform="rotate(90)"/>
+      <use href="#sprig" transform="rotate(180)"/><use href="#sprig" transform="rotate(270)"/>
+      <path fill="currentColor" d="M0-4 4 0 0 4-4 0Z"/>
+    </g>
+    <g id="roundel" fill="none" stroke="currentColor" stroke-width=".8">
+      <path d="M-26 0C-17-4-14-15-12-20L0-26 12-20C14-15 17-4 26 0 17 4 14 15 12 20L0 26-12 20C-14 15-17 4-26 0Z"/>
+      <circle r="16"/><circle r="13.8"/><use href="#flower" transform="scale(.52) rotate(45)"/>
+    </g>
+  </defs>
+  <g color="#dfb572">
+    <path d="M-28 0 84 112M28 0 140 112M84 0 112 28M0 84 28 112M-28 112 84 0M28 112 140 0M84 112 112 84M0 28 28 0" fill="none" stroke="currentColor" stroke-width=".85"/>
+    <use href="#flower" x="28"/><use href="#flower" x="84"/><use href="#flower" x="28" y="112"/><use href="#flower" x="84" y="112"/>
+    <use href="#flower" x="28" y="56"/><use href="#flower" x="84" y="56"/>
+    <use href="#roundel" y="28"/><use href="#roundel" y="84"/>
+    <use href="#roundel" x="56" y="28"/><use href="#roundel" x="56" y="84"/>
+    <use href="#roundel" x="112" y="28"/><use href="#roundel" x="112" y="84"/>
+  </g>
+</svg>
