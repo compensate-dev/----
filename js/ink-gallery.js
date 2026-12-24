@@ -316,7 +316,7 @@ window.createInkGallery = function (hall, works, inspect) {
     host.inert=false;
     enterButton.hidden=true;
     gardenButton.hidden=false;
-    modeLabel.textContent='漫游';
+    modeLabel.textContent='漫步';
     walkStatus={near:null,locked:false,ctrl:false,touch:coarse.matches,garden:false};
     garden(false);
     updatePrompt(null);
@@ -337,7 +337,7 @@ window.createInkGallery = function (hall, works, inspect) {
     host.inert=false;
     enterButton.hidden=true;
     gardenButton.hidden=false;
-    modeLabel.textContent='漫游';
+    modeLabel.textContent='漫步';
     gardenMode=gardenView;
     modes(gardenView?'garden':'walk');
     find('.ink-prev').setAttribute('aria-label',gardenView?'向左移步':'上一幅');

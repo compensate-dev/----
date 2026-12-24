@@ -15,13 +15,14 @@
   <meta property="og:image" content="../assets/image/screen-world-background.jpg">
   <meta property="og:locale" content="zh_CN">
   <title>帘外余音｜一梦江愁·李煜词境</title>
-  <link rel="stylesheet" href="../css/style.css?v=story4">
+  <link rel="stylesheet" href="../css/style.css?v=narrative2">
   <link rel="stylesheet" href="../css/umbrella-paper.css?v=2">
-  <script src="../js/script.js?v=story4" defer></script>
+  <script src="../js/script.js?v=narrative2" defer></script>
+  <script src="../js/portraits.js?v=1" defer></script>
   <script src="../js/ai-guide.js?v=story4" defer></script>
   <script src="../js/mode.js?v=f1" defer></script>
 </head>
-<body class="wanxiang-page">
+<body class="wanxiang-page narrative">
 <!-- 跳过导航：键盘用户按 Tab 时可直接跳入正文(#main-content) -->
   <a class="skip-link" href="#main-content">跳至主要内容</a>
 <!-- 页头：品牌标识 + 主导航(当前页高亮「帘外余音」) + 背景音乐开关/音量 -->
@@ -44,12 +45,14 @@
         <source src="../assets/video/wanxiang-hero.mp4?v=f68b" type="video/mp4">
       </video>
       <div class="subhero-copy">
-        <p class="eyebrow">AFTERLIFE IN WORDS · 03</p>
+        <p class="eyebrow">第三章 <span></span> 帘外余音</p>
         <h1>帘外雨声歇了，<br><em>余音</em>还在人间。</h1>
-        <p>他醒得太早，梦却留了下来。到这里，已经不是他本人在说话了——旧绘、戏台、游戏与光影轮番落笔，每一代人补一笔，补出的也是自己的心事。</p>
+        <p>他醒得太早，梦却留了下来。<br>旧绘、戏台、游戏与光影轮番落笔，每一代人补一笔，补出的也是自己的心事。</p>
+        <div class="chapter-entries">
+          <a class="chapter-jump" href="#many-views">走进三重记忆<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v23m-8-9 8 9 8-9"/></svg></a>
+          <a class="chapter-shortcut" href="#screen-world">直达书影 <span aria-hidden="true">↘</span></a>
+        </div>
       </div>
-<!-- 开屏滚动提醒：与首页同款「线描鼠标 + 朱砂滚轮 + 墨色氤氲」 -->
-      <div class="scroll-hint" aria-hidden="true"><i><b></b></i><span class="hint-desktop">滚轮向下 · 看看后人如何描摹他</span><span class="hint-touch">向上滑动 · 看看后人如何描摹他</span></div>
     </section>
 
 <!-- 视角区块：导语 + 三张可点开的记忆卡；此块即钉合舞台的覆盖面板 -->
@@ -63,11 +66,20 @@
         <p>公元 978 年之后，世上再没有李煜，只剩他留下的句子。后来的人隔着朝代读它，读到的不只是亡国之痛，也读见自己的离别、旧事与不甘。</p>
       </div>
 <!-- 三张记忆卡：历史中的他 / 词句中的他 / 今人心中的他；点击由脚本打开详情弹窗 -->
-<!-- 每张卡都是 article 扮作按钮（role="button" + tabindex + aria-haspopup="dialog"）：整卡可点开弹窗，卡内链接仍能单独跳页 -->
+<!-- 整卡可点开故事，正文按钮和延伸阅读链接分别接受键盘焦点。 -->
       <div class="memory-line">
-        <article tabindex="0" role="button" aria-haspopup="dialog" aria-label="展开李煜作为南唐末主的历史故事"><span>历史中的他</span><h3>南唐末主</h3><p>从金陵宫阙到汴京囚居，命运的骤变成为理解其后期词作的一把钥匙。</p><a href="life.html">沿时间读他的故事 <span>↗</span></a><span class="memory-open-hint">点击了解更多 <span aria-hidden="true">↗</span></span></article>
-        <article tabindex="0" role="button" aria-haspopup="dialog" aria-label="展开李煜词作意象与表达的故事"><span>词句中的他</span><h3>把愁写成江水</h3><p>春花秋月、深院梧桐、流水落花，让难以言说的情绪有了可以触摸的形状。</p><a href="learn.html?read=春花秋月何时了#voice">展卷读《虞美人》 <span>↗</span></a><span class="memory-open-hint">点击了解更多 <span aria-hidden="true">↗</span></span></article>
-        <article tabindex="0" role="button" aria-haspopup="dialog" aria-label="展开后世如何阅读和演绎李煜的故事"><span>今人心中的他</span><h3>被重新看见</h3><p>每一次阅读、诵读与再创作，都会生成新的理解。想象各不相同，却都从那些仍能抵达人的词句出发。</p><a href="#screen-world">看后人如何演绎 <span>↓</span></a><span class="memory-open-hint">点击了解更多 <span aria-hidden="true">↗</span></span></article>
+        <article><span>历史中的他</span><h3>南唐末主</h3><p>从金陵宫阙到汴京囚居，命运的骤变成为理解其后期词作的一把钥匙。</p>
+          <button type="button" class="memory-open-hint" aria-haspopup="dialog" aria-label="展开南唐末主的故事">展开故事</button>
+          <a href="life.html">沿时间读他的故事 <span>↗</span></a>
+        </article>
+        <article><span>词句中的他</span><h3>把愁写成江水</h3><p>春花秋月、深院梧桐、流水落花，让难以言说的情绪有了可以触摸的形状。</p>
+          <button type="button" class="memory-open-hint" aria-haspopup="dialog" aria-label="展开把愁写成江水的故事">展开故事</button>
+          <a href="learn.html?read=春花秋月何时了#voice">展卷读《虞美人》 <span>↗</span></a>
+        </article>
+        <article><span>今人心中的他</span><h3>被重新看见</h3><p>每一次阅读、诵读与再创作，都会生成新的理解。想象各不相同，却都从那些仍能抵达人的词句出发。</p>
+          <button type="button" class="memory-open-hint" aria-haspopup="dialog" aria-label="展开被重新看见的故事">展开故事</button>
+          <a href="#screen-world">看后人如何演绎 <span>↓</span></a>
+        </article>
       </div>
     </section>
     </div>
@@ -84,8 +96,8 @@
       </div>
 <!-- 书影轮播：卡组(3D coverflow) + 翻页条 + 五段说明；无脚本时退回静态网格排布 -->
       <div class="media-carousel">
-<!-- 卡组：五张卡各带 data-index，脚本据此算位次；tabindex 让方向键可以翻页 -->
-        <div class="media-deck" role="group" tabindex="0" aria-label="李煜演绎书影轮播，可用左右方向键切换">
+<!-- 键盘焦点跟随正中的画，侧幅点击后移至正中。 -->
+        <div class="media-deck" role="group" aria-label="李煜演绎书影，左右方向键切换，回车查看全图">
 <!-- 卡 01：古本遗像（宋代以后追绘） -->
           <article class="media-card media-slide media-card-archive" data-index="0"><span class="media-seal" aria-hidden="true">壹</span>
             <figure class="media-art media-art-archive" tabindex="0" role="button" aria-haspopup="dialog" aria-label="查看李煜古本遗像大图与介绍"><img src="../assets/image/liyu-portrait-archive.jpg" alt="后世追绘的南唐后主李煜古本肖像" loading="lazy" decoding="async"><span class="media-art-ink"></span><span class="media-art-vertical-title">古本遗像</span></figure>
@@ -107,15 +119,18 @@
             <figure class="media-art media-art-film" tabindex="0" role="button" aria-haspopup="dialog" aria-label="查看《庆余年》中的李煜形象大图与介绍"><img src="../assets/image/liyu-film.jpg" alt="《庆余年》中成年李煜举杯饮酒、神情沉郁的形象" loading="lazy" decoding="async"><span class="media-art-ink"></span><span class="media-art-vertical-title">庆余年</span></figure>
           </article>
         </div>
-<!-- 翻页条：左右箭头 + 页码（页码里的 b 由脚本改写为当前页） -->
-<!-- 两张箭头按钮用 data-dir 标示方向（-1 上一张 / 1 下一张），脚本只读该属性循环切换卡组 -->
-        <div class="media-carousel-nav">
-          <button type="button" class="media-nav" data-dir="-1" aria-label="上一张">&#8249;</button>
-          <span class="media-carousel-count" aria-hidden="true"><b>01</b>&#8201;/&#8201;05</span>
-          <button type="button" class="media-nav" data-dir="1" aria-label="下一张">&#8250;</button>
+        <div class="media-verse" aria-hidden="true"></div>
+        <div class="media-carousel-nav" role="group" aria-label="切换书影">
+          <button type="button" class="media-nav" data-dir="-1" aria-label="上一张"><svg viewBox="0 0 32 16" aria-hidden="true"><path d="M31 8H2L10 1M2 8l8 7"/></svg></button>
+          <div class="media-choices">
+            <button type="button">旧绘</button><button type="button">忘川</button><button type="button">燕云</button><button type="button">京昆</button><button type="button">影视</button>
+          </div>
+          <button type="button" class="media-nav" data-dir="1" aria-label="下一张"><svg viewBox="0 0 32 16" aria-hidden="true"><path d="M1 8H30L22 1M30 8l-8 7"/></svg></button>
         </div>
+        <span class="media-status visually-hidden" role="status" aria-atomic="true"></span>
 <!-- 说明区：五段说明以 data-slide 与卡片一一对应，脚本按当前页切换 is-active -->
         <div class="media-carousel-info">
+          <button type="button" class="media-auto" aria-pressed="false">自动翻阅</button>
 <!-- 说明 01：古本遗像 -->
           <div class="media-caption" data-slide="0"><span>AN OLD PORTRAIT / 01</span><h3>古本遗像</h3><p>这是后世流传最广的李煜旧绘。没有青衣风流，没有月下孤影，只有古人肖像画里敦厚平实的君王样貌。</p><p>史书不曾记下他的眉眼；这幅画像，亦是后人隔着百年时光，对这位后主最初的想象。</p><small class="media-caption-note">此为宋代以后追绘像，并非李煜生前写真；它代表古人视角，而忘川、燕云、影视，则是今人的重构。</small></div>
 <!-- 说明 02：忘川风华录 -->
@@ -146,7 +161,17 @@
     </section>
 <!-- 详情弹窗：点记忆卡或书影大图后由脚本填充标题、配图与正文，再以原生模态方式打开 -->
 <!-- 弹窗内部各节点留空：kicker / 标题 / 配图 / 正文均由脚本按被点卡片的数据填充；配图默认 hidden，无图时才露出 -->
-    <dialog class="memory-story-dialog" aria-labelledby="memory-story-title"><button class="memory-story-close" type="button" aria-label="关闭详情">×</button><span class="memory-story-kicker"></span><h2 id="memory-story-title"></h2><img class="memory-story-image" alt="" hidden><div class="memory-story-content"></div><p class="memory-story-note">按 Esc 或点击右上角关闭详情。史实与后世艺术演绎请分别阅读。</p></dialog>
+    <dialog class="memory-story-dialog" aria-labelledby="memory-story-title">
+      <div class="memory-tools">
+        <button class="memory-story-close" type="button" aria-label="关闭详情">×</button>
+        <button type="button" data-turn="-1" aria-label="上一则">←</button>
+        <span class="memory-index"></span>
+        <button type="button" data-turn="1" aria-label="下一则">→</button>
+      </div>
+      <span class="memory-story-kicker"></span><h2 id="memory-story-title" aria-live="polite"></h2>
+      <img class="memory-story-image" alt="" hidden><div class="memory-story-content"></div>
+      <p class="memory-story-note">史实与后世艺术演绎请分别阅读。</p>
+    </dialog>
   </main>
 <!-- 页脚：品牌标识 + 标语 + 跳转链接 -->
 <!-- 背景音乐：自动播放、循环；实际播放由 script.js 控制；preload="none" 不预加载，等用户触发 play() 时再用 Range 流式加载，避免先发元数据请求又被中止产生 ERR_ABORTED -->

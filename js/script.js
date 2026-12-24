@@ -233,6 +233,7 @@
 
 (() => {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const narrative = document.body.classList.contains("narrative");
   // 只在帘外余音页取回位置，避免共用脚本在文创页提前消费这次性记录。
   if (document.querySelector(".concept-entry-btn")) {
     window.addEventListener("pageshow", () => {
@@ -271,6 +272,8 @@
   document.addEventListener("click", (event) => {
     // AI 侍读与写作小笺属于浮层控件，不触发全站点击涟漪/墨晕，免得盖住小窗内容
     if (reducedMotion || event.target.closest("input, textarea, select, audio, video, .ai-guide-root, .ai-write-tools, .ai-write-result")) return;
+    // 按钮本身反馈按压和选中状态，不让字条或涟漪遮住下一步操作。
+    if (narrative && (!event.detail || event.target.closest("a, button, [role=button], dialog, .finale-stage, .media-deck, .timeline-narrative"))) return;
     const link = event.target.closest("a[href]");
     if (link) {
       const url = new URL(link.href, location.href);
@@ -320,6 +323,7 @@
       nav.classList.toggle("open", open);
       menuButton.setAttribute("aria-expanded", String(open));
       menuButton.setAttribute("aria-label", open ? "关闭导航" : "打开导航");
+      if (narrative) menuButton.textContent = open ? "×" : "☰";
       // 只在窄屏锁滚动，桌面端菜单常驻不受影响
       if (isMobileNav()) document.body.style.overflow = open ? "hidden" : "";
     };
@@ -339,11 +343,17 @@
     });
     // 键盘 Esc 收起
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && nav.classList.contains("open")) setMenu(false);
+      if (event.key === "Escape" && nav.classList.contains("open")) {
+        setMenu(false);
+        if (narrative) menuButton.focus({ preventScroll:true });
+      }
     });
     // 旋屏/拉宽到桌面断点时收起并解除滚动锁
     window.addEventListener("resize", () => {
-      if (!isMobileNav() && nav.classList.contains("open")) setMenu(false);
+      if (!isMobileNav() && nav.classList.contains("open")) {
+        setMenu(false);
+        if (narrative) document.body.style.overflow = "";
+      }
     });
   }
 
@@ -351,6 +361,19 @@
   const introAudio = document.querySelector(".intro-audio");
   const soundButtons = document.querySelectorAll(".sound-toggle");
   const volumeSlider = document.querySelector(".volume-slider");
+  if (narrative && volumeSlider) {
+    const volume = volumeSlider.closest(".volume-control");
+    const showLevel = () => {
+      volume.dataset.level = `${Math.round(volumeSlider.valueAsNumber * 100)}%`;
+      volumeSlider.setAttribute("aria-valuetext", volume.dataset.level);
+      volumeSlider.style.setProperty("--level", volume.dataset.level);
+    };
+    volumeSlider.addEventListener("input", showLevel);
+    window.requestAnimationFrame(showLevel);
+    const icon = document.querySelector(".sound-icon");
+    icon.setAttribute("aria-hidden","true");
+    icon.innerHTML = "<i></i><i></i><i></i><i></i>";
+  }
   let audioEnabled = sessionStorage.getItem("liyu-audio-enabled") !== "false";
   // 封面入场尚未完成时，背景音乐不自动播放，等待音频一（intro-audio）结束后接续
   const coverIntroPending = Boolean(document.querySelector(".book-opening")) && sessionStorage.getItem("liyu-home-intro-completed-v2") !== "true";
@@ -390,7 +413,7 @@
   const startBackgroundMusic = () => {
     if (!music || !audioEnabled) return;
     music.play({ fade: 2600 }).then(() => {
-      updateSoundControls(true);
+      if (!narrative || music.isPlaying()) updateSoundControls(true);
     }).catch(() => {
       updateSoundControls(false, "点击开启");
     });
@@ -449,6 +472,9 @@
         sessionStorage.setItem("liyu-audio-enabled", String(audioEnabled));
         if (audioEnabled) {
           startBackgroundMusic();
+        } else if (narrative) {
+          updateSoundControls(false, "音乐关闭");
+          music.pause({ fade: 380 });
         } else {
           music.pause({ fade: 900 }).then(() => updateSoundControls(false));
         }
@@ -479,14 +505,16 @@
       video.addEventListener("play", () => {
         if (audioEnabled && !coverIntroPending && !music.isPlaying()) startBackgroundMusic();
       });
+      const hero = video.closest(".subhero");
       let inView = !("IntersectionObserver" in window);
       const syncVideo = () => {
-        if (document.hidden || !inView) video.pause();
+        if (document.hidden || !inView || hero.inert) video.pause();
         else if (video.paused) video.play().catch(() => {});
       };
       // 在后台打开或浏览器拦截自动播放时，回到页面、首次交互均可恢复。
       document.addEventListener("visibilitychange", syncVideo);
       document.addEventListener("pointerdown", syncVideo, { once: true });
+      hero.addEventListener("chapter:cover", syncVideo);
       if (inView) return syncVideo();
       const io = new IntersectionObserver((entries) => {
         inView = entries[entries.length - 1].intersectionRatio >= 0.12;
@@ -609,6 +637,11 @@
         const top = cover.getBoundingClientRect().top;
         const p = Math.min(1, Math.max(0, 1 - top / vh));
         hero.style.setProperty("--hero-p", p.toFixed(4));
+        // sticky 画面被下一节挡住时仍会被观察器判为可见。
+        if (narrative && hero.inert !== (p > .54)) {
+          hero.inert = p > .54;
+          hero.dispatchEvent(new Event("chapter:cover"));
+        }
       });
     };
     const requestUpdate = () => {
@@ -621,182 +654,20 @@
     updateStages();
   })();
 
-  // 帘外余音「书影流转」3D 轮播（coverflow）：默认静态网格兜底，加 .media-deck-3d 启用 3D；
-  // 滚入视口先叠摞再铺开入场；空闲自动流转（悬停/详情弹窗/页面隐藏时停摆）；桌面悬浮微倾+中心卡内部视差；
-  // 鼠标与触摸拖拽均可翻页；键盘左右、箭头圆钮、点侧卡聚焦（捕获拦截），点中心卡交给大图弹窗
-  (() => {
-    const carousel = document.querySelector(".media-carousel");
-    if (!carousel) return;
-    const deck = carousel.querySelector(".media-deck");
-    const slides = Array.from(deck.querySelectorAll(".media-slide"));
-    const caps = Array.from(carousel.querySelectorAll(".media-carousel-info .media-caption"));
-    const counter = carousel.querySelector(".media-carousel-count b");
-    const storyDialog = document.querySelector(".memory-story-dialog");
-    const n = slides.length;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      caps.forEach((cap) => cap.classList.add("is-active"));
-      return;
-    }
-    carousel.classList.add("carousel-ready");
-    deck.classList.add("media-deck-3d");
-    let cur = 0;
-    let started = false;
-    const layout = (p) => {
-      p = p || 0; // p 为拖拽跟手的连续偏移量（约 -1~1），0 即静止吸附态
-      const w = slides[0].offsetWidth || 250; // 未变换布局宽度：getBoundingClientRect 会带 3D 投影，导致不同卡居中时铺开形态不一
-      slides.forEach((slide, i) => {
-        let d = ((i - cur) % n + n) % n;
-        if (d > n / 2) d -= n;
-        const t = d - p;
-        slide.style.zIndex = String(20 - Math.round(Math.abs(t) * 4));
-        slide.style.transform = "translateX(" + (t * w * 0.76).toFixed(1) + "px) translateZ(" + (-Math.abs(t) * 120).toFixed(1) + "px) rotateY(" + (-t * 32).toFixed(1) + "deg) scale(" + Math.max(.6, 1 - Math.abs(t) * .08).toFixed(3) + ")";
-        slide.classList.toggle("is-center", d === 0 && !p);
-      });
-      caps.forEach((cap, i) => cap.classList.toggle("is-active", i === cur));
-      if (counter) {
-        counter.textContent = String(cur + 1).padStart(2, "0");
-        counter.animate([{ opacity: 0, transform: "translateY(7px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "ease-out" });
-      }
-    };
-    // 空闲自动流转：悬停、详情弹窗开启、页面隐藏时停摆，任何交互后重新计时
-    let autoTimer = 0;
-    const stopAuto = () => { if (autoTimer) { clearInterval(autoTimer); autoTimer = 0; } };
-    const startAuto = () => {
-      if (autoTimer || !started) return;
-      autoTimer = setInterval(() => {
-        if (document.hidden || deck.matches(":hover") || (storyDialog && storyDialog.open)) return;
-        go(1);
-      }, 5200);
-    };
-    const bumpAuto = () => { stopAuto(); startAuto(); };
-    const go = (dir) => { cur = (cur + dir + n) % n; layout(); ritual(dir); };
-    // 切换仪式：一句词自中心卡右侧竖排升起飘散，几粒淡墨朝翻页方向迸落（词与五图意境对应）
-    const VERSES = ["往事已成空 还如一梦中", "寻春须是先春早 看花莫待花枝老", "帘外雨潺潺 春意阑珊", "流水落花春去也 天上人间", "世事漫随流水 算来一梦浮生"];
-    const ritual = (dir) => {
-      let verse = deck.querySelector(".media-verse-float");
-      if (!verse) {
-        verse = document.createElement("span");
-        verse.className = "media-verse-float";
-        verse.setAttribute("aria-hidden", "true");
-        deck.appendChild(verse);
-      }
-      verse.classList.remove("is-rising");
-      void verse.offsetWidth;
-      verse.textContent = VERSES[cur] || "";
-      verse.classList.add("is-rising");
-      const burst = document.createElement("span");
-      burst.className = "media-ink-burst is-bursting";
-      burst.setAttribute("aria-hidden", "true");
-      const spread = dir > 0 ? -1 : 1;
-      for (let k = 0; k < 9; k++) {
-        const dot = document.createElement("i");
-        dot.style.setProperty("--mx", (spread * (46 + Math.random() * 104)).toFixed(0) + "px");
-        dot.style.setProperty("--my", (-34 + Math.random() * 88).toFixed(0) + "px");
-        dot.style.animationDelay = (Math.random() * .12).toFixed(2) + "s";
-        burst.appendChild(dot);
-      }
-      deck.appendChild(burst);
-      setTimeout(() => burst.remove(), 1400);
-    };
-    // 入场：先把四张叠摞成一摞，滚入视口后再铺开成 coverflow
-    slides.forEach((slide, i) => {
-      slide.style.zIndex = String(20 - i);
-      slide.style.transform = "translateX(0) translateZ(0) rotateY(0deg) scale(1)";
+  document.querySelectorAll(".chapter-entries a").forEach(link => {
+    link.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = document.querySelector(link.hash);
+      if (!target) return;
+      event.preventDefault();
+      const tab = target.querySelector('[role="tab"][aria-selected="true"]');
+      // 再次下探时保留已选年份，书影和记忆可以独立分享。
+      history.replaceState(history.state, "", tab ? `#${tab.getAttribute("aria-controls")}` : link.hash);
+      if (!tab) target.tabIndex = -1;
+      (tab || target).focus({ preventScroll: true });
+      target.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth" });
     });
-    const revealIO = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      revealIO.disconnect();
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        started = true;
-        layout();
-        ritual(1);
-        startAuto();
-      }));
-    }, { threshold: 0.3 });
-    revealIO.observe(deck);
-    if (storyDialog) storyDialog.addEventListener("close", bumpAuto);
-    // 鼠标/触摸拖拽跟手：卡片实时随位移流转，松手按位移+甩动速度弹性吸附（可甩页/回弹/连拖）
-    let dragX = 0, dragP = 0, dragging = false, dragged = false, lastX = 0, lastT = 0, vel = 0;
-    deck.addEventListener("pointerdown", (event) => {
-      if (!event.isPrimary) return;
-      dragX = lastX = event.clientX; lastT = performance.now(); vel = 0; dragP = 0;
-      dragging = true;
-    });
-    deck.addEventListener("pointermove", (event) => {
-      if (!dragging || !event.isPrimary) return;
-      const dx = event.clientX - dragX;
-      const now = performance.now();
-      if (now > lastT) vel = (event.clientX - lastX) / (now - lastT);
-      lastX = event.clientX; lastT = now;
-      if (!dragged && Math.abs(dx) > 6) {
-        dragged = true;
-        deck.classList.add("is-dragging");
-      }
-      if (dragged) {
-        dragP = -dx / ((slides[0].offsetWidth || 250) * 0.76);
-        layout(dragP);
-      }
-    });
-    const endDrag = () => {
-      if (!dragging) return;
-      dragging = false;
-      if (!dragged) return;
-      deck.classList.remove("is-dragging");
-      const flip = dragP > 0.32 || (dragP > 0.08 && vel < -0.45) ? 1 : dragP < -0.32 || (dragP < -0.08 && vel > 0.45) ? -1 : 0;
-      if (flip) {
-        cur = (cur + flip + n) % n;
-        dragX = lastX; dragP = 0;
-        layout(); ritual(flip); bumpAuto();
-      } else layout();
-      setTimeout(() => { dragged = false; }, 60);
-    };
-    deck.addEventListener("pointerup", endDrag);
-    deck.addEventListener("pointercancel", endDrag);
-    deck.addEventListener("click", (event) => {
-      if (dragged) { event.stopPropagation(); event.preventDefault(); }
-    }, true);
-    carousel.querySelectorAll(".media-nav").forEach((btn) => btn.addEventListener("click", () => { go(Number(btn.dataset.dir)); bumpAuto(); }));
-    deck.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowLeft") { event.preventDefault(); go(-1); bumpAuto(); }
-      else if (event.key === "ArrowRight") { event.preventDefault(); go(1); bumpAuto(); }
-    });
-    slides.forEach((slide, i) => {
-      slide.addEventListener("click", (event) => {
-        if (i === cur) return;
-        event.stopPropagation(); event.preventDefault();
-        const prev = cur;
-        cur = i; layout(); ritual(i > prev ? 1 : -1); bumpAuto();
-      }, true);
-    });
-    // 桌面悬浮：书案随指针微倾，中心卡画面反向轻移（画中人望向指针）
-    if (window.matchMedia("(hover:hover) and (pointer:fine)").matches) {
-      let tiltRaf = 0, px = 0.5, py = 0.5;
-      const applyTilt = () => {
-        tiltRaf = 0;
-        deck.style.transform = "rotateX(" + ((0.5 - py) * 4.6).toFixed(2) + "deg) rotateY(" + ((px - 0.5) * 6.4).toFixed(2) + "deg)";
-        const img = slides[cur].querySelector("img");
-        if (img) img.style.transform = "translate(" + ((0.5 - px) * 8).toFixed(1) + "px," + ((0.5 - py) * 6).toFixed(1) + "px)";
-      };
-      deck.addEventListener("pointermove", (event) => {
-        if (event.pointerType !== "mouse") return;
-        const rect = deck.getBoundingClientRect();
-        px = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-        py = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
-        if (!tiltRaf) tiltRaf = requestAnimationFrame(applyTilt);
-      });
-      deck.addEventListener("pointerleave", (event) => {
-        if (event.pointerType !== "mouse") return;
-        deck.classList.add("tilt-return");
-        deck.style.transform = "";
-        const img = slides[cur].querySelector("img");
-        if (img) img.style.transform = "";
-      });
-      deck.addEventListener("pointerenter", (event) => {
-        if (event.pointerType === "mouse") deck.classList.remove("tilt-return");
-      });
-    }
-    window.addEventListener("resize", () => { if (started) layout(); });
-  })();
+  });
 
   // 书影流转区滚动视差：按区块进出视口进度写 --glide-p（0=刚进，1=将出），
   // 驱动巨字「影」/轮播/标题三层差速漂移；reduced-motion 不启用，CSS 走静态默认值
@@ -1197,19 +1068,25 @@
   // 站内翻页一律整页加载（水波动效照旧，只是不再就地替换 <main>）。
   // 之前那版只换 main：新页面的脚本不会重新执行，首页的滚轮接管会一直留在 body 上
   // （子页滚不动、却出现首页换幕效果），页头的相对链接也还按旧目录解析（子页再点就 404）。
+  let leaving = false;
   const goWithRipple = (url, origin) => {
-    sessionStorage.setItem("liyu-page-ripple-origin", `${origin.x},${origin.y}`);
+    if (leaving) return;
+    leaving = narrative;
+    if (!narrative || (!reducedMotion && /\/(?:story|life|wanxiang|finale|jianyu|map)\.html$/.test(url.pathname))) {
+      sessionStorage.setItem("liyu-page-ripple-origin", `${origin.x},${origin.y}`);
+    }
     startPageRipple(origin);
     if (document.querySelector(".finale-audio") && isFinaleAudioPage(url.pathname)) {
       sessionStorage.setItem(finaleAudioTransferKey, "1");
     } else {
       sessionStorage.removeItem(finaleAudioTransferKey);
     }
-    fadeSiteAudioBeforeExit();
-    const delay = reducedMotion ? 340 : 520;
+    const delay = narrative ? (reducedMotion ? 0 : 220) : (reducedMotion ? 340 : 520);
+    fadeSiteAudioBeforeExit(Math.min(340, delay));
     window.setTimeout(() => location.assign(url.href), delay);
     // 兜底：万一下载/跳转被拖住或拦下，别让旧页一直停在正文被压白的过渡态
     window.setTimeout(() => {
+      leaving = false;
       document.documentElement.classList.remove("page-transitioning");
     }, delay + 1500);
   };
@@ -1221,11 +1098,24 @@
     if (url.origin !== location.origin || !url.pathname.endsWith(".html")) return;
     if (url.pathname === location.pathname && url.search === location.search) return;
     event.preventDefault();
-    goWithRipple(url, { x: event.clientX, y: event.clientY });
+    if (narrative && !event.detail) {
+      const rect = link.getBoundingClientRect();
+      goWithRipple(url, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+    } else {
+      goWithRipple(url, { x: event.clientX, y: event.clientY });
+    }
+  });
+  window.addEventListener("pageshow", event => {
+    if (!narrative || !event.persisted) return;
+    leaving = false;
+    activePageRipple?.remove();
+    activePageRipple = null;
+    document.documentElement.classList.remove("page-transitioning");
+    if (music && sessionStorage.getItem("liyu-audio-enabled") !== "false" && !coverIntroPending) startBackgroundMusic();
   });
   // 后退/前进同样整页重载，避免沿用上一页替换过的 DOM 与旧监听
   window.addEventListener("popstate", () => {
-    if (document.getElementById("timeline") && /^#(?:timeline|y\d{3}b?)$/.test(location.hash)) return;
+    if (narrative) return;
     if (document.querySelector(".finale-audio") && isFinaleAudioPage(location.pathname)) {
       sessionStorage.setItem(finaleAudioTransferKey, "1");
     } else {
@@ -1241,6 +1131,7 @@
     const pager = root.querySelector(".timeline-pager");
     const items = [...root.querySelectorAll(".timeline-item")];
     const paintings = root.querySelectorAll(".timeline-scene-bg");
+    const paintingRead = root.querySelector(".painting-read");
     const count = root.querySelector(".timeline-count");
     let current = -1;
 
@@ -1254,6 +1145,7 @@
       item.setAttribute("aria-labelledby", tab.id);
       const eventName = document.createElement("span");
       eventName.textContent = item.querySelector(".timeline-label").textContent.split("·").pop().trim();
+      tab.title = item.querySelector("h2").textContent;
       tab.append(item.querySelector(".timeline-year").textContent, eventName);
       tab.addEventListener("click", () => select(index));
       rail.append(tab);
@@ -1261,6 +1153,7 @@
     });
     function select(index, updateAddress = true) {
       if (!items[index] || current === index) return;
+      root.dataset.direction = index < current ? "back" : "forward";
       current = index;
       const active = items[index];
       items.forEach((item, i) => {
@@ -1272,26 +1165,76 @@
       // 七夕绝唱与北邙归葬同在 978 年，沿用各自的插图与深链接。
       const key = active.dataset.sceneKey || active.querySelector(".timeline-year").textContent;
       paintings.forEach(bg => bg.classList.toggle("is-active", bg.dataset.year === key));
+      paintingRead.setAttribute("aria-label", `看画读故事：${tabs[index].title}`);
       count.textContent = `${String(index + 1).padStart(2, "0")} / ${items.length}`;
       for (const button of pager.querySelectorAll("button")) {
-        button.disabled = !items[index + Number(button.dataset.step)];
+        const adjacent = tabs[index + Number(button.dataset.step)];
+        button.disabled = !adjacent;
+        button.title = adjacent ? `${button.getAttribute("aria-label")} · ${adjacent.title}` : "";
+        if (button.disabled && button === document.activeElement) tabs[index].focus({ preventScroll: true });
       }
-      if (updateAddress) history.replaceState(history.state, "", `#${active.id}`);
+      if (updateAddress) {
+        history.replaceState(history.state, "", `#${active.id}`);
+        if (!reducedMotion) {
+          count.animate([{opacity:.3}, {opacity:1}], { duration:220 });
+          tabs[index].animate([{color:"#c87838"}, {color:"#923d29"}], {duration:360});
+        }
+      }
       root.dispatchEvent(new Event("timeline:change", { bubbles: true }));
     }
-    rail.addEventListener("keydown", event => {
+    root.addEventListener("keydown", event => {
       const last = items.length - 1;
       const next = { ArrowLeft: current ? current - 1 : last, ArrowRight: current === last ? 0 : current + 1, Home: 0, End: last }[event.key];
       if (next === undefined || event.altKey || event.metaKey || event.ctrlKey) return;
       event.preventDefault();
+      const keepReading = event.target.matches(".timeline-card");
       select(next);
-      tabs[next].focus({ preventScroll: true });
+      if (keepReading) items[next].querySelector(".timeline-card").focus({ preventScroll: true });
+      else if (rail.contains(event.target)) tabs[next].focus({ preventScroll: true });
     });
     pager.addEventListener("click", event => {
       const button = event.target.closest("[data-step]");
       if (button) select(current + Number(button.dataset.step));
     });
     root.addEventListener("timeline:select", event => select(items.indexOf(event.target)));
+    // 横向拖画才进入翻页。轻点原画可直接展读；触摸纵向仍交给浏览器。
+    const scene = root.querySelector(".timeline-scene");
+    let drag = null;
+    let suppressClick = false;
+    paintingRead.hidden = false;
+    paintingRead.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || !event.isPrimary) return;
+      suppressClick = false;
+      drag = { id:event.pointerId, x:event.clientX, y:event.clientY, at:performance.now(), from:current };
+      paintingRead.setPointerCapture(event.pointerId);
+    });
+    paintingRead.addEventListener("pointermove", event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x;
+      if (!suppressClick && Math.abs(dx) <= Math.max(7, Math.abs(event.clientY - drag.y))) return;
+      suppressClick = true;
+      if (reducedMotion) return;
+      const offset = items[drag.from - Math.sign(dx)] ? dx * .36 : dx * .08;
+      scene.style.translate = `${Math.max(-65, Math.min(65,offset))}px 0`;
+      scene.classList.add("is-dragging");
+    });
+    const release = event => {
+      if (event.pointerId !== drag?.id) return;
+      scene.classList.remove("is-dragging");
+      scene.style.removeProperty("translate");
+      const dx = event.clientX - drag.x;
+      const threshold = performance.now() - drag.at < 260 ? 24 : Math.min(65, paintingRead.clientWidth * .16);
+      if (event.type === "pointerup" && current === drag.from && suppressClick && Math.abs(dx) >= threshold) {
+        select(current - Math.sign(dx));
+      }
+      drag = null;
+    };
+    paintingRead.addEventListener("pointerup", release);
+    paintingRead.addEventListener("lostpointercapture", release);
+    paintingRead.addEventListener("click", event => {
+      if (event.detail && suppressClick) event.stopImmediatePropagation();
+      suppressClick = false;
+    });
     const selectAnchor = () => {
       const index = items.findIndex(item => `#${item.id}` === location.hash);
       if (index >= 0) {
@@ -1304,6 +1247,7 @@
     };
     pager.hidden = false;
     selectAnchor();
+    initializeTimelineStories(items, tabs, select, paintingRead, () => current);
     window.addEventListener("hashchange", selectAnchor);
   };
 
@@ -1606,58 +1550,82 @@
     }
   ];
 
-  let timelineReturnFocus = null;
-  const initializeTimelineStories = () => {
+  const initializeTimelineStories = (items, tabs, select, paintingRead, current) => {
     const dialog = document.querySelector(".timeline-story-dialog");
     if (!dialog) return;
     const closeButton = dialog.querySelector(".timeline-story-close");
     const kicker = dialog.querySelector(".timeline-story-kicker");
     const title = dialog.querySelector("#timeline-story-title");
     const content = dialog.querySelector(".timeline-story-content");
-    if (dialog.dataset.initialized !== "true") {
-      const closeStory = () => {
-        if (dialog.open) dialog.close();
-      };
-      closeButton.addEventListener("click", closeStory);
-      dialog.addEventListener("click", (event) => {
-        if (event.target === dialog) closeStory();
+    const cards = items.map(item => item.querySelector(".timeline-card"));
+    const position = dialog.querySelector(".story-position");
+    const turns = dialog.querySelectorAll("[data-step]");
+    let fromPainting = false;
+    function read(index, step = 0) {
+      const story = timelineStories[index];
+      if (!story) return;
+      select(index);
+      kicker.textContent = story.period;
+      title.textContent = story.title;
+      content.replaceChildren();
+      story.paragraphs.forEach(text => {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = text;
+        content.append(paragraph);
       });
-      document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && dialog.open) {
-          event.preventDefault();
-          closeStory();
-        }
+      const quote = document.createElement("blockquote");
+      quote.textContent = `“${story.poem}”`;
+      const attribution = document.createElement("span");
+      attribution.className = "timeline-story-attribution";
+      attribution.textContent = story.poemNote;
+      content.append(quote, attribution);
+      position.textContent = `${String(index + 1).padStart(2, "0")} / ${items.length}`;
+      turns.forEach(button => {
+        const dir = Number(button.dataset.step);
+        const tab = tabs[index + dir];
+        button.disabled = !tab;
+        button.querySelector("b").textContent = tab ? `${tab.firstChild.data} · ${tab.lastChild.textContent}` : (dir > 0 ? "卷终" : "卷首");
       });
-      dialog.addEventListener("close", () => {
-        if (timelineReturnFocus?.isConnected) timelineReturnFocus.focus({ preventScroll: true });
-      });
-      dialog.dataset.initialized = "true";
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTop = 0;
+      if (!step || document.activeElement.disabled || document.activeElement === document.body) closeButton.focus({preventScroll:true});
+      if (step && !reducedMotion) {
+        content.getAnimations().forEach(animation => animation.cancel());
+        content.animate([{opacity:.35,translate:`${step * 14}px 0`},{opacity:1,translate:"0 0"}],{duration:260,easing:"ease-out"});
+      }
     }
-    document.querySelectorAll(".timeline-card[aria-haspopup='dialog']").forEach((card, index) => {
-      const openStory = () => {
-        const story = timelineStories[index];
-        if (!story) return;
-        timelineReturnFocus = card;
-        kicker.textContent = story.period;
-        title.textContent = story.title;
-        content.replaceChildren();
-        story.paragraphs.forEach((text) => {
-          const paragraph = document.createElement("p");
-          paragraph.textContent = text;
-          content.append(paragraph);
-        });
-        const quote = document.createElement("blockquote");
-        quote.textContent = `“${story.poem}”`;
-        const attribution = document.createElement("span");
-        attribution.className = "timeline-story-attribution";
-        attribution.textContent = story.poemNote;
-        content.append(quote, attribution);
-        dialog.showModal();
-        dialog.scrollTop = 0;
-        closeButton.focus();
-      };
-      card.addEventListener("click", openStory);
+    closeButton.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right ||
+          event.clientY < box.top || event.clientY > box.bottom) dialog.close();
     });
+    dialog.addEventListener("close", () => {
+      (fromPainting ? paintingRead : cards[current()]).focus({ preventScroll:true });
+    });
+    dialog.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        dialog.close();
+        return;
+      }
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      const step = {ArrowRight:1, ArrowLeft:-1}[event.key];
+      if (!step) return;
+      event.preventDefault();
+      read(current() + step, step);
+    });
+    turns.forEach(button => button.addEventListener("click", () => {
+      const step = Number(button.dataset.step);
+      read(current() + step, step);
+    }));
+    for (const trigger of [...cards, paintingRead]) {
+      trigger.addEventListener("click", () => {
+        fromPainting = trigger === paintingRead;
+        read(current());
+      });
+    }
   };
 
   const memoryStories = [
@@ -1692,38 +1660,32 @@
 
   const initializeMemoryStories = () => {
     const dialog = document.querySelector(".memory-story-dialog");
-    if (!dialog) return;
+    if (!dialog || dialog.dataset.initialized) return;
+    dialog.dataset.initialized = "true";
     const closeButton = dialog.querySelector(".memory-story-close");
     const kicker = dialog.querySelector(".memory-story-kicker");
     const title = dialog.querySelector("#memory-story-title");
     const content = dialog.querySelector(".memory-story-content");
     const image = dialog.querySelector(".memory-story-image");
-    let returnFocus = null;
-
-    if (document.documentElement.dataset.memoryDialogEscapeBound !== "true") {
-      document.addEventListener("keydown", (event) => {
-        if (event.key !== "Escape") return;
-        const openDialog = document.querySelector(".memory-story-dialog[open]");
-        if (!openDialog) return;
-        event.preventDefault();
-        openDialog.close();
-      });
-      document.documentElement.dataset.memoryDialogEscapeBound = "true";
-    }
-
-    if (dialog.dataset.initialized !== "true") {
-      closeButton.addEventListener("click", () => dialog.close());
-      dialog.addEventListener("click", (event) => {
-        if (event.target === dialog) dialog.close();
-      });
-      dialog.addEventListener("close", () => {
-        if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
-      });
-      dialog.dataset.initialized = "true";
-    }
-
-    const showStory = (story, trigger, artwork = null) => {
-      returnFocus = trigger;
+    const counter = dialog.querySelector(".memory-index");
+    const cards = Array.from(document.querySelectorAll(".memory-line article"));
+    const carousel = document.querySelector(".media-carousel");
+    const portraits = Array.from(carousel.querySelectorAll(".media-art"), trigger => {
+      const index = trigger.closest(".media-slide").dataset.index;
+      const caption = carousel.querySelector(`.media-caption[data-slide="${index}"]`);
+      return {
+        trigger, artwork: trigger.querySelector("img"),
+        kicker: caption.querySelector("span").textContent,
+        title: caption.querySelector("h3").textContent,
+        paragraphs: Array.from(caption.querySelectorAll("h4, p, small"), el => el.textContent.trim())
+      };
+    });
+    let collection, current, returnFocus;
+    const showStory = (items, index) => {
+      collection = items;
+      current = (index + items.length) % items.length;
+      const story = items[current];
+      counter.textContent = `${String(current + 1).padStart(2, "0")} / ${String(items.length).padStart(2, "0")}`;
       kicker.textContent = story.kicker;
       title.textContent = story.title;
       content.replaceChildren();
@@ -1732,63 +1694,64 @@
         paragraph.textContent = text;
         content.append(paragraph);
       });
-      if (artwork) {
-        image.src = artwork.src;
-        image.alt = artwork.alt;
+      if (story.artwork) {
+        carousel.dispatchEvent(new CustomEvent("portrait:select", { detail: current }));
+        returnFocus = story.trigger;
+        image.src = story.artwork.currentSrc || story.artwork.src;
+        image.alt = story.artwork.alt;
         image.hidden = false;
       } else {
+        const card = cards[current];
+        const button = card.querySelector(".memory-open-hint");
+        if (!dialog.open) returnFocus = button;
+        card.classList.add("has-read");
+        button.textContent = "重读故事";
+        button.setAttribute("aria-label", `重读故事：${card.querySelector("h3").textContent}`);
         image.hidden = true;
         image.removeAttribute("src");
         image.alt = "";
       }
-      dialog.showModal();
-      closeButton.focus();
+      if (!dialog.open) {
+        dialog.showModal();
+        closeButton.focus({ preventScroll: true });
+      } else if (!reducedMotion) {
+        content.animate?.([{ opacity: .2, translate: "0 6px" }, { opacity: 1, translate: "none" }], { duration: 230 });
+      }
+      dialog.scrollTop = 0;
     };
 
-    document.querySelectorAll(".memory-line article[aria-haspopup='dialog']").forEach((card, index) => {
-      const openStory = () => {
-        const story = memoryStories[index];
-        if (!story) return;
-        showStory(story, card);
-      };
-      card.addEventListener("click", (event) => {
-        if (event.target.closest("a, button")) return;
-        openStory();
-      });
-      card.addEventListener("keydown", (event) => {
-        if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
+    closeButton.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", event => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+    dialog.addEventListener("close", () => returnFocus?.focus({ preventScroll: true }));
+    dialog.querySelectorAll("[data-turn]").forEach(button => {
+      button.addEventListener("click", () => showStory(collection, current + Number(button.dataset.turn)));
+    });
+    dialog.addEventListener("keydown", event => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === "Escape") {
         event.preventDefault();
-        openStory();
+        dialog.close();
+        return;
+      }
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      showStory(collection, current + (event.key === "ArrowRight" ? 1 : -1));
+    });
+    cards.forEach((card, index) => {
+      card.addEventListener("click", event => {
+        if (!event.target.closest("a")) showStory(memoryStories, index);
       });
     });
-
-    document.querySelectorAll(".media-art[aria-haspopup='dialog']").forEach((artwork) => {
-      const openArtwork = () => {
-        const image = artwork.querySelector("img");
-        const slide = artwork.closest(".media-slide");
-        const caption = artwork.closest(".media-card")?.querySelector(".media-caption")
-          || (slide ? document.querySelector('.media-carousel-info .media-caption[data-slide="' + slide.dataset.index + '"]') : null);
-        const heading = caption?.querySelector("h3");
-        if (!image || !caption || !heading) return;
-        const paragraphs = [];
-        const subheading = caption.querySelector("h4")?.textContent.trim();
-        if (subheading) paragraphs.push(subheading);
-        caption.querySelectorAll("p:not(.media-caption-note)").forEach((paragraph) => {
-          if (paragraph.textContent.trim()) paragraphs.push(paragraph.textContent.trim());
-        });
-        const note = caption.querySelector(".media-caption-note")?.textContent.trim();
-        if (note) paragraphs.push(note);
-        showStory({
-          kicker: caption.querySelector("span")?.textContent.trim() || "李煜 · 当代叙事",
-          title: heading.textContent.trim(),
-          paragraphs
-        }, artwork, { src: image.currentSrc || image.src, alt: image.alt });
-      };
-      artwork.addEventListener("click", openArtwork);
-      artwork.addEventListener("keydown", (event) => {
-        if (event.target !== artwork || (event.key !== "Enter" && event.key !== " ")) return;
+    portraits.forEach(({ trigger }, index) => {
+      trigger.addEventListener("click", () => showStory(portraits, index));
+      trigger.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
-        openArtwork();
+        trigger.click();
       });
     });
   };
@@ -1959,7 +1922,6 @@
   initializeBambooLeaves();
   initializeDepthInteractions();
   initializeMagneticButtons();
-  initializeTimelineStories();
   initializeMemoryStories();
 
   const setupCounter = (fieldId, countId, max) => {
@@ -2520,7 +2482,7 @@
     const homeFooter = isHome ? document.querySelector(".site-footer") : null;
     const nextStep = !isHome ? document.querySelector(".next-step") : null;
     if (!rows.length && !homeFooter && !nextStep) return;
-    const pageUrl = location.href.split("#")[0];
+    const shareUrl = () => narrative ? location.href : location.href.split("#")[0];
     const pageTitle = document.title || "一梦江愁·李煜词境";
     const pageDesc = document.querySelector('meta[name="description"]')?.content || pageTitle;
     const shareText = `${pageTitle}｜${pageDesc}`;
@@ -2564,7 +2526,7 @@
     };
 
     const copyLink = async () => {
-      showToast((await writeClipboard(pageUrl)) ? "词境链接已复制" : "复制失败，请手动复制地址栏链接");
+      showToast((await writeClipboard(shareUrl())) ? "词境链接已复制" : "复制失败，请手动复制地址栏链接");
     };
 
     const requestDraft = async (button) => {
@@ -2592,7 +2554,7 @@
     box.querySelector("[data-share-copy]").addEventListener("click", async () => {
       const text = draftText.textContent.trim();
       if (!text) return;
-      showToast((await writeClipboard(`${text}\n${pageUrl}`)) ? "分享语与链接已复制" : "复制失败，请手动选择文字");
+      showToast((await writeClipboard(`${text}\n${shareUrl()}`)) ? "分享语与链接已复制" : "复制失败，请手动选择文字");
       box.hidden = true;
     });
     box.querySelector("[data-share-close]").addEventListener("click", () => { box.hidden = true; });
@@ -2612,7 +2574,7 @@
           const kind = button.dataset.share;
           if (kind === "link") { copyLink(); return; }
           if (kind === "system") {
-            if (navigator.share) navigator.share({ title: pageTitle, text: shareText, url: pageUrl }).catch(() => { });
+            if (navigator.share) navigator.share({ title: pageTitle, text: shareText, url: shareUrl() }).catch(() => { });
             return;
           }
           if (kind === "draft") requestDraft(button);
@@ -2729,38 +2691,144 @@
   initializePageContent();
 })();
 
-// 终幕页 finale.html：滚动叙事进度 + 指针视差
-// 滚动进度写 .finale-scroll 的 --finale-p（0→1，驱动月亮升起/逐行晕开/场景缓推/归于寂静）；
-// 精确指针设备上写 --px/--py（-1~1，驱动雾层/巨字/月亮视差）。reduced-motion 不启用。
+// 终幕：按钮和键盘只改变真实滚动位置，落字、续读进度和江上月影都跟随同一进度。
 (() => {
   const scrollBox = document.querySelector(".finale-scroll");
   if (!scrollBox) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  let raf = 0;
-  const update = () => {
-    raf = 0;
-    const doc = document.documentElement;
-    const max = doc.scrollHeight - window.innerHeight || 1;
-    const p = Math.min(1, Math.max(0, window.scrollY / max));
-    scrollBox.style.setProperty("--finale-p", p.toFixed(4));
+  const stage = scrollBox.querySelector(".finale-stage");
+  const inner = stage.querySelector(".finale-inner");
+  const advance = stage.querySelector(".finale-advance");
+  const label = advance.querySelector("span");
+  const actions = stage.querySelector(".finale-actions");
+  const share = stage.querySelector(".finale-share");
+  const moon = stage.querySelector(".finale-moon");
+  const water = stage.querySelector(".finale-water");
+  const ctx = water.getContext("2d");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const stops = [0, .30, .67, 1];
+  const labels = ["轻触续读", "再读一段", "读至尾声"];
+  let guided = false, p = 0, px = 0, py = 0, frame = 0, pointerMoved = false;
+  let width, height, reflection, wave;
+
+  // 碎金随月位、手势缓动，停下后只保留静态倒影，不常驻绘制循环。
+  const drawWater = now => {
+    if (!ctx || !width || !height) return;
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = ctx.strokeStyle = "#ffe2a4";
+    const x = reflection - px * 10;
+    const age = wave ? (now - wave.at) / 1400 : 1;
+    const reach = Math.min(148, width * .22);
+    for (let i = 1; i < 150; i++) {
+      const depth = (i + .74 * Math.sin(i * 9.2)) / 150;
+      const phase = i * 13.63 + p * 8 + py;
+      const spread = reach * (.18 + depth * .48);
+      const cx = x + spread * Math.sin(i * 71) * (.6 + .4 * Math.cos(i * 4.2)) + 7 * Math.cos(phase);
+      const drift = age < 1 ? Math.cos((cx - wave.x) * .105 - age * 15) * (1 - age) : 0;
+      const glint = Math.pow(Math.sin(phase), 4);
+      ctx.globalAlpha = (.06 + glint * .39) * Math.sin(Math.PI * depth);
+      const length = spread * (.16 + .11 * Math.sin(i * 8.9));
+      ctx.fillRect(cx - length / 2 + drift * 7, depth * height + drift * 2, length, .5 + depth);
+    }
+    if (age >= 1) { wave = null; return; }
+    for (let i = 0; i < 3; i++) {
+      const t = age - i * .11;
+      if (t < 0) continue;
+      const r = reach * (1 - (1 - t) ** 3);
+      ctx.globalAlpha = .62 * (1 - age) ** 2;
+      ctx.beginPath();
+      ctx.ellipse(wave.x, wave.y, r, r * .16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   };
-  const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-  window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll);
-  update();
-  if (window.matchMedia("(pointer: fine)").matches) {
-    let pRaf = 0, px = 0, py = 0;
-    const writeP = () => {
-      pRaf = 0;
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+  function update(now) {
+    frame = 0;
+    if (pointerMoved) {
+      pointerMoved = false;
       scrollBox.style.setProperty("--px", px.toFixed(3));
       scrollBox.style.setProperty("--py", py.toFixed(3));
-    };
-    window.addEventListener("pointermove", (event) => {
-      px = (event.clientX / window.innerWidth) * 2 - 1;
-      py = (event.clientY / window.innerHeight) * 2 - 1;
-      if (!pRaf) pRaf = requestAnimationFrame(writeP);
-    }, { passive: true });
+    }
+    const range = document.documentElement.scrollHeight - innerHeight;
+    const next = guided && range > 0 ? Math.min(1, Math.max(0, scrollY / range)) : 1;
+    if (p !== next) {
+      p = next;
+      scrollBox.style.setProperty("--finale-p", p.toFixed(4));
+      const atEnd = p >= .78;
+      actions.inert = !atEnd;
+      share.inert = p < .86;
+      if (atEnd && document.activeElement === advance) actions.querySelector("a").focus({ preventScroll: true });
+      advance.hidden = atEnd;
+      if (!atEnd) {
+        const text = labels[stops.findIndex(stop => stop > p + .012) - 1];
+        if (label.textContent !== text) label.textContent = text;
+      }
+    }
+    drawWater(now);
+    if (wave) schedule();
   }
+  const layout = () => {
+    // 短屏、横屏或字号放大导致内容放不下时，整篇自然排开，避免被 sticky 舞台裁去。
+    const available = innerHeight - document.querySelector(".site-header").offsetHeight;
+    guided = !reduced.matches && inner.offsetHeight <= available;
+    scrollBox.classList.toggle("is-guided", guided);
+    if (!guided) {
+      wave = null;
+      px = py = 0;
+      scrollBox.style.removeProperty("--px");
+      scrollBox.style.removeProperty("--py");
+    }
+    width = water.clientWidth;
+    height = water.clientHeight;
+    reflection = moon.offsetLeft + moon.offsetWidth / 2;
+    const scale = Math.min(devicePixelRatio, 2);
+    water.width = Math.round(width * scale);
+    water.height = Math.round(height * scale);
+    ctx?.setTransform(scale, 0, 0, scale, 0, 0);
+    p = -1;
+    schedule();
+  };
+  const turn = back => {
+    const stop = back ? stops.filter(value => value < p - .012).pop() : stops.find(value => value > p + .012);
+    if (stop === undefined) return;
+    window.scrollTo({ top: stop * (document.documentElement.scrollHeight - innerHeight), behavior: "smooth" });
+  };
+  const ripple = (x, y) => {
+    if (!ctx) return;
+    wave = { x, y, at: performance.now() };
+    schedule();
+  };
+  stage.addEventListener("click", event => {
+    if (!guided || event.target.closest("a,.finale-share")) return;
+    if (!event.target.closest(".finale-advance") && window.getSelection()?.isCollapsed === false) return;
+    const y = event.clientY - water.getBoundingClientRect().top;
+    ripple(event.detail ? event.clientX : reflection, y > 0 ? y : height * .45);
+    if (!advance.hidden) turn(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (!guided || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!event.target.matches("body,#main-content,.finale-advance,.finale-actions a")) return;
+    const back = event.key === "ArrowLeft";
+    const read = (event.key === "Enter" || event.key === " ") && event.target.matches("body,#main-content");
+    if (!back && (advance.hidden || !(read || event.key === "ArrowRight"))) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    ripple(reflection, height * .45);
+    turn(back);
+  });
+  stage.addEventListener("pointermove", event => {
+    if (!guided || event.pointerType !== "mouse") return;
+    px = event.clientX / innerWidth * 2 - 1;
+    py = event.clientY / innerHeight * 2 - 1;
+    pointerMoved = true;
+    const y = event.clientY - water.getBoundingClientRect().top;
+    if (y > 0 && (!wave || performance.now() - wave.at > 420)) ripple(event.clientX, y);
+    schedule();
+  }, { passive: true });
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", layout);
+  reduced.addEventListener("change", layout);
+  if ("ResizeObserver" in window) new ResizeObserver(layout).observe(inner);
+  layout();
 })();
 
 // 终幕页尾声配乐：finale.html 不挂全站背景音乐（.background-audio），进入即淡入独立尾声曲；
@@ -2778,7 +2846,7 @@
   sessionStorage.removeItem(positionKey);
   const finaleButtons = document.querySelectorAll(".sound-toggle");
   const finaleSlider = document.querySelector(".volume-slider");
-  const finaleEnabled = sessionStorage.getItem("liyu-audio-enabled") !== "false";
+  let finaleEnabled = sessionStorage.getItem("liyu-audio-enabled") !== "false";
   const updateFinale = (playing, message) => {
     finaleButtons.forEach((button) => {
       button.setAttribute("aria-pressed", String(playing));
@@ -2798,7 +2866,9 @@
     sessionStorage.setItem(positionKey, String(finaleMusic.currentTime()));
   });
   const playFinale = () => {
-    finaleMusic.play({ fade: 3000 }).then(() => updateFinale(true)).catch(() => updateFinale(false, "点击开启"));
+    finaleMusic.play({ fade: 3000 }).then(() => {
+      if (finaleMusic.isPlaying()) updateFinale(true);
+    }).catch(() => updateFinale(false, "点击开启"));
   };
   let finaleInitialized = false;
   const initializeFinaleMusic = () => {
@@ -2818,8 +2888,8 @@
   } else {
     initializeFinaleMusic();
   }
-  document.addEventListener("pointerdown", () => {
-    if (finaleEnabled && !finaleMusic.isPlaying()) playFinale();
+  document.addEventListener("pointerdown", event => {
+    if (finaleEnabled && !finaleMusic.isPlaying() && !event.target.closest(".sound-toggle")) playFinale();
   }, { once: true });
   document.addEventListener("keydown", (event) => {
     if (finaleEnabled && !finaleMusic.isPlaying() && !event.target.closest("input, textarea, button, a")) playFinale();
@@ -2829,10 +2899,13 @@
     sessionStorage.setItem("liyu-audio-volume", finaleSlider.value);
   });
   finaleButtons.forEach((button) => button.addEventListener("click", () => {
-    const enabled = !finaleMusic.isPlaying();
-    sessionStorage.setItem("liyu-audio-enabled", String(enabled));
-    if (enabled) playFinale();
-    else finaleMusic.pause({ fade: 900 }).then(() => updateFinale(false));
+    finaleEnabled = !finaleMusic.isPlaying();
+    sessionStorage.setItem("liyu-audio-enabled", String(finaleEnabled));
+    if (finaleEnabled) playFinale();
+    else {
+      updateFinale(false);
+      finaleMusic.pause({ fade: 380 });
+    }
   }));
 })();
 

@@ -513,8 +513,7 @@
   transform:rotate(45deg);
 }
 #library[data-study="brush"]:has(.is-walking:not(.is-grid)) :focus-visible { outline-color:#fbd691 }
-#library[data-study="brush"]:has(.is-walking:not(.is-grid)) .hallbar nav a:is([aria-current],:hover) { color:#ffcc85 }
-#library[data-study="brush"]:has(.is-walking:not(.is-grid)) .hallbar nav a[aria-current]::after { background:#ffd397 }
+#library[data-study="brush"]:has(.ink-hall.is-walking:not(.is-grid)) .hallbar > nav { display:none }
 .is-walking:not(.is-grid)::after {
   content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
   background:linear-gradient(#100906df,transparent 17% 76%,#160d074a 84%,#100a07ed 100%),

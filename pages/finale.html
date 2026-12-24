@@ -17,15 +17,15 @@
   <title>终幕｜一梦江愁·李煜词境</title>
 <!-- 全站样式 -->
 <!-- 尽早给 <html> 挂 finale-js：CSS 靠它启用滚动叙事；无 JS 时不加，内容直接可见 -->
-  <link rel="stylesheet" href="../css/style.css?v=story4">
+  <link rel="stylesheet" href="../css/style.css?v=narrative2">
   <script>document.documentElement.classList.add("finale-js");</script>
 <!-- 全站脚本 -->
-  <script src="../js/script.js?v=story4" defer></script>
+  <script src="../js/script.js?v=narrative2" defer></script>
   <script src="../js/ai-guide.js?v=story4" defer></script>
   <script src="../js/mode.js?v=f1" defer></script>
 </head>
 <!-- body 挂 finale-page：CSS 换暗色整页底色与顶栏 -->
-<body class="finale-page">
+<body class="finale-page narrative">
 <!-- 键盘跳转正文链接 -->
   <a class="skip-link" href="#main-content">跳至主要内容</a>
 <!-- 顶栏：品牌 / 移动端菜单 / 导航 / 声音开关 -->
@@ -40,8 +40,7 @@
   </header>
 <!-- 主内容 -->
   <main id="main-content" tabindex="-1">
-<!-- 终幕滚动叙事：320vh 轨道内吸顶一幕；--finale-p 进度 / --px、--py 指针视差由 script.js 末尾 IIFE 写入 -->
-<!-- 滚动轨道与吸顶舞台的关系：外层拉出约三屏的滚动长度，内层 sticky 钉住整屏，滚动进度换算成 --finale-p 驱动各装饰层进退 -->
+<!-- 外层保留原生滚动，点击续读和键盘推进也使用同一进度。 -->
     <div class="finale-scroll">
 <!-- 吸顶舞台 -->
       <section class="finale-stage" aria-label="终幕">
@@ -49,6 +48,7 @@
         <span class="finale-moon" aria-hidden="true"></span>
         <span class="finale-hill far" aria-hidden="true"></span>
         <span class="finale-hill mid" aria-hidden="true"></span>
+        <canvas class="finale-water" aria-hidden="true"></canvas>
         <span class="finale-hill shore" aria-hidden="true"></span>
         <span class="finale-boat" aria-hidden="true"></span>
         <span class="finale-geese" aria-hidden="true"></span>
@@ -77,8 +77,14 @@
             <button type="button" class="share-inline-btn" data-share="draft">请梦客拟分享语</button>
           </div>
         </div>
-<!-- 底部滚动提示：与各内页同款「线描鼠标 + 朱砂滚轮 + 墨色氤氲」 -->
-        <div class="scroll-hint" aria-hidden="true"><i><b></b></i><span class="hint-desktop">滚轮向下 · 让江声停下</span><span class="hint-touch">向上滑动 · 让江声停下</span></div>
+        <button class="finale-advance" type="button" hidden>
+          <span>轻触续读</span>
+          <svg viewBox="0 0 110 14" fill="none" aria-hidden="true">
+            <path d="M2 7H108" opacity=".32"/>
+            <path class="finale-track" d="M2 7H108" pathLength="1"/>
+            <path d="m49 5 6 5 6-5"/>
+          </svg>
+        </button>
       </section>
     </div>
   </main>

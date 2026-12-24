@@ -14,13 +14,13 @@
   <meta property="og:image" content="../assets/image/listen-recitation-background.jpg">
   <meta property="og:locale" content="zh_CN">
   <title>江山旧梦｜一梦江愁·李煜词境</title>
-  <link rel="stylesheet" href="../css/style.css?v=folio3">
+  <link rel="stylesheet" href="../css/style.css?v=narrative2">
   <link rel="stylesheet" href="../css/umbrella-paper.css?v=2">
-  <script src="../js/script.js?v=folio3" defer></script>
+  <script src="../js/script.js?v=narrative2" defer></script>
   <script src="../js/ai-guide.js?v=years1" defer></script>
   <script src="../js/mode.js?v=f1" defer></script>
 </head>
-<body class="life-page">
+<body class="life-page narrative">
 <!-- 跳过导航：键盘用户按 Tab 时可直接跳入正文(#main-content) -->
   <a class="skip-link" href="#main-content">跳至主要内容</a>
   <header class="site-header">
@@ -40,14 +40,21 @@
       <video class="life-hero-video" muted loop playsinline preload="none" poster="../assets/image/listen-recitation-background.jpg" aria-hidden="true" tabindex="-1">
         <source src="../assets/video/listen-hero.mp4?v=f68b" type="video/mp4">
       </video>
-      <div class="subhero-copy"><p class="eyebrow">A LIFE IN VERSE · 02</p><h1>月色曾照过<br><em>他的</em>江山。</h1><p>梦里先见一个人。937 到 978，宫灯与囚窗之间，隔着一场回不去的春天。往下走，看他怎样把一生慢慢落进词里。</p></div>
-      <div class="scroll-hint" aria-hidden="true"><i><b></b></i><span class="hint-desktop">向下滚动 · 看李煜年表</span><span class="hint-touch">向上滑动 · 看李煜年表</span></div>
+      <div class="subhero-copy">
+        <p class="eyebrow">第二章 <span></span> 江山旧梦</p>
+        <h1>月色曾照过<br><em>他的</em>江山。</h1>
+        <p>从金陵的宫灯到汴京的囚窗，隔着一场回不去的春天。<br>循着十段往事，看他怎样把一生慢慢落进词里。</p>
+        <div class="chapter-entries">
+          <a class="chapter-jump" href="#timeline">展读生平年表<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v23m-8-9 8 9 8-9"/></svg></a>
+          <span class="chapter-dates">937 — 978</span>
+        </div>
+      </div>
     </section>
 <!-- 区块二：生平时间线。十段人生节点(937 / 954 / 961 / 964 / 971 / 974 / 975 / 976 / 978 / 978)，每张卡片可点击展开完整故事；此块即钉合舞台的覆盖面板 -->
     <section class="story section-wrap">
       <div class="timeline-narrative" id="timeline" role="region" aria-label="李煜生平年表">
         <div class="timeline-years" role="tablist" aria-label="选择年份与事迹"></div>
-        <div class="timeline-art" aria-hidden="true">
+        <div class="timeline-art">
           <div class="timeline-scene">
 <!-- 章节背景层：按章节年份切换的插图（937/961/975/978 为旧图，954/964/971/974/976 与 978b 归葬段为新图），由 script.js 按当前年份或 sceneKey 切换 is-active，旧的渐隐、新的缓放渐显 -->
           <div class="timeline-scene-bg is-active" data-year="937" aria-hidden="true"></div>
@@ -61,6 +68,9 @@
           <div class="timeline-scene-bg" data-year="978" aria-hidden="true"></div>
           <div class="timeline-scene-bg" data-year="978b" aria-hidden="true"></div>
           </div>
+          <button class="painting-read" type="button" aria-haspopup="dialog" hidden>
+            <span aria-hidden="true">展读故事</span>
+          </button>
         </div>
         <div class="timeline">
 <!-- 937：金陵初生 -->
@@ -159,7 +169,18 @@
       <a class="button button-dark" href="wanxiang.html">走进帘外余音 <span>↗</span></a>
     </section>
 <!-- 故事弹窗：点击时间线卡片后由 script.js 填充年代、标题与正文，并以原生模态方式打开 -->
-    <dialog class="timeline-story-dialog" aria-labelledby="timeline-story-title"><button class="timeline-story-close" type="button" aria-label="关闭故事">×</button><span class="timeline-story-kicker"></span><h2 id="timeline-story-title"></h2><div class="timeline-story-content"></div><p class="timeline-story-note">史实叙述以可考史料为准；词句解读为文学赏析。</p></dialog>
+    <dialog class="timeline-story-dialog" aria-labelledby="timeline-story-title">
+      <button class="timeline-story-close" type="button" aria-label="关闭故事">×</button>
+      <span class="timeline-story-kicker"></span>
+      <h2 id="timeline-story-title" aria-live="polite" aria-atomic="true"></h2>
+      <div class="timeline-story-content"></div>
+      <p class="timeline-story-note">史实叙述以可考史料为准；词句解读为文学赏析。</p>
+      <nav class="story-turns" aria-label="连续阅读">
+        <button type="button" data-step="-1"><span aria-hidden="true">←</span><b></b></button>
+        <span class="story-position"></span>
+        <button type="button" data-step="1"><b></b><span aria-hidden="true">→</span></button>
+      </nav>
+    </dialog>
   </main>
 <!-- 页脚 -->
 <!-- 背景音乐：自动播放、循环；实际播放由 script.js 控制；preload="none" 不预加载，等用户触发 play() 时再用 Range 流式加载，避免先发元数据请求又被中止产生 ERR_ABORTED -->
