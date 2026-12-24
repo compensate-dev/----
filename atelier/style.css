@@ -30,8 +30,8 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
 .site-mark { gap:14px; color:#f1e5ce; font:400 clamp(27px,2.3vw,40px)/1 var(--brush); white-space:nowrap; letter-spacing:.055em }
 .site-mark svg { color:#e6c58d; width:clamp(36px,3.1vw,54px); height:auto }
 .site-links { gap:clamp(36px,4.2vw,84px); position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap }
-.site-links a,.desk-toggle,.atelier-foot { font:400 clamp(14px,1.07vw,18px)/1.6 var(--serif); letter-spacing:.14em }
-.site-links a { position:relative; padding:12px 0; color:#c8c3b9 }
+.desk-toggle,.atelier-foot { font:400 clamp(14px,1.07vw,18px)/1.6 var(--serif); letter-spacing:.14em }
+.site-links a { position:relative; padding:12px 0; color:#c8c3b9; font:400 clamp(17px,1.32vw,21px)/1.45 var(--kai); letter-spacing:.1em }
 .site-links a[aria-current],.site-links a:hover,.site-tools button:hover,.atelier-foot a:hover,.atelier-foot button:hover { color:#ebc98e }
 .site-links a[aria-current]::after { content:""; position:absolute; width:5px; height:5px; background:#daba80; bottom:0; left:calc(50% - 4px); transform:rotate(45deg) }
 .site-tools { gap:clamp(18px,1.85vw,32px); color:#e2d8c5 }
@@ -178,6 +178,9 @@ button,a { -webkit-tap-highlight-color:transparent; transition:color .28s, borde
   .object-picker { right:1.8vw }
   .object-picker button { font-size:12px; min-width:44px }
   .object-picker svg { width:38px; height:38px; padding:7px }
+}
+@media (min-width:821px) and (max-width:1060px) {
+  .site-links { position:static; transform:none }
 }
 @media (min-width:821px) and (max-width:900px) {
   /* 中部导航与右栏贴得过近时，回到首页只留屋形小标。 */
