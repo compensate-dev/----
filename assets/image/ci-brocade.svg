@@ -14,7 +14,7 @@
       <circle r="16"/><circle r="13.8"/><use href="#flower" transform="scale(.52) rotate(45)"/>
     </g>
   </defs>
-  <g color="#dfb572">
+  <g color="#dfb572" opacity=".17">
     <path d="M-28 0 84 112M28 0 140 112M84 0 112 28M0 84 28 112M-28 112 84 0M28 112 140 0M84 112 112 84M0 28 28 0" fill="none" stroke="currentColor" stroke-width=".85"/>
     <use href="#flower" x="28"/><use href="#flower" x="84"/><use href="#flower" x="28" y="112"/><use href="#flower" x="84" y="112"/>
     <use href="#flower" x="28" y="56"/><use href="#flower" x="84" y="56"/>

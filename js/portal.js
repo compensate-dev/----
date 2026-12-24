@@ -135,7 +135,26 @@ function showPoem() {
   openLeaf(title, content.replace('？恰似','？\n恰似'));
 }
 find('#verse').onclick = showPoem;
-find('#about').onclick = () => openLeaf('一梦江愁 · 小序', '李煜写水，有两种声音。\n\n“车如流水马如龙”，是《望江南》里梦回上苑的喧闹。到了《虞美人》，同一个“流”字落在全词最后，眼前只剩一江春水。\n\n从金陵到汴京，隔着一场故国之梦。读他的生平，看词里的物象，或在书斋里亲手写下一句，都可以从这里开始。', true);
+const preface = '李煜写水，有两种声音。\n\n“车如流水马如龙”，是《望江南》里梦回上苑的喧闹。到了《虞美人》，同一个“流”字落在全词最后，眼前只剩一江春水。\n\n从金陵到汴京，隔着一场故国之梦。读他的生平，看词里的物象，或在书斋里亲手写下一句，都可以从这里开始。';
+function openPreface() {
+  openLeaf('一梦江愁 · 小序', preface, true);
+}
+find('#about').onclick = openPreface;
+// 首访序章遮罩揭尽后，正式进入首页前先展开小序；合上后再由序章放行首页引导。
+window.openPortalPreface = onClose => {
+  if (!dialog) { onClose?.(); return; }
+  const finish = () => {
+    dialog.removeEventListener('close', finish);
+    onClose?.();
+  };
+  dialog.addEventListener('close', finish);
+  try {
+    openPreface();
+  } catch {
+    dialog.removeEventListener('close', finish);
+    onClose?.();
+  }
+};
 dialog.onclick = event => {
   if (event.target !== dialog) return;
   const rect = dialog.getBoundingClientRect();

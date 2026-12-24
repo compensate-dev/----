@@ -1,10 +1,12 @@
 /* 倚声填词：深墨书列、对开词谱和共用书案。 */
 #library[data-study="write"] {
-  --ink:#f4ebd9; --gilt:#dfbc83; --rule:#c4a67659;
-  color:var(--ink); background:#0b1011;
-  background-image:radial-gradient(ellipse 75% 68% at 54% 46%,#233031 0%,#131c1c 42%,#090e0f 92%);
+  --ink:#f8efd9; --gilt:#edca86; --cinnabar:#ad4d38; --jade:#215b52; --rule:#d4b17658;
+  color:var(--ink); background:#061114;
+  background-image:
+    radial-gradient(ellipse 68% 65% at 52% 43%,#245b52 0%,#143c39 31%,#0b2427 62%,#061114 100%),
+    linear-gradient(118deg,#7c2d2226 0%,transparent 34%,#d3aa5517 68%,transparent 100%);
 }
-#library[data-study="write"] .hallbar { border-color:#d1ba8e40 }
+#library[data-study="write"] .hallbar { border-color:#d7b77b4d }
 #library[data-study="write"] .hallbar nav a:is([aria-current],:hover),
 #library[data-study="write"] .hall-back:hover { color:var(--gilt) }
 #library[data-study="write"] .hallbar nav a[aria-current]::after { background:var(--gilt) }
@@ -18,16 +20,35 @@
   position:relative; isolation:isolate; overflow:clip;
   height:calc(100svh - var(--bar)); min-height:440px;
   color:#f5eee1; user-select:none;
+  background:
+    radial-gradient(ellipse 56% 72% at 50% 45%,#e4c27c12,transparent 72%),
+    url(../assets/image/ci-brocade.svg) center/148px repeat;
+  box-shadow:inset 0 0 0 1px #e0bb7130,inset 0 0 90px #02090b70;
+}
+#ci-cabinet::before,#ci-cabinet::after {
+  content:""; position:absolute; z-index:-1; pointer-events:none;
+  width:min(58vw,800px); aspect-ratio:530/245;
 }
 #ci-cabinet::before {
-  content:""; position:absolute; z-index:-1; inset:0;
-  background:url(../assets/image/portal-paper.webp) center/470px; opacity:.048;
-  mask-image:linear-gradient(transparent,#000 32%,#000 70%,transparent);
+  left:-4%; top:47%;
+  background:url(../assets/image/ci-ruyi-cloud.svg) left center/contain no-repeat;
+  opacity:.9; filter:drop-shadow(0 0 18px #e0b56818);
+}
+#ci-cabinet::after {
+  right:-4%; top:47%; transform:scaleX(-1);
+  background:url(../assets/image/ci-ruyi-cloud.svg) left center/contain no-repeat;
+  opacity:.72; filter:drop-shadow(0 0 18px #e0b56812);
 }
 #ci-cabinet button { -webkit-tap-highlight-color:transparent }
 #ci-cabinet :is(.cw-free,.cw-current,.cw-open,[data-cw-step]):hover { color:#ffe0a4 }
 .cw-mast,.cw-index { position:absolute; left:4%; right:4%; display:flex; justify-content:space-between }
 .cw-mast { top:7%; align-items:flex-start; pointer-events:none }
+.cw-mast::before {
+  content:""; position:absolute; z-index:-1; left:50%; top:-12px; translate:-50% 0;
+  width:min(43vw,540px); aspect-ratio:530/245;
+  background:url(../assets/image/ci-ruyi-cloud.svg) center/contain no-repeat;
+  opacity:.62; filter:drop-shadow(0 0 24px #e7bc6a14);
+}
 .cw-edition,.cw-free { font-size:16px; letter-spacing:.16em }
 #ci-cabinet .cw-edition {
   display:flex; gap:.63em; align-items:center; color:#f1dfc0; padding:6px 0; pointer-events:auto;
@@ -40,12 +61,23 @@
 #cw-title {
   position:absolute; margin:0; left:50%; top:-.07em; transform:translateX(-49%);
   white-space:nowrap; font:normal min(15vw,23svh)/1.12 Hong,Kai,serif;
-  color:#f6efde; letter-spacing:.025em; text-shadow:0 4px 26px #0002;
+  color:#fbf1d8; letter-spacing:.025em;
+  text-shadow:0 2px 0 #ad714c45,0 5px 28px #0005,0 0 42px #e6bd6b1c;
+}
+#cw-title::after {
+  content:""; position:absolute; left:50%; bottom:-.11em; width:min(10vw,124px); height:7px;
+  translate:-50% 0;
+  background:
+    radial-gradient(circle,#efd192 0 2px,#edc680bf 2.6px,transparent 3px) center/100% 7px no-repeat,
+    linear-gradient(90deg,transparent,#bd9555a6 24%,transparent 47% 53%,#bd9555a6 76%,transparent);
 }
 .cw-shelf { position:absolute; inset:20% 0 12%; touch-action:pan-y; cursor:grab }
 .cw-shelf::before {
   content:""; position:absolute; pointer-events:none; inset:-10% 0;
-  background:radial-gradient(ellipse 32% 62% at 50% 48%,#efd5a121,transparent 94%);
+  background:
+    radial-gradient(ellipse 36% 62% at 50% 48%,#f3d48c2b,transparent 92%),
+    url(../assets/image/ci-brocade.svg) center 46%/152px repeat;
+  mask-image:radial-gradient(ellipse 66% 72% at 50% 52%,#000 12%,transparent 88%);
 }
 .cw-shelf::after {
   content:""; position:absolute; z-index:25; pointer-events:none; inset:-25% 0 -12%;
@@ -149,6 +181,12 @@
 .cw-index {
   bottom:3.7%; align-items:center; justify-content:space-between;
   padding-top:clamp(12px,2.4svh,32px); border-top:1px solid #ebc78338; z-index:26;
+  background:linear-gradient(90deg,transparent,#d9b77c12 16%,#d9b77c1a 50%,#d9b77c12 84%,transparent);
+}
+.cw-index::before {
+  content:""; position:absolute; left:50%; top:-4px; width:7px; height:7px;
+  translate:-50% 0; rotate:45deg; border:1px solid #edcd8b; background:#0b2526;
+  box-shadow:0 0 0 3px #0a2022,0 0 12px #edc78173;
 }
 .cw-counter,.cw-browse,#ci-cabinet .cw-current,.cw-open { display:flex; align-items:center }
 .cw-counter { gap:14px; font:normal 18px/1 Georgia,serif; color:var(--gilt) }
@@ -173,11 +211,20 @@
 #cw-catalogue {
   border:0; padding:clamp(16px,3vw,42px); margin:auto; width:min(91vw,840px);
   max-height:90dvh; color:#213b35; border-radius:4px;
-  background:linear-gradient(#fffbf1e8,#faf1dece),url(../assets/image/portal-paper.webp) center/480px;
+  background:
+    linear-gradient(120deg,#fffbf1ed,#f8eedbd2),
+    url(../assets/image/ci-brocade.svg) center/124px repeat,
+    url(../assets/image/ci-ruyi-cloud.svg) right -10% bottom -4%/62% auto no-repeat,
+    url(../assets/image/portal-paper.webp) center/480px,#fff9ec;
   box-shadow:0 30px 75px #0009,inset 0 0 0 6px #f7ead1,inset 0 0 0 7px #b59158ad;
 }
 #cw-catalogue[open] { display:flex; flex-direction:column }
 #cw-catalogue::backdrop { background:#030a0cce }
+#cw-catalogue::before {
+  content:""; position:absolute; inset:15px; z-index:0; pointer-events:none; border-radius:2px;
+  border:1px solid #a47c4966; outline:1px solid #a47c4933; outline-offset:-5px;
+}
+#cw-catalogue > * { position:relative; z-index:1 }
 #cw-catalogue header { display:flex; align-items:center; gap:16px; padding-bottom:15px; border-bottom:1px solid #92744880 }
 #cw-catalogue-title { font-size:clamp(26px,3.4vw,44px); margin-right:auto }
 #cw-catalogue .cw-sort { font-size:15px; color:#883d2a; border-bottom:1px solid #b29063 }
@@ -227,14 +274,31 @@
   content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent 87%,#f1dfbd2b 93%,#180d074f 100%);
 }
 .cw-leaf,#library[data-study="write"] .workshop {
-  background:linear-gradient(110deg,#fffcf5c9,#f9f2e1be),url(../assets/image/portal-paper.webp) center/470px,#fff9ed;
-  background-blend-mode:normal,multiply,normal;
+  background:
+    url(../assets/image/ci-ruyi-cloud.svg) right -6% bottom -9%/64% auto no-repeat,
+    url(../assets/image/ci-brocade.svg) right top/126px repeat,
+    linear-gradient(110deg,#fffdf7ef,#f8efddeb),
+    url(../assets/image/portal-paper.webp) center/470px,#fff9ed;
+  background-blend-mode:normal,normal,normal,multiply;
 }
 .cw-leaf {
   --pad:clamp(20px,3.1vw,53px);
   display:flex; flex-direction:column; padding:clamp(18px,3.8svh,40px) var(--pad) clamp(16px,3svh,32px);
   border-radius:0 5px 5px 0; transform-origin:left; user-select:text;
   box-shadow:inset 25px 0 28px -20px #6a4c2d66,3px 2px 0 #d2c6b0,5px 4px 0 #8c7959,0 32px 46px #0007;
+  isolation:isolate;
+}
+.cw-leaf::before,#library[data-study="write"] .workshop::after {
+  content:""; position:absolute; inset:12px; z-index:-1; pointer-events:none; border-radius:2px;
+  border:1px solid #a87c494f; outline:1px solid #a87c492e; outline-offset:-5px;
+}
+.cw-leaf::after {
+  content:""; position:absolute; inset:18px; z-index:-1; pointer-events:none;
+  background:
+    linear-gradient(45deg,transparent 47%,#b68b5573 48% 52%,transparent 53%) left top/14px 14px no-repeat,
+    linear-gradient(135deg,transparent 47%,#b68b5573 48% 52%,transparent 53%) right top/14px 14px no-repeat,
+    linear-gradient(-45deg,transparent 47%,#b68b5573 48% 52%,transparent 53%) left bottom/14px 14px no-repeat,
+    linear-gradient(-135deg,transparent 47%,#b68b5573 48% 52%,transparent 53%) right bottom/14px 14px no-repeat;
 }
 #ci-folio .cw-close {
   position:absolute; z-index:2; right:10px; top:9px; width:41px; height:41px;
@@ -289,15 +353,21 @@
 .cw-leaf-foot { margin-top:clamp(10px,1.8svh,22px); font-size:16px }
 #ci-folio .cw-start,#library[data-study="write"] #review {
   display:inline-flex; align-items:center; justify-content:center; gap:14px; border-radius:2px;
-  background:#173e39; color:#fff5df; padding:3px 21px; min-height:44px;
-  letter-spacing:.08em; font-size:17px; transition:background .22s;
+  background:linear-gradient(135deg,#1c5048,#123c37 54%,#0d2e2b);
+  color:#fff5df; padding:3px 21px; min-height:44px; border:1px solid #e2c181a3;
+  box-shadow:inset 0 0 0 2px #071f1c55,inset 0 0 0 3px #fff2c924,0 7px 17px #00100e42;
+  letter-spacing:.08em; font-size:17px; transition:background .22s,border-color .22s,box-shadow .22s;
 }
-#ci-folio .cw-start:hover,#library[data-study="write"] #review:hover { background:#853c28 }
+#ci-folio .cw-start:hover,#library[data-study="write"] #review:hover {
+  background:linear-gradient(135deg,#9e4834,#7d3026); border-color:#ffe0a5;
+  box-shadow:inset 0 0 0 2px #5d211a55,inset 0 0 0 3px #fff2c92b,0 8px 20px #1b08075c;
+}
 
 /* 写作案保留真实可编辑的文本区，不把输入拆成独立的单字框。 */
 #library[data-study="write"] .workshop {
   --cinnabar:#953a28; --rule:#9d815a59;
   width:min(92%,1180px); margin:clamp(18px,4svh,70px) auto; border:none; color:#253c34;
+  isolation:isolate;
   box-shadow:0 20px 55px #0006,0 3px 0 #bba98b,0 5px 0 #79644c;
 }
 #library[data-study="write"] .desk { grid-template-columns:1.1fr 1fr }
