@@ -17,6 +17,7 @@ function cancelReview(){
 }
 function reset(){
   cancelReview();
+  $('feedback').classList.remove('cw-local');
   if(kind==='voice' && take?.result){showReview(take.result);return}
   $('feedback').replaceChildren(); add('h3','斋中小引');add('p',courses[kind][1]);add('small','评阅三项　'+courses[kind][0]);
 }
@@ -245,15 +246,17 @@ window.addEventListener('pagehide',()=>{if(kind==='voice')closeVoice()});
 
 function showReview(result){
   const {scores,comment,next,prior,local}=result;
+  const localWriting=local && kind==='write';
   $('feedback').replaceChildren();
-  if(local)add('h3','本地节奏参考 · 非 AI 评分');
+  $('feedback').classList.toggle('cw-local',localWriting);
+  if(local)add('h3',`${localWriting?result.summary:'本地节奏参考'} · 非 AI 评分`);
   else{
     add('strong',Math.round(scores.reduce((a,b)=>a+b)/3)+' 分');
     if(prior!==undefined)add('small',`　上次 ${prior} 分`);
   }
   const marks=add('div','');
   marks.className='ci-marks';
-  const labels=local?['时长','停顿','音量差']:courses[kind][0].split('、');
+  const labels=localWriting?result.labels:local?['时长','停顿','音量差']:courses[kind][0].split('、');
   labels.forEach((label,i)=>{
     const item=document.createElement('span'),value=document.createElement('b');
     value.textContent=scores[i];
@@ -261,9 +264,9 @@ function showReview(result){
     marks.append(item);
   });
   add('p',comment);
-  add('h3',kind==='write'?'改写建议':'再练一遍');
+  add('h3',localWriting?'自查建议':kind==='write'?'改写建议':'再练一遍');
   add('p',next);
-  if(kind==='write')window.ciCompose.showReview();
+  if(kind==='write')window.ciCompose.showReview(localWriting);
 }
 
 // 离线只列实测值；本地指标不参与历史 AI 分数比较。
@@ -295,9 +298,23 @@ $('review').onclick=async()=>{
       showReview(take.result);
       return;
     }
-    $('review').disabled=true;$('notice').textContent='李煜正在细读这份练习…';
-    const response=await fetch('/api/guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'studio',kind,message,image:kind==='brush'?photo:undefined,page:'learn'}),signal:controller.signal});
+    $('review').disabled=true;$('notice').textContent='梦客正在细读这份练习…';
+    if(kind==='write')window.ciCompose.syncContinue();
+    // 另传当前习作与词谱键，模型不可用时仍可按真实字位核对，不靠截取提示语还原原稿。
+    const payload={action:'studio',kind,message,image:kind==='brush'?photo:undefined,page:'learn',
+      ...(kind==='write' && window.ciCompose.fields())};
+    const endpoint=kind==='write' && window.LIYU_AI_ENDPOINT || '/api/guide';
+    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});
     const data=await response.json();if(request!==controller)return;
+    if(kind==='write' && response.ok && data.action==='studio' && data.local===true){
+      // 计数和声调初校不能折算为文学分数，也不能写入与 AI 分数比较的上次记录。
+      if(![data.labels,data.scores].every(values=>Array.isArray(values)&&values.length===3&&values.every(value=>typeof value==='string')) ||
+        ![data.comment,data.next].every(value=>typeof value==='string'&&value.trim()))throw Error('校谱结果不完整，请重新评分。');
+      const summary=payload.patternId?'本地校谱':'本地统计';
+      showReview({...data,summary});
+      $('notice').textContent=`${data.reason || 'AI 评分暂不可用'}，已显示${summary}，可稍后重新评分。`;
+      return;
+    }
     if(!response.ok||data.action!=='studio'||!Array.isArray(data.scores)||data.scores.length!==3||
       !data.scores.every(n=>Number.isInteger(n)&&n>=0&&n<=100)||![data.comment,data.next].every(s=>typeof s==='string'&&s.trim()))
       throw Error(data.error||'未获得有效评阅，请调整习作后重试。');
@@ -319,6 +336,7 @@ $('review').onclick=async()=>{
     if(request===controller){
       $('review').disabled=false;
       request=null;
+      if(kind==='write')window.ciCompose.syncContinue();
       if(innerWidth<800 && $('feedback').querySelector('.ci-marks'))$('feedback').scrollIntoView({block:'center'});
     }
   }

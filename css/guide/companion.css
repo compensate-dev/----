@@ -1,0 +1,197 @@
+/* 同一方梦印会进入不同页面的原生展卷，字体与颜色在这里自足，避免被书架、首页和器物展的主题改写。 */
+@import url("./cards.css?v=1");
+@font-face{font-family:GuideKai;src:url("../../assets/font/xuandong-kaishu.ttf") format("truetype");font-display:swap}
+.ai-guide-root{
+  --ink:#203f3d;--pine:#224d49;--rust:#994331;--hair:#836f513b;
+  --serif:"Songti SC",SimSun,"Noto Serif SC",serif;--sans:"Microsoft YaHei","PingFang SC",sans-serif;
+  --kai:GuideKai,KaiTi,STKaiti,var(--serif);
+  position:fixed;z-index:1150;right:clamp(16px,2.4vw,36px);bottom:clamp(72px,10vh,96px);
+  font:14px/1.7 var(--serif);color:var(--ink);text-align:left;letter-spacing:normal;
+  text-shadow:none;writing-mode:horizontal-tb;user-select:text;
+}
+.ai-guide-root,.ai-guide-root *{box-sizing:border-box}
+.ai-guide-root[hidden],.ai-guide-root [hidden],.home-page:not(.book-opened) .ai-guide-root,
+.home-page.arrival-lock .ai-guide-root,html[data-passage=leave] .ai-guide-root{display:none!important}
+.ai-guide-root :where(button,a,input){font:inherit;letter-spacing:inherit;color:inherit;text-decoration:none}
+.ai-guide-root :where(button){border:0;background:none;cursor:pointer;padding:0}
+.ai-guide-root :where(button,a,input):focus-visible{outline:2px solid #b6713a;outline-offset:2px}
+.ai-guide-root button:disabled{cursor:default}
+.ai-guide-root :where(button,a){transition:color .18s,background-color .18s,border-color .18s}
+.ai-guide-root .ai-guide-seal{
+  display:grid;place-items:center;width:58px;height:58px;position:relative;background:none;
+  border:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  filter:drop-shadow(0 5px 8px #20100642);transition:filter .25s,transform .28s;
+}
+.ai-guide-root .ai-guide-seal-img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.ai-guide-root .ai-guide-seal-label{
+  position:absolute;right:100%;top:50%;white-space:nowrap;font:12px var(--sans);
+  color:#f3e4be;background:#183e3deb;padding:8px 11px;border:1px solid #dec38485;
+  opacity:0;translate:0 -50%;transition:opacity .25s,translate .25s;pointer-events:none
+}
+.ai-guide-root .ai-guide-seal:is(:hover,:focus-visible){transform:rotate(-4deg) scale(1.07)}
+.ai-guide-root:not(.is-dragging,.is-open) .ai-guide-seal:is(:hover,:focus-visible) .ai-guide-seal-label{opacity:1;translate:-8px -50%}
+.ai-guide-root.is-dragging .ai-guide-seal{cursor:grabbing}
+.ai-guide-root[data-guide-page=index]{bottom:clamp(150px,23svh,240px)}
+.ai-guide-root[data-guide-page=map]{bottom:126px}
+.studio .ai-guide-root{bottom:100px}
+dialog .ai-guide-root{bottom:90px}
+/* 器物展有独立的「问梦客」入口，仍复用同一面板，避免出现第二个浮标。 */
+.atelier-page .ai-guide-root :is(.ai-guide-seal,.ai-guide-bubble){display:none}
+.ai-guide-root .ai-guide-panel{
+  display:flex;position:fixed;flex-direction:column;isolation:isolate;overflow:hidden;
+  color:var(--ink);background:#f9f5e9;border:1px solid #b09a6a;
+  box-shadow:0 24px 74px #091e2361,0 3px 12px #1e271e24;max-width:none;
+  border-radius:12px;opacity:0;translate:0 12px;transition:opacity .22s,translate .28s;
+}
+.ai-guide-root .ai-guide-panel::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:url("../../assets/image/portal-paper.webp");mix-blend-mode:multiply;opacity:.26
+}
+.ai-guide-root .ai-guide-panel.is-on{opacity:1;translate:0 0}
+.ai-guide-root .ai-guide-head{
+  flex:none;display:flex;align-items:center;gap:11px;padding:16px 16px 15px 19px;color:#fff2d4;
+  background:linear-gradient(95deg,#103735 0%,#133e3bf2 30%,#1e4848a8 70%,#133736db),url("../../assets/image/portal-leaf.webp") center 73%/cover;
+  border-bottom:2px solid #b69a61
+}
+.ai-guide-root .ai-guide-mark{width:39px;height:39px;object-fit:contain}
+.ai-guide-root .ai-guide-title{flex:1;line-height:1.2;min-width:0}
+.ai-guide-root .ai-guide-title b{font:25px/1.1 var(--kai);letter-spacing:.14em}
+.ai-guide-title span{font:11px var(--sans);letter-spacing:.12em;color:#edd5a0;margin-left:6px}
+.ai-guide-root .ai-guide-title .ai-guide-page{display:block;font:12px/1.4 var(--serif);margin:4px 0 0;letter-spacing:.07em;color:#ede7d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-guide-root .ai-guide-head button{color:#f9ebce;min-height:34px}
+.ai-guide-root .ai-guide-head .ai-guide-close,.ai-guide-root .ai-guide-leaf-close{font:25px/1 Georgia,serif;width:32px;height:32px;border-radius:50%;padding:0}
+.ai-guide-root .ai-guide-head .ai-guide-reset{font:12px var(--serif);padding:0 4px}
+.ai-guide-root .ai-guide-head button:hover{background:#fff1cf1c}
+.ai-guide-root .ai-guide-tabs{flex:none;display:flex;border-bottom:1px solid var(--hair);padding:0 10px;background:#eee8d94d}
+.ai-guide-root .ai-guide-tabs button{
+  display:flex;align-items:center;justify-content:center;gap:6px;position:relative;flex:1;
+  min-height:47px;font:15px/1.2 var(--kai);color:#596761;white-space:nowrap
+}
+.ai-guide-tabs svg{height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.ai-guide-root .ai-guide-tabs button:is(:hover,[aria-pressed=true]){color:var(--rust)}
+.ai-guide-tabs [aria-pressed=true]::after{content:"";position:absolute;bottom:-1px;inset-inline:15%;height:2px;background:var(--rust)}
+.ai-guide-chat{display:flex;flex:1;flex-direction:column;min-height:0}
+.ai-guide-root :is(.ai-guide-body,.ai-guide-tool){
+  position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:20px;scrollbar-width:thin;scrollbar-color:#24463c4d transparent;overflow-wrap:anywhere;
+}
+.ai-guide-body:has(.ai-guide-welcome:not([hidden])){
+  background:linear-gradient(#f9f5e900 50%,#f9f5e963),url("../../assets/image/portal-leaf.webp") center bottom/100% auto no-repeat;
+  background-blend-mode:normal,multiply
+}
+.ai-guide-root .ai-guide-lead{font:17px/1.9 var(--kai);letter-spacing:.03em;margin:0 0 14px;text-wrap:pretty;color:var(--ink)}
+.ai-guide-root .ai-guide-chips{display:grid;gap:0;padding:0;max-height:none}
+.ai-guide-root .ai-guide-chip{
+  position:relative;text-align:left;background:#fcfaef8c;color:#294942;border:0;border-bottom:1px solid var(--hair);
+  padding:11px 24px 11px 18px;font:14px/1.6 var(--serif);line-break:strict
+}
+.ai-guide-chip::before{content:"";position:absolute;left:3px;top:20px;width:5px;height:5px;background:#ae794b;transform:rotate(45deg)}
+.ai-guide-chip::after{content:"›";position:absolute;right:8px;top:50%;translate:0 -50%;font:20px/1 Georgia;color:#9b6446}
+.ai-guide-root .ai-guide-chip:hover{background:#efe5cd;color:var(--rust)}
+.ai-guide-paths{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 12px}
+.ai-guide-root .ai-guide-paths a,.ai-guide-root .ai-guide-resume{font:13px/1.7 var(--serif);color:#87432f}
+.ai-guide-root .ai-guide-paths a:hover{text-decoration:underline;text-underline-offset:4px}
+.ai-guide-root .ai-guide-resume{display:block;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 10px;color:#244840;background:#fbf8ecdc;border:1px solid var(--hair)}
+.ai-guide-root .ai-guide-msg{display:flex;align-items:center;gap:6px;margin:0 0 14px;animation:ai-guide-rise .28s ease both}
+.ai-guide-root .ai-guide-msg p{max-width:96%;margin:0;white-space:pre-wrap;line-height:1.95;font-size:15px}
+.ai-guide-root .ai-guide-msg.is-me{justify-content:flex-end}
+.ai-guide-root .ai-guide-msg.is-me p{padding:8px 13px;background:var(--pine);color:#fff8e7;border-radius:9px 9px 2px 9px;max-width:88%;font-size:14px}
+.ai-guide-root .ai-guide-msg.is-seer p{border-left:2px solid #ad7548;padding-left:12px}
+.ai-guide-root .ai-guide-msg.is-system p{font:13px/1.7 var(--sans);color:#76543b}
+.ai-guide-root .ai-guide-msg.is-system button{flex:none;color:var(--rust);text-decoration:underline}
+@keyframes ai-guide-rise{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+.ai-guide-root .ai-guide-form{margin:0;flex:none;padding:8px 16px 5px;border-top:1px solid var(--hair);background:#f4efdf}
+.ai-guide-root .ai-guide-modes{display:flex;align-items:center;gap:5px;margin-bottom:8px}
+.ai-guide-root .ai-guide-modes button{font:13px/1.4 var(--serif);border-radius:3px;padding:5px 9px;color:#49635d;white-space:nowrap}
+.ai-guide-root .ai-guide-modes button:is(.is-on,:hover){background:#e9ddc6;color:#893e2c}
+.ai-guide-root .ai-guide-inputrow{display:flex;align-items:center;gap:5px;background:#fffdf5;border:1px solid #ab9b785e;border-radius:6px;padding:4px}
+.ai-guide-inputrow:focus-within{border-color:#9c603c;box-shadow:0 0 0 2px #93634518}
+.ai-guide-root .ai-guide-inputrow input{flex:1;min-width:0;padding:0 6px;margin:0;background:none;border:none;outline:none;height:36px;font:14px var(--serif);color:var(--ink);box-shadow:none}
+.ai-guide-root input::placeholder{color:#6a786e;letter-spacing:0}
+.ai-guide-root .ai-guide-inputrow button{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:4px;padding:0}
+.ai-guide-root .ai-guide-voice svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ai-guide-root .ai-guide-voice.is-listening{background:var(--rust);color:white}
+.ai-guide-root .ai-guide-inputrow .ai-guide-send{color:#fff6e4;background:var(--pine);font:18px var(--kai)}
+.ai-guide-root .ai-guide-send:disabled{opacity:.6}
+.ai-guide-root .ai-guide-voice-status{margin:6px 0 0;font:12px/1.6 var(--sans)}
+.ai-guide-root .ai-guide-voice-status.is-error{color:var(--rust)}
+.ai-guide-root .ai-guide-note{margin:0;background:#f4efdf;padding:3px 10px 9px;text-align:center;font:10px/1.4 var(--sans);color:#5d6c60;letter-spacing:.05em}
+
+/* 对读和小测沿用同一笺面，原句用楷体，出处和批注退一级，朱色只圈选本次字眼。 */
+.ai-guide-root :is(.ai-compare,.ai-quiz){display:block;position:static;min-height:0;margin:0;padding:0;background:none}
+.ai-compare-topics{display:flex;justify-content:space-between;gap:5px}
+.ai-guide-root .ai-compare-topics button{
+  display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%;
+  border:1px solid #95744e5e;color:#31544d;font:21px var(--kai);background:#fffaf077
+}
+.ai-guide-root .ai-compare-topics button:is([aria-pressed=true],:hover){
+  background:#93412f;color:#fff3de;box-shadow:inset 0 0 0 3px #93412f,inset 0 0 0 4px #e9cc93b8
+}
+.ai-guide-root .ai-compare-search{display:flex;gap:8px;margin:15px 0;border-bottom:1px solid var(--hair)}
+.ai-guide-root .ai-compare-search input{min-width:0;flex:1;padding:6px 4px;font:14px var(--serif);color:var(--ink);background:none;border:none}
+.ai-guide-root .ai-compare-search button{font:15px var(--kai);color:var(--rust);padding:8px}
+.ai-guide-root :is(.ai-compare-meta,.ai-quiz-meta,.ai-compare-result small){display:block;margin:0 0 10px;color:var(--rust);font:12px/1.65 var(--sans);letter-spacing:.1em}
+.ai-guide-root .ai-compare-work,.ai-guide-root .ai-quiz-review{
+  position:relative;padding:14px 14px 12px 17px;margin:0 0 10px;background:#fffdf5b5;
+  border:1px solid var(--hair);border-left:2px solid #38635b99;border-radius:3px
+}
+.ai-guide-root .ai-compare-work:nth-child(2){border-left-color:#bc7848}
+.ai-guide-root :is(.ai-compare-line,.ai-quiz-line){color:var(--ink);margin:0 0 4px;padding:0;font:20px/1.72 var(--kai);letter-spacing:.03em}
+.ai-guide-root .ai-compare-line mark{color:#a83624;background:linear-gradient(transparent 65%,#db995d4a 0)}
+.ai-guide-root :is(.ai-compare-source,.ai-quiz-source){display:inline-block;color:#596b62;font:13px/1.7 var(--serif);padding:0}
+.ai-guide-root :is(.ai-compare-source,.ai-quiz-source):hover{color:var(--rust);text-decoration:underline}
+.ai-guide-root :is(.ai-compare-result,.ai-quiz-feedback){margin:15px 0 0;padding:13px 14px;border-top:1px solid #b99e6c;background:#eee5d17a}
+.ai-guide-root :is(.ai-compare-result,.ai-quiz-feedback,.ai-quiz-review) p{margin:0;color:var(--ink);font:14px/1.9 var(--serif)}
+.ai-guide-root :is(.ai-compare-actions,.ai-quiz-actions){display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;margin:16px 0 2px}
+.ai-guide-root :is(.ai-compare-actions,.ai-quiz-actions) button{
+  flex:auto;min-height:41px;padding:7px 10px;border:1px solid #395b5347;font:16px var(--kai);color:var(--pine);border-radius:4px
+}
+.ai-guide-root :is(.ai-compare-actions,.ai-quiz-actions) button.is-primary{color:#fff4d9;background:var(--pine)}
+.ai-guide-root :is(.ai-compare-actions,.ai-quiz-actions) button:hover:not(:disabled){background:#81442f;color:#fff2cd}
+.ai-guide-root :is(.ai-compare-actions,.ai-quiz-actions) button:disabled{opacity:.6}
+.ai-guide-root .ai-quiz-stem{margin:22px 0 12px;font-size:15px}
+.ai-guide-root .ai-quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ai-guide-root .ai-quiz-options button{
+  text-align:left;display:flex;gap:10px;align-items:center;min-height:48px;padding:8px;
+  border:1px solid var(--hair);color:var(--ink);font:15px/1.4 var(--serif);background:#fffdf68c;border-radius:4px
+}
+.ai-guide-root .ai-quiz-options b{flex:none;font:16px var(--kai);color:#927448;border-right:1px solid var(--hair);padding:0 9px 0 3px}
+.ai-guide-root .ai-quiz-options button:hover:not(:disabled){border-color:#b08253}
+.ai-guide-root .ai-quiz-options button:disabled{opacity:.67}
+.ai-guide-root .ai-quiz-options button.is-correct{opacity:1;background:#d3e6d9;border-color:#598478}
+.ai-guide-root .ai-quiz-options button.is-wrong{opacity:1;background:#f5e2d4;border-color:#ad5d44}
+.ai-guide-root :is(.ai-quiz-review,.ai-quiz-feedback) strong{display:block;font:17px/1.6 var(--kai);color:var(--pine);margin-bottom:5px}
+.ai-guide-root .ai-quiz-score{margin:12px 0;text-align:center;font:28px/1.5 var(--kai);color:var(--pine)}
+.ai-guide-root .ai-quiz-actions+.ai-quiz-meta{margin-top:24px}
+.ai-guide-root .ai-quiz *[tabindex="-1"]:focus{outline:none}
+.ai-guide-root .ai-quiz :is(.ai-quiz-line,.ai-quiz-feedback){scroll-margin:72px}
+.ai-guide-root .ai-guide-leaf{z-index:6}
+.ai-guide-root .ai-guide-leaf-text{font:16px/2 var(--kai)}
+.ai-guide-root .ai-guide-leaf-title{font:18px var(--kai)}
+body.student-mode .ai-guide-root .ai-guide-tutor-reveal{display:none}
+/* 短屏优先留给作品和输入，免得横屏时只剩窗头。 */
+@media(max-width:740px){
+  .ai-guide-root .ai-guide-seal{width:48px;height:48px}
+  .ai-guide-root{right:12px;bottom:calc(62px + env(safe-area-inset-bottom))}
+  .ai-guide-root[data-guide-page=index]{bottom:clamp(258px,35svh,390px)}
+  .studio .ai-guide-root,dialog .ai-guide-root{bottom:84px}
+  .ai-guide-root :is(.ai-guide-body,.ai-guide-tool){padding:16px}
+  .ai-guide-root .ai-guide-head{padding:12px 10px 12px 15px;gap:7px}
+  .ai-guide-root .ai-guide-tabs button{font-size:14px;gap:4px}
+  .ai-guide-root .ai-guide-form{padding-inline:10px}
+  .ai-guide-root .ai-guide-modes{justify-content:space-between;gap:0}
+  .ai-guide-root .ai-guide-modes button{padding-inline:6px}
+  .ai-guide-root .ai-compare-topics button{width:36px;height:36px}
+  .ai-guide-root .ai-guide-inputrow input,.ai-guide-root .ai-compare-search input{font-size:16px}
+  .ai-guide-root .ai-guide-inputrow input::placeholder{font-size:13px}
+}
+@media(max-height:555px){
+  .ai-guide-root .ai-guide-head{padding-block:6px}
+  .ai-guide-root .ai-guide-title b{font-size:19px}
+  .ai-guide-root .ai-guide-tabs button{min-height:36px}
+  .ai-guide-root .ai-guide-note{display:none}
+  .ai-guide-root .ai-guide-modes{margin-bottom:3px}
+}
+@media(prefers-reduced-motion:reduce){
+  .ai-guide-root *{animation:none!important;transition:none!important}
+}

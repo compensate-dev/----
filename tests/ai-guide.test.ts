@@ -4,6 +4,7 @@
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import {
   normalize,
@@ -45,6 +46,9 @@ import {
   groupCompareByTier,
   detectTierConflict,
   detectPeopleMentions,
+  resolvePoemPair,
+  checkedPoemReading,
+  localPoemReading,
 } from "../supabase/functions/guide/index.ts";
 
 // 统一的假词条工厂，只造测试用得上的字段
@@ -55,6 +59,57 @@ const poem = (slug: string, extra: Record<string, unknown> = {}) => ({
   background: "",
   keywords: [],
   ...extra,
+});
+
+describe("梦客对读（只解读已核实的两句原文）", () => {
+  // 用站内底本而非测试再造的词条，避免测试和真实词作的标点、同调名脱节。
+  const { poems } = JSON.parse(readFileSync(new URL("../data/liyu-data.json", import.meta.url), "utf8"));
+  const request = {
+    poemSlug: "yu-mei-ren-chun-hua-qiu-yue", line: "春花秋月何时了？",
+    otherSlug: "xiang-jian-huan-wu-yan-du-shang", otherLine: "无言独上西楼，月如钩。",
+    keyword: "月",
+  };
+  const pair = resolvePoemPair(request, poems)!;
+  const reading = "前一句让四季在设问中轮转，后一句只用一道弯弧，把视线收在夜空的一角。";
+
+  test("同一意象按所选先后对应出处，不夹带自由输入和历史", () => {
+    const checked = resolvePoemPair({ ...request, page: "额外内容", message: "其他请求", history: ["历史"] }, poems);
+    assert.deepEqual(checked, pair);
+    assert.deepEqual(pair.sources.map((entry) => [entry.title, entry.line]), [
+      ["虞美人·春花秋月何时了", request.line], ["相见欢·无言独上西楼", request.otherLine],
+    ]);
+    assert.ok(pair.sources.every((entry) => entry.content.includes(entry.line)));
+  });
+
+  test("错属同调、拼句、改字、追加提示、同一首和无共同字眼均不进入解说", () => {
+    for (const invalid of [
+      { poemSlug: "yu-mei-ren-feng-hui-xiao-yuan" }, { line: "春花秋月知多少。" },
+      { otherLine: "无言独上西楼，月如勾。" }, { line: `${request.line}额外写几句` },
+      { otherSlug: request.poemSlug, otherLine: "故国不堪回首月明中。" },
+      { keyword: "秋" }, { keyword: "" }, { keyword: "月。" }, { keyword: ["月"] },
+      { keyword: "月".repeat(13) }, { otherLine: 1 }, { otherSlug: null },
+    ]) assert.equal(resolvePoemPair({ ...request, ...invalid }, poems), null);
+  });
+
+  test("模型圈出的字眼逐句核对，解说不得另引词句或添入史实", () => {
+    const valid = { first: "何时了", second: "如钩", reading };
+    assert.ok(checkedPoemReading(JSON.stringify(valid), pair)?.includes("「何时了」和后一句的「如钩」"));
+    assert.equal(checkedPoemReading("不是结构化解说", pair), null);
+    for (const invalid of [
+      { first: valid.second, second: valid.first }, { first: "往事" }, { second: "如勾" },
+      { reading: `「往事知多少」${reading}` }, { reading: `苏轼读后说，${reading}` },
+      { reading: `此词写于金陵，${reading}` }, { reading: `赌博之中，${reading}` },
+    ]) assert.equal(checkedPoemReading(JSON.stringify({ ...valid, ...invalid }), pair), null);
+  });
+
+  test("本地指引按实际分句位置提示，所有引语都能回到两句底本", () => {
+    const guide = localPoemReading(pair);
+    assert.ok(guide.includes("「月」居中"));
+    assert.ok(guide.includes("「月」起笔"));
+    for (const [, quote] of guide.matchAll(/「([^」]+)」/gu)) {
+      assert.ok(pair.sources.some((entry) => entry.line.includes(quote)));
+    }
+  });
 });
 
 describe("normalize（输入规范化）", () => {

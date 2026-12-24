@@ -1,8 +1,6 @@
 // 一梦江愁 · AI 梦客（前端组件）
-// 职责：一枚可拖拽的「梦」印陪读全站——点开可问答/检索词库；
-// 读到关键段落时，印章旁会浮出一句李煜本人的话，点「问问他」自动替你发问。
-// 所有请求统一发到站内的 /api/guide（由 Node 服务代理到智谱），前端不接触任何密钥。
-// 依赖：无（原生 JS），样式见 css/style.css 末尾的 .ai-guide 段。
+// 面板共用同一条问答线；读到哪一卷、对读选句和小测分别由 guide 目录下的模块维护。
+// 只有读者主动发问时才提交问题；不抓取页面正文、留言墙和书斋习作。
 (() => {
   // 保持同源请求，让下载版由本地服务安全转发，线上版则由 Railway 直接处理。
   const ENDPOINT = window.LIYU_AI_ENDPOINT || "/api/guide";
@@ -44,10 +42,28 @@
   // hints[].sel 是该处段落的选择器（取页面上第一个匹配元素）；
   // text 是印章旁浮出的话；question 是点「问问他」后自动替你发的问题
   const PAGES = {
+    index: {
+      name: "一梦江愁",
+      lead: "我是梦客。你可以从眼前这句词问起，也可以挑一个字，看我在不同的词里怎样写它。",
+      chips: ["初读李煜，先读哪一阕？", "金陵和汴京在词里有什么不同？"],
+      hints: [],
+    },
+    learn: {
+      name: "词学书斋",
+      lead: "我是梦客。读词先看字，再听声。遇到难解的一句，我可以陪你分三步读。",
+      chips: ["词牌和词题有什么区别？", "从哪一句开始练习断句？"],
+      hints: [],
+    },
+    jianyu: {
+      name: "笺语墙",
+      lead: "我是梦客。想让我回笺，请点那一笺旁的「请梦客回一句」。这里可以另问词意。",
+      chips: ["李煜如何写离别？", "哪阕词写到了书信？"],
+      hints: [],
+    },
     story: {
       name: "南唐卷首",
       greet: "我是一路陪你读词的 AI 梦客。读到哪一句不明白，点右下角这方「梦」印问我。",
-      lead: "我是李煜。这一程从一场梦开始，你想先问什么？",
+      lead: "我是梦客。这一程从一场梦开始，你想先问什么？",
       chips: ["用一句话介绍李煜", "你为什么被叫作词中之帝", "从哪一幕开始看比较好", "南唐是个什么样的国家", "你是怎样一步步失去南唐的"],
       hints: [
         { sel: ".mood-form", text: "心里那句说不出的话，写在这里，我替你续。", question: "我心里有一句话却不知怎么落笔，帮我想个开头。" },
@@ -60,7 +76,7 @@
       chips: ["937 到 978 发生了什么", "你为什么守不住南唐", "小周后是个怎样的人", "韩熙载是个怎样的人", "潘佑是怎么死的"],
       hints: [
         { sel: "#y937", text: "937 年，我出生在金陵。点选年份，看看后来发生了什么。", question: "你出生那年，南唐是什么样子？" },
-        { sel: "#y978b", text: "故事到这里断了一截。剩下的路，你可以问我。", question: "978 年之后，你的故事是怎样的？" },
+        { sel: "#y978b", text: "读到这里，不妨把记载与传说分开来看。", question: "关于李煜之死，哪些有史料可核？" },
       ],
       // 段落语境：读到哪一段，快捷问题与解读就跟到哪一段（sel 指向时间轴各节点）
       sections: [
@@ -80,10 +96,10 @@
           interpret: "城破那天，我肉袒出降。教坊的乐工还在奏别离歌，我听着，直到听不见。", question: "金陵城破那天是怎样的？" },
         { sel: "#y976", key: "976", chips: ["「违命侯」是什么意思", "只以眼泪洗面是真的吗", "《相见欢》写于汴京吗", "汴京的日子是怎么过的", "赵匡胤对你怎样"],
           interpret: "「违命侯」三个字，是人家给的院子，也是给的罪名。西楼的月亮，我在汴京看了三年。", question: "汴京囚居的日子是怎样的？" },
-        { sel: "#y978", key: "978", chips: ["牵机药是史实还是传说", "《虞美人》哪句惹怒了宋太宗", "最后一夜还有谁在场", "七夕对你意味着什么", "你预感到那一夜了吗"],
-          interpret: "七夕，我四十二岁。故伎唱了《虞美人》，词传到墙外。那一夜的事，你们都知道了。", question: "《虞美人》为什么成了绝命词？" },
-        { sel: "#y978b", key: "978b", chips: ["小周后后来怎样", "北邙山为什么是名士归处", "后人怎么凭吊你", "《虞美人》是最后一首词吗", "徐铉最后见过你吗"],
-          interpret: "北邙山下，他们以王礼葬我。洛阳往北，再也望不见金陵——好在词替我回去了。", question: "你葬在北邙山哪里？" },
+        { sel: "#y978", key: "978", chips: ["牵机药是史实还是传说", "《虞美人》是最后一首词吗", "七夕对你意味着什么"],
+          interpret: "读到七夕，先问一问：关于这一夜，史书究竟写了什么？", question: "关于李煜之死，正史与笔记有何不同？" },
+        { sel: "#y978b", key: "978b", chips: ["北邙在哪里", "《虞美人》是最后一首词吗", "徐铉最后见过你吗"],
+          interpret: "这一卷读至北邙。想核对史书中的记载，可以问我。", question: "李煜的葬地有何记载？" },
       ],
     },
     wanxiang: {
@@ -106,8 +122,8 @@
     },
     map: {
       name: "水墨行迹",
-      greet: "地图上的每一处，我都走过。点一站，我讲给你听。",
-      lead: "地图上的每一站，都是我真去过的地方。",
+      greet: "点一站，我陪你读一段南唐旧事。",
+      lead: "从金陵到汴京，挑一处地名，看看词与史怎样相遇。",
       chips: ["你一生去过哪些地方", "金陵为什么守不住", "北邙在哪儿"],
       hints: [
         { sel: ".map-guide-card", text: "按图索骥，顺着我的脚步走一遍南唐。", question: "按你的足迹，最该先看哪一站？" },
@@ -139,7 +155,7 @@
         "「浣花春水笺」为什么选《虞美人》",
         "「月钩梧桐签」的钩月怎么做的",
         "为什么这些器物不售卖",
-        "哪一件最适合送人",
+        "器物纹样怎样表现词中的意象",
       ],
       hints: [
         { sel: ".shop-shell", text: "六件器物按词意排开。想细问哪一件，我讲给你听。", question: "这六件器物里，哪一件最接近你心里的那个李煜？" },
@@ -156,17 +172,22 @@
     },
   };
 
-  const pageKey = location.pathname.split("/").pop().replace(/\.html$/, "");
+  const pageKey = location.pathname.split("/").pop().replace(/\.html$/, "") || "index";
   const page = PAGES[pageKey] || PAGES.story;
+  const context = window.LiyuGuideContext;
+  let scene = context.read();
 
-  // 对话历史：仅保存在内存，最多保留 6 条；刷新即清空
+  // 跨页只提供手动接续；未选「接着问」之前，新卷的提问不携带上一卷的对话。
   const history = [];
+  const lastKey = "liyu-guide:last-turn";
 
   // ---------- 构建界面 ----------
   // 「梦客」印章素材：按本 JS 的位置解析资源路径，首页与 pages/ 子目录都能用
   const SEAL_IMG = new URL("../assets/image/mengke-seal.png", document.currentScript.src).href;
   const root = document.createElement("div");
   root.className = "ai-guide-root";
+  root.dataset.guidePage = pageKey;
+  root.hidden = !!scene.hidden;
   root.innerHTML = `
     <button class="ai-guide-seal" type="button" aria-expanded="false" aria-controls="aiGuidePanel" aria-label="打开 AI 梦客（可拖动）">
       <img class="ai-guide-seal-img" src="${SEAL_IMG}" alt="" aria-hidden="true">
@@ -174,44 +195,57 @@
     </button>
     <div class="ai-guide-bubble" role="status" hidden></div>
     <section class="ai-guide-panel" id="aiGuidePanel" role="dialog" aria-modal="false" aria-label="AI 梦客" hidden>
-      <header class="ai-guide-head">
-        <span class="ai-guide-mark" aria-hidden="true">煜</span>
-        <div class="ai-guide-title"><b>李煜 · 梦客</b><small>问词 · 解梦 · 检索</small></div>
+      <div class="ai-guide-head">
+        <img class="ai-guide-mark" alt="" src="${SEAL_IMG}">
+        <div class="ai-guide-title"><b>梦客</b><span>AI 伴读</span><small class="ai-guide-page"></small></div>
+        <button class="ai-guide-reset" type="button" title="清除本次问答与上次接续记录" aria-label="清除问答记录" hidden>清空问答</button>
         <button class="ai-guide-close" type="button" aria-label="关闭 AI 梦客">×</button>
-      </header>
-      <div class="ai-guide-body" role="log" aria-live="polite">
-        <p class="ai-guide-page">此刻在「${page.name}」</p>
       </div>
-      <div class="ai-guide-chips" aria-label="你可以这样问"></div>
+      <div class="ai-guide-tabs" role="group" aria-label="梦客伴读方式">
+        <button type="button" data-view="chat" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H10l-5 4v-4H3zM7 9h10M7 13h5"/></svg>问梦客</button>
+        <button type="button" data-view="compare" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14M6 8v7M18 8v7"/></svg>意象对读</button>
+        <button type="button" data-view="quiz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12v9H3V5h9M8 16l1-4L19 2l3 3-10 10zM17 4l3 3"/></svg>随堂小测</button>
+      </div>
+      <div class="ai-guide-chat">
+      <div class="ai-guide-body">
+        <div class="ai-guide-welcome">
+          <p class="ai-guide-lead"></p>
+          <div class="ai-guide-chips" aria-label="你可以这样问"></div>
+          <div class="ai-guide-paths"></div>
+          <button type="button" class="ai-guide-resume" hidden></button>
+        </div>
+        <div class="ai-guide-log" role="log" aria-live="polite"></div>
+      </div>
       <form class="ai-guide-form">
         <div class="ai-guide-modes" role="group" aria-label="回答方式">
-          <button type="button" class="is-on" data-mode="ask">问答</button>
-          <button type="button" data-mode="search">检索词库</button>
-          <button type="button" data-mode="tutor">导学</button>
-        </div>
-        <div class="ai-guide-extras">
-          <button type="button" class="ai-guide-cite-toggle" aria-pressed="false" title="核对引文与出处">核对引用</button>
+          <button type="button" class="is-on" data-mode="ask" aria-pressed="true">问答</button>
+          <button type="button" data-mode="search" aria-pressed="false">查词</button>
+          <button type="button" data-mode="tutor" aria-pressed="false">三阶导学</button>
+          <button type="button" class="ai-guide-cite-toggle" data-mode="cite_check" aria-pressed="false" title="核对史书引文与卷次">核对引文</button>
         </div>
         <div class="ai-guide-inputrow">
           <input class="ai-guide-input" type="text" maxlength="800" placeholder="问词、问人、问这一年……" aria-label="向李煜提问">
-          <button class="ai-guide-voice" type="button" aria-label="开始语音输入" aria-pressed="false" title="语音输入">
+          <button class="ai-guide-voice" type="button" aria-label="开始语音输入" aria-pressed="false" title="语音输入需联网、允许麦克风并使用 HTTPS 或 localhost，推荐 Chrome 或 Edge">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-4 0h8"></path></svg>
           </button>
           <button class="ai-guide-send" type="submit">问</button>
         </div>
         <p class="ai-guide-voice-status" role="status" aria-live="polite" hidden></p>
       </form>
-      <p class="ai-guide-note">语音输入需用最新版 Chrome/Edge、保持联网，并允许麦克风（HTTPS 或 localhost）。回答由 AI 生成，史实与原文以词库为准。</p>
+      <p class="ai-guide-note">AI 伴读 · 史实与词句请核对原文</p>
+      </div>
+      <div class="ai-guide-tool" data-tool="compare" hidden></div>
+      <div class="ai-guide-tool" data-tool="quiz" hidden></div>
       <section class="ai-guide-leaf" aria-label="引文原文" hidden>
-        <header class="ai-guide-leaf-head">
+        <div class="ai-guide-leaf-head">
           <b class="ai-guide-leaf-title">原文</b>
           <button class="ai-guide-leaf-close" type="button" aria-label="收起原文">×</button>
-        </header>
+        </div>
         <p class="ai-guide-leaf-meta"></p>
         <p class="ai-guide-leaf-text"></p>
-        <footer class="ai-guide-leaf-foot">
+        <div class="ai-guide-leaf-foot">
           <a class="ai-guide-leaf-link" href="#" target="_blank" rel="noopener">维基文库 ↗</a>
-        </footer>
+        </div>
       </section>
     </section>
   `;
@@ -220,7 +254,8 @@
   const seal = root.querySelector(".ai-guide-seal");
   const panel = root.querySelector(".ai-guide-panel");
   const bubble = root.querySelector(".ai-guide-bubble");
-  const body = root.querySelector(".ai-guide-body");
+  const scrollArea = root.querySelector(".ai-guide-body");
+  const body = root.querySelector(".ai-guide-log");
   const chips = root.querySelector(".ai-guide-chips");
   const form = root.querySelector(".ai-guide-form");
   const input = root.querySelector(".ai-guide-input");
@@ -229,7 +264,9 @@
   const send = root.querySelector(".ai-guide-send");
   const closeBtn = root.querySelector(".ai-guide-close");
   const modeButtons = root.querySelectorAll(".ai-guide-modes button");
-  const citeToggle = root.querySelector(".ai-guide-cite-toggle");
+  const reset = root.querySelector(".ai-guide-reset");
+  const resume = root.querySelector(".ai-guide-resume");
+  const welcome = root.querySelector(".ai-guide-welcome");
   const leaf = root.querySelector(".ai-guide-leaf");
   const leafTitle = root.querySelector(".ai-guide-leaf-title");
   const leafMeta = root.querySelector(".ai-guide-leaf-meta");
@@ -239,8 +276,6 @@
 
   // 当前模式：问答 / 检索 / 导学
   let mode = "ask";
-  // 「核对引用」开关：开着时下一问改发 cite_check，不改动三个模式按钮
-  let citeMode = false;
   // 请求中标记，避免重复提交
   let busy = false;
   let speechRecognition = null;
@@ -364,13 +399,12 @@
   // ---------- 印章拖拽 ----------
   // 位置只记在本次浏览（sessionStorage）：新开一次网站仍回右下角，页内拖动不丢
   const POS_KEY = "liyu-ai-seal-pos";
-  const SEAL_SIZE = 58;
   const EDGE_GAP = 10;
 
   // 把坐标收进可视范围内，防止拖到屏幕外或窗口缩放后丢失
   const clampPos = (x, y) => ({
-    x: Math.min(Math.max(x, EDGE_GAP), Math.max(EDGE_GAP, window.innerWidth - SEAL_SIZE - EDGE_GAP)),
-    y: Math.min(Math.max(y, EDGE_GAP), Math.max(EDGE_GAP, window.innerHeight - SEAL_SIZE - EDGE_GAP)),
+    x: Math.min(Math.max(x, EDGE_GAP), Math.max(EDGE_GAP, window.innerWidth - (seal.offsetWidth || 56) - EDGE_GAP)),
+    y: Math.min(Math.max(y, EDGE_GAP), Math.max(EDGE_GAP, window.innerHeight - (seal.offsetHeight || 56) - EDGE_GAP)),
   });
 
   // 应用坐标：从「右下角默认」切换为「显式定位」
@@ -391,11 +425,7 @@
       applyPos(saved.x, saved.y);
       return;
     }
-    const rect = seal.getBoundingClientRect();
-    // 首页开卷前印章是 display:none，量出来是 0×0；此时不要写成 left:0/top:0，
-    // 保留 CSS 的 right/bottom，等正式进入主页时自然出现在右下角
-    if (!rect.width || !rect.height) return;
-    applyPos(rect.left, rect.top);
+    // 未拖动过的印章始终跟随各页留白，切入弹窗、横竖屏切换时也不写死坐标。
   };
 
   // 拖拽：pointer 事件，移动超过 6px 才算拖，否则视为点击
@@ -453,6 +483,8 @@
 
   // 窗口缩放时把印章收回来
   window.addEventListener("resize", () => {
+    if (!panel.hidden) placePanel();
+    if (!root.style.left) return;
     const rect = seal.getBoundingClientRect();
     if (!rect.width || !rect.height) return; // 隐藏时（首页未开卷）不量位置，保持右下角默认
     const pos = clampPos(rect.left, rect.top);
@@ -462,20 +494,28 @@
   // ---------- 面板定位：以印章为锚，朝上优先、没地方就朝下 ----------
   const placePanel = () => {
     const rect = seal.getBoundingClientRect();
-    const width = Math.min(392, window.innerWidth - 32);
-    const height = Math.min(568, window.innerHeight - 128);
-    // 水平：印章在右半屏则面板右缘对齐印章右缘，否则左缘对齐
-    let left = rect.right - width;
-    if (rect.left + rect.width / 2 < window.innerWidth / 2) left = rect.left;
-    left = Math.min(Math.max(left, 12), Math.max(12, window.innerWidth - width - 12));
-    // 垂直：优先在印章上方展开
-    let top = rect.top - 16 - height;
-    if (top < 12) top = Math.min(rect.bottom + 16, Math.max(12, window.innerHeight - height - 12));
+    // 输入法弹起时以可见窗口为准，短屏允许面板盖住印章，右上角仍能收起。
+    const viewport = window.visualViewport;
+    const w = viewport?.width || innerWidth;
+    const h = viewport?.height || innerHeight;
+    const gap = w < 560 || h < 500 ? 8 : 18;
+    const width = Math.min(418, w - gap * 2);
+    const height = Math.min(638, h - gap * 2);
+    const x = (viewport?.offsetLeft || 0) + gap;
+    const y = (viewport?.offsetTop || 0) + gap;
+    const right = x + w - width - gap * 2;
+    const bottom = y + h - height - gap * 2;
+    const anchor = rect.width && rect.left < w / 2 ? rect.left : (rect.width ? rect.right - width : right);
+    const left = Math.max(x, Math.min(anchor, right));
+    const top = rect.top - height - 12 >= y ? rect.top - height - 12 : bottom;
     panel.style.left = `${left}px`;
     panel.style.top = `${top}px`;
     panel.style.width = `${width}px`;
     panel.style.height = `${height}px`;
   };
+  const alignPanel = () => { if (!panel.hidden) placePanel(); };
+  window.visualViewport?.addEventListener("resize", alignPanel);
+  window.visualViewport?.addEventListener("scroll", alignPanel);
 
   // ---------- 引导气泡 ----------
   // 一句话 + 「问问他」， anchored 到印章；同一时刻只出现一条，后来的排队
@@ -506,7 +546,7 @@
   };
 
   const flushBubbleQueue = () => {
-    if (!bubble.hidden || !bubbleQueue.length) return;
+    if (root.hidden || !bubble.hidden || !bubbleQueue.length) return;
     // 面板开着时不打扰，等关上再说
     if (!panel.hidden) return;
     const item = bubbleQueue.shift();
@@ -571,13 +611,17 @@
 
   // 追加一条消息气泡：who 为 me / seer（李煜） / system
   const appendMessage = (who, text) => {
+    if (who === "me") {
+      welcome.hidden = true;
+      reset.hidden = false;
+    }
     const wrap = document.createElement("div");
     wrap.className = `ai-guide-msg is-${who}`;
     const bubbleP = document.createElement("p");
     bubbleP.textContent = text;
     wrap.append(bubbleP);
     body.append(wrap);
-    body.scrollTop = body.scrollHeight;
+    scrollArea.scrollTop = scrollArea.scrollHeight;
     return wrap;
   };
 
@@ -609,7 +653,6 @@
       group.append(card);
     });
     body.append(group);
-    body.scrollTop = body.scrollHeight;
   };
 
   // ---------- Agent 动作卡 ----------
@@ -694,7 +737,6 @@
     });
     if (!group.children.length) return;
     body.append(group);
-    body.scrollTop = body.scrollHeight;
   };
 
   // ---------- Agent 步骤与正史出处 ----------
@@ -740,7 +782,6 @@
       group.append(link);
     });
     body.append(group);
-    body.scrollTop = body.scrollHeight;
   };
 
   // ---------- 引文展卷 / 四库对照 / 人物卡 ----------
@@ -767,13 +808,14 @@
   // 滚轮：在窗头、快捷问、输入区上滚动也带着会话区走；会话区滚到尽头就放行给页面
   panel.addEventListener("wheel", (event) => {
     if (event.deltaY === 0) return;
-    if (event.target.closest && event.target.closest(".ai-guide-body, .ai-guide-leaf")) return; // 正文/侧栏原生滚动
-    const max = body.scrollHeight - body.clientHeight;
+    if (event.target.closest(".ai-guide-body, .ai-guide-leaf, .ai-guide-tool")) return;
+    const area = panel.querySelector(".ai-guide-tool:not([hidden])") || scrollArea;
+    const max = area.scrollHeight - area.clientHeight;
     if (max <= 1) return;
-    const atTop = body.scrollTop <= 0 && event.deltaY < 0;
-    const atEnd = body.scrollTop >= max - 1 && event.deltaY > 0;
+    const atTop = area.scrollTop <= 0 && event.deltaY < 0;
+    const atEnd = area.scrollTop >= max - 1 && event.deltaY > 0;
     if (atTop || atEnd) return; // 尽头交给页面，继续滚动不会被吞掉
-    body.scrollTop += event.deltaY;
+    area.scrollTop += event.deltaY;
     event.preventDefault();
   }, { passive: false });
 
@@ -797,7 +839,6 @@
       group.append(btn);
     });
     body.append(group);
-    body.scrollTop = body.scrollHeight;
   };
 
   // 四库对照：折叠区里按库别并排，每条都可点开原文
@@ -837,7 +878,6 @@
       box.append(row);
     });
     body.append(box);
-    body.scrollTop = body.scrollHeight;
   };
 
   // 争议辨析徽标：本轮按「正史记载 / 笔记传闻 / 一般看法」三层作答
@@ -846,7 +886,6 @@
     tag.className = "ai-guide-dispute";
     tag.textContent = "争议辨析 · 正史记载 / 笔记传闻 / 一般看法";
     body.append(tag);
-    body.scrollTop = body.scrollHeight;
   };
 
   // 人物档案卡：一句话档案 + 两条可点追问（有年份锚点的可直达时间轴）
@@ -887,45 +926,138 @@
     return box;
   };
 
-  // 快捷追问：默认按当前页面给三条；读到具体段落时换成该段的语境关键词
-  // liveChips 由「段落语境」模块维护：null = 用页面默认
+  // 只有题签跟随页面变化，已经聊过的话题由读者决定是否接续。
   let liveChips = null;
-  const renderChips = (list) => {
-    chips.innerHTML = "";
-    (list || liveChips || page.chips).forEach((text) => {
+  const renderChips = () => {
+    const title = scene.title || "虞美人·春花秋月何时了";
+    const suggestions = {
+      ask: [...scene.prompts, ...(liveChips || page.chips)],
+      search: ["春水", "月", "梧桐"],
+      tutor: [`《${title}》先看哪处景物？`, `《${title}》的语气在哪里转折？`],
+      cite_check: [],
+    };
+    const lead = {
+      ask: page.lead,
+      search: "输入一个意象、一句词，或点选下方的字眼，在站内词库中寻找相关作品。",
+      tutor: "从观察、手法到情感，我会一次给你一个提示。也可以写下另一首词的完整题名。",
+      cite_check: "贴入带有史书名和卷次的引文，我会逐条核对出处。请保留《书名·卷次》和引号中的原文。",
+    };
+    root.querySelector(".ai-guide-lead").textContent = lead[mode];
+    chips.replaceChildren();
+    [...new Set(suggestions[mode])].slice(0, 3).forEach((text) => {
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "ai-guide-chip";
       chip.textContent = text;
-      chip.addEventListener("click", () => {
-        input.value = text;
-        // 续写类问题自动走问答，其余保持当前模式
-        submit(text.includes("续") ? "ask" : mode);
-      });
+      chip.addEventListener("click", () => submit(mode, text));
       chips.append(chip);
     });
+    const paths = root.querySelector(".ai-guide-paths");
+    paths.replaceChildren();
+    for (const { label, href } of scene.links) {
+      const link = document.createElement("a");
+      link.href = href;
+      link.textContent = `${label} ↗`;
+      link.addEventListener("click", () => close());
+      paths.append(link);
+    }
   };
+
+  const request = async (payload) => {
+    const response = await fetch(ENDPOINT, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, page: scene.label, sessionId }),
+      signal: AbortSignal.timeout(60000),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "梦客暂未应答，请稍后再试。");
+    return data;
+  };
+
+  // 对话只在本标签页留最近一问一答。留言页单独隔离，避免把回笺带到下一页。
+  const remember = (question, answer) => {
+    history.push({ role: "user", content: question }, { role: "assistant", content: answer });
+    if (history.length > 6) history.splice(0, history.length - 6);
+    if (pageKey !== "jianyu") store.set(lastKey, JSON.stringify({ question, answer }));
+  };
+  const offerResume = () => {
+    if (pageKey === "jianyu" || body.childElementCount) return;
+    let last;
+    try { last = JSON.parse(store.get(lastKey)); } catch { /* 损坏的旧记录不进入请求。 */ }
+    const valid = typeof last?.question === "string" && typeof last?.answer === "string";
+    resume.hidden = reset.hidden = !valid;
+    if (!valid) return;
+    resume.textContent = `接着问 · ${last.question}`;
+    resume.onclick = () => continueChat(last.question, last.answer);
+  };
+  const tools = Array.from(panel.querySelectorAll(".ai-guide-tool"));
+  const tabs = Array.from(panel.querySelectorAll("[data-view]"));
+  const chat = panel.querySelector(".ai-guide-chat");
+  const showView = (name) => {
+    chat.hidden = name !== "chat";
+    if (chat.hidden) stopVoiceInput(true);
+    tabs.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === name)));
+    for (const tool of tools) {
+      tool.hidden = tool.dataset.tool !== name;
+      if (tool.hidden || tool.firstChild) continue;
+      // 小测与对读按首次点选加载，回到上一个标签仍保留作答和已选词句。
+      const plugin = name === "quiz" ? window.LiyuGuideQuiz : window.LiyuGuideCompare;
+      plugin.mount(tool, {
+        request, context: () => scene, continueChat,
+        ask(question) {
+          showView("chat");
+          if (busy) { input.value = question; return; }
+          submit("ask", question);
+        },
+      });
+    }
+  };
+  const continueChat = (question, answer) => {
+    showView("chat");
+    if (busy) {
+      input.value = question;
+      return;
+    }
+    setMode("ask");
+    history.length = 0;
+    appendMessage("me", question);
+    appendMessage("seer", answer);
+    remember(question, answer);
+    input.focus({ preventScroll: true });
+  };
+  tabs.forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
+  reset.addEventListener("click", () => {
+    if (busy) return;
+    history.length = 0;
+    body.replaceChildren();
+    input.value = "";
+    if (pageKey !== "jianyu") store.set(lastKey, "");
+    reset.hidden = resume.hidden = true;
+    welcome.hidden = false;
+    showView("chat");
+    setMode("ask");
+    scrollArea.scrollTop = 0;
+  });
 
   // 打开面板：收起时用 hidden 避免占位与误触
   const open = () => {
     hideBubble();
+    if (scene.hidden) return;
     placePanel();
     panel.hidden = false;
     // 下一帧加类，触发淡入与位移过渡
     requestAnimationFrame(() => panel.classList.add("is-on"));
     root.classList.add("is-open");
     seal.setAttribute("aria-expanded", "true");
-    // 首次打开时放入开场白与快捷问题
-    if (!body.dataset.ready) {
-      appendMessage("seer", page.lead);
-      renderChips();
-      body.dataset.ready = "1";
-    }
-    window.setTimeout(() => input.focus({ preventScroll: true }), 120);
+    offerResume();
+    // 手机打开时先让读者选问题，避免软键盘遮住推荐入口。
+    closeBtn.focus({ preventScroll: true });
+    document.dispatchEvent(new Event("guide:visibility"));
   };
 
   const close = () => {
     stopVoiceInput(true);
+    closeLeaf();
     panel.classList.remove("is-on");
     root.classList.remove("is-open");
     seal.setAttribute("aria-expanded", "false");
@@ -934,46 +1066,51 @@
       if (!root.classList.contains("is-open")) panel.hidden = true;
       flushBubbleQueue();
     }, 240);
-    seal.focus({ preventScroll: true });
+    if (!root.hidden) seal.focus({ preventScroll: true });
+    document.dispatchEvent(new Event("guide:visibility"));
   };
 
   let suppressClick = false;
   seal.addEventListener("click", () => {
     // 拖拽刚结束时的那一次 click 不算数
     if (suppressClick) return;
-    if (panel.hidden) open();
+    if (!root.classList.contains("is-open")) open();
     else close();
   });
   closeBtn.addEventListener("click", close);
 
-  // Esc 关闭（不打扰页面其他 Esc 行为，只在面板打开时生效）
-  window.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || panel.hidden) return;
+  // 阅读窗口、年表和封面都有自己的翻页快捷键；梦客内的输入不能翻动底下的书。
+  root.addEventListener("keydown", (event) => {
+    event.stopPropagation();
+    if (event.key !== "Escape" || event.isComposing || panel.hidden) return;
     event.preventDefault();
-    close();
+    if (leaf.classList.contains("is-on")) closeLeaf();
+    else close();
   });
+  for (const type of ["touchstart", "touchend", "wheel"]) {
+    root.addEventListener(type, event => event.stopPropagation(), { passive: true });
+  }
 
-  // 输入框提示：随模式与「核对引用」开关切换
-  const syncPlaceholder = () => {
-    if (citeMode) {
+  // 核对引文也是一种独立模式，选中后按回车或点提交得到同一种结果。
+  const setMode = (next) => {
+    mode = next;
+    modeButtons.forEach(button => {
+      const selected = button.dataset.mode === mode;
+      button.classList.toggle("is-on", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    if (mode === "cite_check") {
       input.placeholder = "贴上要核对的文字，如「《南唐书·卷三》……」";
     } else if (mode === "search") {
       input.placeholder = "输入意象或词句，如「春水」「西楼」";
     } else if (mode === "tutor") {
-      input.placeholder = "带上词名提问，如《清平乐》如何写离恨？";
+      input.placeholder = scene.title ? "问这一阕，或另写词名……" : "带上词名，如《清平乐》如何写离恨？";
     } else {
       input.placeholder = "问词、问人、问这一年……";
     }
+    send.textContent = { ask: "问", search: "查", tutor: "读", cite_check: "核" }[mode];
+    renderChips();
   };
-
-  // 「核对引用」开关：只改变下一问的请求动作，不挤占现有按钮
-  const setCiteMode = (on) => {
-    citeMode = on;
-    citeToggle.classList.toggle("is-on", on);
-    citeToggle.setAttribute("aria-pressed", String(on));
-    syncPlaceholder();
-  };
-  citeToggle.addEventListener("click", () => setCiteMode(!citeMode));
 
   // 引用核对结果：按状态打标，附 note 与可点的原文链接
   const CITE_STATUS_LABEL = {
@@ -1040,21 +1177,34 @@
       box.append(item);
     });
     body.append(box);
-    body.scrollTop = body.scrollHeight;
+    scrollArea.scrollTop = scrollArea.scrollHeight;
   };
 
   // 导学模式：三阶提示；answer 只在第三阶且用户点「看参考答案」后才显示
   const TUTOR_FOCUS_LABEL = { observation: "观察", craft: "手法", emotion: "情感" };
+  // 读者显式点名另一阕时，不能拿当前画面的词作覆盖它；同调多首交给服务端辨认。
+  const activePoem = async (text, here) => {
+    const named = text.match(/《([^》]+)》/)?.[1];
+    if (!named && !here.title) return;
+    if (here.slug && (!named || named === here.title || named === here.title.split("·")[0])) return here.slug;
+    try {
+      const works = await window.LiyuGuideReading.load();
+      return works.find(work => work.title === (named || here.title))?.slug;
+    } catch { return; }
+  };
+  const setBusy = (on) => {
+    busy = on;
+    reset.disabled = send.disabled = on;
+    body.setAttribute("aria-busy", String(on));
+  };
   const submitTutor = async (text) => {
     if (!text || busy) return;
-    // 无指定词作时，服务端从提问中识别词名，不再依赖已移除的词卡锚点。
-    const poemSlug = new URLSearchParams(location.search).get("poem");
+    const here = scene;
     appendMessage("me", text);
-    input.value = "";
-    busy = true;
-    send.disabled = true;
+    setBusy(true);
     const loading = appendMessage("system", "梦客在想，怎样引你自己读出来……");
     loading.classList.add("is-loading");
+    const poemSlug = await activePoem(text, here);
 
     let card = null;
     let revealed = false;
@@ -1107,12 +1257,13 @@
         details.append(summary, answer);
         card.append(details);
       }
-      body.scrollTop = body.scrollHeight;
+      scrollArea.scrollTop = scrollArea.scrollHeight;
     };
 
     const request = async (level, reveal) => {
-      if (pending) return;
+      if (pending || (busy && card)) return;
       pending = true;
+      setBusy(true);
       if (card) card.querySelectorAll("button").forEach((button) => (button.disabled = true));
       try {
         const response = await fetch(ENDPOINT, {
@@ -1124,13 +1275,17 @@
             message: text,
             hintLevel: level,
             reveal: Boolean(reveal),
-            page: page.name,
+            page: here.label,
             sessionId,
           }),
         });
         const data = await response.json();
         if (!response.ok || !data.hint) {
           appendMessage("system", data.error || data.answer || "暂时没有导学提示。");
+          return;
+        }
+        if (reveal && !data.answer) {
+          appendMessage("system", "参考解读暂未取到，仍可重试。");
           return;
         }
         if (reveal) revealed = true;
@@ -1140,6 +1295,7 @@
         appendMessage("system", `暂时没接上：${explainError(error)}`);
       } finally {
         pending = false;
+        setBusy(false);
         if (card) card.querySelectorAll("button").forEach((button) => (button.disabled = false));
       }
     };
@@ -1148,59 +1304,51 @@
       await request(1, false);
     } finally {
       loading.remove();
-      busy = false;
-      send.disabled = false;
+      setBusy(false);
     }
   };
 
   // 模式切换：检索只返回词库，不调用模型
   modeButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      const next = button.dataset.mode;
-      mode = next === "search" ? "search" : next === "tutor" ? "tutor" : "ask";
-      modeButtons.forEach((item) => item.classList.toggle("is-on", item === button));
-      // 切换回答方式时收起核对引用，避免两种动作叠加
-      if (citeMode) setCiteMode(false);
-      else syncPlaceholder();
-    });
+    button.addEventListener("click", () => setMode(button.dataset.mode));
   });
 
   // 发送问答：统一处理 loading、错误与结果渲染
-  const submit = async (overrideMode) => {
-    const text = input.value.trim();
+  // 写作页提问断句、平仄、押韵时，把当前词牌与片段带出去，后端按站内练习谱作答。
+  const patternRef = (snap) => {
+    const parts = (snap?.id || "").split(":");
+    const id = parts[1], scope = parts[2];
+    if (!id || id === "free" || !window.ciPatterns?.some((item) => item.id === id)) return undefined;
+    return ["first", "last", "all"].includes(scope) ? { patternId: id, scope } : undefined;
+  };
+  const submit = async (action = mode, preset) => {
+    const text = (preset ?? input.value).trim();
     if (!text || busy) return;
-    let action = overrideMode || mode;
-    // 显式传入的动作（如站内预设提问）优先，不被核对开关改写
-    if (citeMode && !overrideMode && action !== "tutor") action = "cite_check";
+    if (!preset) input.value = "";
+    if (action !== mode) setMode(action);
     // 导学走独立的三阶流程，保留原有问答 / 检索逻辑不动
     if (action === "tutor") {
       submitTutor(text);
       return;
     }
-    appendMessage("me", text);
-    input.value = "";
-    busy = true;
-    send.disabled = true;
-    const loading = appendMessage("system", "李煜正斟酌……");
+    const here = scene;
+    const question = appendMessage("me", text);
+    setBusy(true);
+    const loading = appendMessage("system", action === "ask" ? "梦客正在斟酌……" : "正在查阅原文……");
     loading.classList.add("is-loading");
 
     try {
-      const response = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action,
-          message: text,
-          page: page.name,
-          sessionId,
-          // 检索模式不需要历史
-          history: action === "ask" ? history.slice(-6) : [],
-        }),
+      const data = await request({
+        action, message: text,
+        poemSlug: action === "ask" ? await activePoem(text, here) : undefined,
+        pattern: action === "ask" ? patternRef(here) : undefined,
+        history: action === "ask" && pageKey !== "jianyu" ? history.slice(-6) : [],
       });
-      const data = await response.json();
       loading.remove();
-
-      if (!response.ok) throw new Error(data.error || "请求失败");
+      if (data.blocked) {
+        appendMessage("system", data.answer);
+        return;
+      }
 
       // 引用核对：只渲染逐条核对结果，不走回答气泡
       if (action === "cite_check") {
@@ -1223,15 +1371,20 @@
         // 问答也附上引用的词作，便于顺着读下去
         appendSources("可继续读的词作", data.sources);
         // 记录上下文，供下一轮追问
-        history.push({ role: "user", content: text }, { role: "assistant", content: answer });
-        if (history.length > 6) history.splice(0, history.length - 6);
+        if (data.model !== "time-gate" && data.answer) remember(text, answer);
       }
+      // 长回答常附数张引文卡，停在回答的开头，避免读者先看到最末一张卡。
+      scrollArea.scrollTop = question.offsetTop - 12;
     } catch (error) {
       loading.remove();
-      appendMessage("system", `暂时没接上：${explainError(error)}`);
+      const failed = appendMessage("system", `暂时没接上：${explainError(error)}`);
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "重试";
+      retry.onclick = () => { if (!busy) { failed.remove(); submit(action, text); } };
+      failed.append(retry);
     } finally {
-      busy = false;
-      send.disabled = false;
+      setBusy(false);
     }
   };
 
@@ -1242,7 +1395,7 @@
 
   // 输入回车直接发送（输入框已是单行，天然支持）
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
       event.preventDefault();
       submit();
     }
@@ -1253,9 +1406,10 @@
   document.addEventListener("ai-guide-ask", (event) => {
     const question = event.detail?.question;
     if (!question) return;
-    if (panel.hidden) open();
-    input.value = question;
-    submit("ask");
+    if (!root.classList.contains("is-open")) open();
+    showView("chat");
+    if (busy) input.value = question;
+    else submit("ask", question);
   });
 
   // ---------- 南唐卷首「心情笺」的 AI 伴写 / 解读 / 评分 ----------
@@ -1512,7 +1666,7 @@
       activeKey = sec.key;
       liveChips = sec.chips;
       // 面板开过客才需要即时刷新快捷问题；没开过则等首次打开时自然生效
-      if (body.dataset.ready) renderChips();
+      renderChips();
       window.clearTimeout(dwellTimer);
       dwellTimer = window.setTimeout(() => {
         if (activeKey === sec.key) {
@@ -1565,7 +1719,7 @@
         window.clearTimeout(dwellTimer);
         activeKey = "";
         liveChips = null;
-        if (body.dataset.ready) renderChips();
+        renderChips();
       }
     };
     const scheduleCheck = () => {
@@ -1583,9 +1737,23 @@
   };
 
   // ---------- 启动 ----------
+  context.watch(next => {
+    scene = next;
+    root.hidden = next.hidden;
+    // 浏览器会隔离原生模态框之外的控件，陪读应随书页入卷，并在合卷后回到原位。
+    const host = next.host || document.body;
+    if (root.parentNode !== host) host.append(root);
+    if (next.hidden && root.classList.contains("is-open")) close();
+    root.querySelector(".ai-guide-page").textContent = next.label;
+    setMode(mode);
+    alignPanel();
+  });
   initPos();
   initWriteTools();
-  initGreeting();
-  initScrollHints();
-  initSectionGuide();
+  // 阅读和练习场景保留安静的入口，原叙事里的段落旁白只在阅读对应章节时出现。
+  if (!["index", "learn", "jianyu", "wenwu"].includes(pageKey)) {
+    initGreeting();
+    initScrollHints();
+    initSectionGuide();
+  }
 })();

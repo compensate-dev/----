@@ -11,15 +11,15 @@
 <link rel="stylesheet" href="../css/study.css?v=rain2">
 <link rel="stylesheet" href="../css/ink-gallery.css?v=gallery32">
 <link rel="stylesheet" href="../css/ink-zoom.css">
-<link rel="stylesheet" href="../css/ci-compose.css?v=brocade2">
+<link rel="stylesheet" href="../css/ci-compose.css?v=partner1">
 <link rel="stylesheet" href="../css/study-tour.css?v=3">
 <script defer src="../js/ci-recital.js"></script>
 <script defer src="../js/ci-reader.js"></script>
 <script defer src="../js/ci-shelf.js?v=story4"></script>
 <script defer src="../js/ci-patterns.js?v=folio2"></script>
 <script defer src="../js/ci-prosody.js?v=folio3"></script>
-<script defer src="../js/ci-compose.js?v=folio3"></script>
-<script defer src="../js/studio.js?v=folio1"></script>
+<script defer src="../js/ci-compose.js?v=partner1"></script>
+<script defer src="../js/studio.js?v=partner1"></script>
 <script defer src="../js/ink-collection.js"></script>
 <script defer src="../js/ink-zoom.js"></script>
 <script defer src="../js/ink-intro.js?v=gallery9"></script>
@@ -27,7 +27,15 @@
 <script defer src="../js/study-water.js?v=rain1"></script>
 <script defer src="../js/study-tour.js?v=5"></script>
 <script defer src="../js/study.js?v=folio2"></script>
-<script defer src="../js/mode.js"></script></head>
+<script defer src="../js/mode.js"></script>
+  <!-- 梦客须在各页的路由脚本之后读取当前读到的卷目。 -->
+  <link rel="stylesheet" href="../css/guide/companion.css?v=1">
+  <script defer src="../js/guide/context.js?v=companion1"></script>
+  <script defer src="../js/guide/reading.js?v=companion1"></script>
+  <script defer src="../js/guide/compare.js?v=companion1"></script>
+  <script defer src="../js/guide/quiz.js?v=companion1"></script>
+  <script defer src="../js/ai-guide.js?v=companion1"></script>
+</head>
 <body class="studio" data-study="home">
 <div id="inkgate" aria-hidden="true"><i></i></div>
 <header class="hallbar hallbar-centered"><a class="hall-brand" href="../index.html"><b>煜</b><span>一梦江愁</span></a><nav aria-label="主导航"><a href="story.html">生平叙事</a><a href="wenwu.html">文创雅集</a><a aria-current="page" href="learn.html">词学书斋</a></nav><a class="hall-back" href="../index.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>回到首页</span></a></header>
@@ -336,7 +344,24 @@
   <h2 id="cw-work-title"></h2>
   <p id="prompt"></p>
   <textarea id="draft" maxlength="480" aria-label="习作" aria-describedby="prompt count" spellcheck="false" placeholder="在此落笔，写下你的词句……"></textarea>
-  <div class="cw-under"><p id="count"></p><button type="button" class="cw-copy">复制习作</button></div>
+  <div class="cw-under">
+    <p id="count"></p>
+    <button type="button" class="cw-undo" hidden>撤销续写</button>
+    <button type="button" class="cw-copy">复制习作</button>
+  </div>
+  <!-- 续笔先另笺展示，读者确认前不写入本机草稿。 -->
+  <dialog id="cw-continuation" aria-labelledby="cw-preview-title" aria-describedby="cw-preview-state">
+    <div class="cw-preview-head">李煜续写　·　AI 拟作，非李煜原词</div>
+    <h3 id="cw-preview-title"></h3>
+    <p id="cw-preview-state" role="status"></p>
+    <div class="cw-preview-lines"></div>
+    <p class="cw-preview-note" hidden></p>
+    <div class="cw-preview-actions">
+      <button type="button" class="cw-preserve" autofocus>保留原稿</button>
+      <button type="button" class="cw-retry" hidden>换一稿</button>
+      <button type="button" class="cw-adopt" hidden>采纳续写</button>
+    </div>
+  </dialog>
 </div>
 <div id="voice" hidden>
   <div class="row"><h2>依词吟诵</h2><select id="poem" aria-label="选择朗读篇目"></select></div>
@@ -346,7 +371,12 @@
   <p id="meter" role="status">录制或导入 2 至 90 秒的朗读。</p><audio id="playback" controls hidden></audio>
   <small>录音留在本机。评分只发送词文与节奏、音量数据，不判读音。</small>
 </div>
-<div class="submit"><button id="review">请李煜评阅　⟶</button><a href="#voice">去书架读词 ↗</a></div><p id="notice" role="status"></p></section>
+<div class="submit">
+  <button id="review" type="button">请李煜评阅　⟶</button>
+  <button class="cw-continue" type="button" aria-haspopup="dialog" aria-controls="cw-continuation" hidden>李煜续写</button>
+  <a href="#voice">去书架读词 ↗</a>
+</div>
+<p id="notice" role="status"></p></section>
 <aside>
   <div class="cw-tabs" role="group" aria-label="写作参照" hidden>
     <button type="button" data-panel="check">随写校谱</button>

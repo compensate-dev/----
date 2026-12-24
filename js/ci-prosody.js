@@ -46,5 +46,7 @@
     }
     return lines;
   }
-  window.ciProsody = {parse, tone};
+  // 续写前后使用同一套分句和旧声初校规则，浏览器与服务端均可读取。
+  // pingChars/zeChars 只读暴露，供修稿时给模型列同声候选字，不做读音反推。
+  globalThis.ciProsody = {parse, tone, pingChars: [...ping], zeChars: [...ze]};
 })();

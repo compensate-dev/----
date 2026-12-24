@@ -6,6 +6,9 @@
   const folio = q('#ci-folio'), plate = q('.cw-plate'), leaf = q('.cw-leaf');
   const workshop = q('.workshop'), draft = q('#draft'), tabs = q('.cw-tabs');
   const reference = q('.cw-reference'), reviewTab = q('[data-panel="review"]');
+  const continueButton = q('.cw-continue'), undo = q('.cw-undo');
+  const preview = q('#cw-continuation'), previewState = q('#cw-preview-state');
+  const adopt = q('.cw-adopt'), retry = q('.cw-retry'), preserve = q('.cw-preserve');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const wrap = i => (i + tunes.length) % tunes.length;
   const number = n => String(n).padStart(2, '0');
@@ -15,6 +18,7 @@
   let selected = tunes.findIndex(t => t.id === 'yu'), scope = 'all';
   let practice, parsed, panel, gesture, turning = false;
   const drafts = new Map();
+  let pending, proposal, original;
 
   function node(tag, className, text) {
     const el = document.createElement(tag);
@@ -362,6 +366,111 @@
       q('.cw-saved').textContent = draft.value ? '草稿已存于本机' : '';
     } catch { q('.cw-saved').textContent = '仅本页暂存'; }
   }
+
+  // 评分与续写都只发送当前词牌的这份习作。不同范围的草稿不会相互补入。
+  function fields() {
+    return practice ? {patternId:practice.tune.id, scope:practice.part, draft:draft.value} : {draft:draft.value};
+  }
+  function syncContinue() {
+    continueButton.hidden = !practice || workshop.hidden || q('#composition').hidden;
+    if (continueButton.hidden) return;
+    const extra = parsed.findIndex((line,i) => line.offsets.length > (practice.lengths[i] || 0));
+    const hint = !parsed.length ? '先写下一个字，再请梦客续写。' :
+      extra >= 0 ? `第${extra + 1}句超出词谱，请先检查断句。` :
+      practice.lengths.every((n,i) => parsed[i]?.offsets.length === n) ? '所选词谱已经写满。' : '';
+    continueButton.disabled = !!hint || q('#review').disabled;
+    continueButton.title = hint || '保留已写的字，按所选词牌补全空位。';
+    // 触屏上看不到悬停提示，超出字位时在书案下方直接说明哪一句需要先改。
+    if (extra >= 0 && !q('#notice').textContent) q('#notice').textContent = hint;
+  }
+  function dismissPreview() {
+    pending?.abort();
+    pending = proposal = null;
+    if (preview.open) preview.close();
+  }
+  function showProposal(data, sent) {
+    // 即使服务端返回成功，也要确认每句字数和原有字位，防止另一幅词谱的结果覆盖手稿。
+    const text = data.text;
+    const lines = typeof text === 'string' && window.ciProsody.parse(text, practice.lengths);
+    if (data.action !== 'ci_continue' || data.patternId !== sent.patternId || data.scope !== sent.scope ||
+        !lines || text.length > draft.maxLength || lines.length !== practice.lengths.length ||
+        lines.some((line,i) => line.offsets.length !== practice.lengths[i] || !line.text.startsWith(parsed[i]?.text || ''))) {
+      throw Error('这一稿未能对齐原句和词谱，已保留你的习作，请重试。');
+    }
+    q('.cw-preview-lines').replaceChildren(...lines.map((line,i) => {
+      const part = node('p', i && i + practice.from === practice.tune.split ? 'cw-break' : '');
+      const cut = line.offsets[parsed[i]?.offsets.length || 0] ?? line.end;
+      part.append(text.slice(line.start,cut),node('em','',text.slice(cut,line.end)),
+        text.slice(line.end,lines[i + 1]?.start).trim());
+      return part;
+    }));
+    const note = q('.cw-preview-note');
+    note.textContent = Array.isArray(data.notes) ? data.notes.join('　') : '';
+    note.hidden = !note.textContent;
+    proposal = {before:sent.draft, after:text};
+    previewState.textContent = '墨色为原稿，朱色为续笔。采纳后仍可撤销。';
+    retry.textContent = '换一稿';
+    adopt.hidden = false;
+  }
+  async function continueDraft() {
+    if (!practice || continueButton.disabled || pending) return;
+    const sent = fields();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 65000);
+    pending = controller;
+    proposal = null;
+    q('#cw-preview-title').textContent = `《${practice.tune.name}》· ${scopes[practice.part]}`;
+    previewState.textContent = `梦客正在依谱续写，核对 ${practice.tones.length} 句、${practice.total} 字…`;
+    q('.cw-preview-lines').replaceChildren();
+    q('.cw-preview-note').hidden = adopt.hidden = retry.hidden = true;
+    preserve.textContent = '取消续写';
+    if (!preview.open) preview.showModal();
+    preserve.focus({preventScroll:true});
+    try {
+      const response = await fetch(window.LIYU_AI_ENDPOINT || '/api/guide', {
+        method:'POST', headers:{'Content-Type':'application/json'}, signal:controller.signal,
+        body:JSON.stringify({action:'ci_continue',page:'learn',...sent})
+      });
+      const data = await response.json();
+      if (pending !== controller || !preview.open || draft.value !== sent.draft) return;
+      if (!response.ok) throw Error(data.error || '本次续写未完成，请重试。');
+      showProposal(data,sent);
+    } catch (error) {
+      if (pending !== controller) return;
+      previewState.textContent = error.name === 'Error' ? error.message :
+        controller.signal.aborted ? '续写等候超时，原稿仍在。' : '暂时无法连接续写服务，原稿仍在。';
+      retry.textContent = '重新续写';
+    } finally {
+      clearTimeout(timer);
+      if (pending === controller) {
+        pending = null;
+        preserve.textContent = '保留原稿';
+        retry.hidden = false;
+      }
+    }
+  }
+  continueButton.onclick = retry.onclick = continueDraft;
+  preserve.onclick = dismissPreview;
+  preview.onclose = () => { if (!preview.open) dismissPreview(); };
+  window.addEventListener('pagehide',dismissPreview);
+  function applyDraft(text) {
+    draft.value = text;
+    save();
+    updateDraft();
+    draft.focus({preventScroll:true});
+  }
+  adopt.onclick = () => {
+    if (!proposal || draft.value !== proposal.before) return dismissPreview();
+    const {before,after} = proposal;
+    dismissPreview();
+    applyDraft(after);
+    original = before;
+    undo.hidden = false;
+    q('#notice').textContent = '已采纳 AI 续笔，可在再次编辑前撤销。';
+  };
+  undo.onclick = () => {
+    if (original !== undefined) applyDraft(original);
+  };
   function showPanel(name) {
     panel = name;
     for (const button of tabs.children)
@@ -382,6 +491,10 @@
   for (const button of tabs.children) button.onclick = () => showPanel(button.dataset.panel);
   function updateDraft() {
     window.ciCompose.onEdit();
+    // 原稿撤销仅针对刚才的采纳，避免抹掉读者其后手动增改的文字。
+    original = undefined;
+    undo.hidden = true;
+    reviewTab.textContent = '李煜批笺';
     reviewTab.disabled = true;
     parsed = window.ciProsody.parse(draft.value,practice?.lengths || []);
     const sizes = parsed.map(line => line.offsets.length);
@@ -389,6 +502,7 @@
     q('#count').textContent = practice ? `已写 ${count} / ${practice.total} 字　·　${parsed.length} 句` :
       `${count} 字　·　${parsed.length} 句`;
     q('.cw-copy').disabled = !draft.value.trim();
+    syncContinue();
     showPanel(practice ? (panel === 'sample' ? 'sample' : 'check') : 'review');
   }
   draft.oninput = e => {
@@ -411,7 +525,7 @@
     const art = spec && getComputedStyle(books[selected].querySelector('.cw-cover')).getPropertyValue('--art');
     q('#composition').style.setProperty('--illustration',art || 'url(../assets/image/recite-spring-river.jpg)');
     q('#cw-work-title').textContent = spec ? `${spec.tune.name} · ${scopes[spec.part]}` : '自由写作';
-    q('#prompt').textContent = spec ? `句式 ${spec.lengths.join('、')} 字。用标点或换行分句，连写按谱断句。` :
+    q('#prompt').textContent = spec ? `句式 ${spec.lengths.join('、')} 字。连写按谱断句，也可用标点或换行分句。写一字可续写，满四字可评分。` :
       '不拘词牌与字数。写眼前一处风景，寄一件心事。';
     updateDraft();
     window.scrollTo(0,0);
@@ -436,7 +550,7 @@
     }
   };
   window.ciCompose = {
-    key,
+    key, fields, syncContinue,
     // 教学只切换视图，不弹出手机键盘，也不改写已有草稿。
     preview(stage) {
       for (const book of books) book.classList.remove('cw-arriving');
@@ -446,6 +560,8 @@
       else if (folio.open) folio.close();
     },
     setActive(active) {
+      dismissPreview();
+      continueButton.hidden = true;
       clearFolio();
       cabinet.hidden = !active;
       tabs.hidden = reference.hidden = true;
@@ -455,7 +571,8 @@
         if (!still.matches) for (const book of books) book.classList.add('cw-arriving');
       }
     },
-    showReview() {
+    showReview(local = false) {
+      reviewTab.textContent = local ? '本地校谱' : '李煜批笺';
       reviewTab.disabled = false;
       showPanel('review');
     },

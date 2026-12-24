@@ -60,8 +60,10 @@ function changeSky() {
 let carouselTimer;
 function canPlay() {
   return coverVisible && !cover.inert && !document.documentElement.dataset.entry &&
-    !document.hidden && !dialog.open && !guide?.open;
+    !document.hidden && !dialog.open && !guide?.open && !document.querySelector('.ai-guide-root.is-open');
 }
+// 停在读者发问的这一阕，避免回答未到，首页已经自动换词。
+document.addEventListener('guide:visibility', syncCarousel);
 function syncCarousel() {
   clearTimeout(carouselTimer);
   const playing = canPlay() && !reduced.matches;
