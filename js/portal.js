@@ -161,43 +161,158 @@ dialog.onclick = event => {
   if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
 };
 
-// 与内页共用会话进度。首次来访先静音，等访客主动点曲后再加载音频。
+// 首页曲目只在正式首页播放。离开时记下断点并暂停，回来仍从原位置继续；不干预子页音乐逻辑。
 const audio = find('audio');
 const music = find('#music');
-function savePosition() {
-  if (!audio.currentTime) return;
-  sessionStorage.setItem('liyu-audio-time', String(audio.currentTime));
-  sessionStorage.setItem('liyu-audio-time-at', String(Date.now()));
+const homeAudio = {
+  time: 'liyu-home-audio-time',
+  playing: 'liyu-home-audio-playing',
+  volume: 'liyu-audio-volume'
+};
+const readSession = key => {
+  try { return sessionStorage.getItem(key); } catch { return null; }
+};
+const writeSession = (key, value) => {
+  try {
+    if (value === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, String(value));
+  } catch {}
+};
+let desiredPlaying = readSession(homeAudio.playing) !== 'false';
+let homeVisible = !document.documentElement.dataset.entry;
+let leavingHome = false, playToken = 0, autoplayBlocked = false, checkpoint = -1;
+
+function savedPosition() {
+  const position = Number(readSession(homeAudio.time) || 0);
+  return Number.isFinite(position) && position > 0 ? position : 0;
 }
-function play() {
-  const position = Number(sessionStorage.getItem('liyu-audio-time'));
-  audio.volume = Number(sessionStorage.getItem('liyu-audio-volume') ?? .45);
-  if (position > 0) audio.currentTime = position;
-  audio.play().catch(error => {
-    if (error.name !== 'AbortError') find('#sound').textContent = '重试';
-  });
+function savePosition(includeZero = false) {
+  if (!Number.isFinite(audio.currentTime)) return;
+  if (audio.currentTime > 0 || includeZero) writeSession(homeAudio.time, audio.currentTime.toFixed(3));
+}
+function restorePosition() {
+  const position = savedPosition();
+  if (!(position > 0) || audio.readyState < 1) return;
+  if (Number.isFinite(audio.duration) && position >= audio.duration - 1.5) {
+    try { audio.currentTime = 0; } catch {}
+    return;
+  }
+  const last = Number.isFinite(audio.duration) ? Math.max(0, audio.duration - .08) : position;
+  try { audio.currentTime = Math.min(position, last); } catch {}
 }
 function showPlayback() {
-  music.setAttribute('aria-pressed', String(!audio.paused));
-  find('#sound').textContent = audio.paused ? '听曲' : '暂停';
+  const playing = !audio.paused && !audio.ended;
+  music.setAttribute('aria-pressed', String(playing));
+  find('#sound').textContent = playing ? '暂停' : autoplayBlocked ? '点击开启' : '听曲';
 }
-audio.onplaying = showPlayback;
-audio.onpause = showPlayback;
-music.onclick = () => {
-  sessionStorage.setItem('liyu-audio-enabled', String(audio.paused));
-  if (audio.paused) play();
+function startPlayback() {
+  desiredPlaying = true;
+  writeSession(homeAudio.playing, 'true');
+  if (leavingHome || !homeVisible) return;
+  const token = ++playToken;
+  const play = () => {
+    if (token !== playToken || leavingHome || !desiredPlaying || !homeVisible) return;
+    restorePosition();
+    const result = audio.play();
+    result?.then(() => {
+      if (token !== playToken) return;
+      autoplayBlocked = false;
+      showPlayback();
+    }).catch(error => {
+      if (token !== playToken || error?.name === 'AbortError') return;
+      autoplayBlocked = true;
+      showPlayback();
+    });
+  };
+  if (audio.readyState >= 1) play();
   else {
+    audio.addEventListener('loadedmetadata', play, { once: true });
+    if (audio.networkState === 0 || audio.error) audio.load();
+  }
+}
+function pausePlayback({ rememberState = true } = {}) {
+  playToken++;
+  savePosition();
+  if (rememberState) {
+    desiredPlaying = false;
+    writeSession(homeAudio.playing, 'false');
+  }
+  audio.pause();
+  showPlayback();
+}
+function enterHome() {
+  homeVisible = true;
+  leavingHome = false;
+  audio.volume = Number(readSession(homeAudio.volume) ?? .45);
+  if (desiredPlaying) startPlayback();
+  else {
+    if (audio.readyState >= 1) restorePosition();
+    else audio.addEventListener('loadedmetadata', restorePosition, { once: true });
+    showPlayback();
+  }
+}
+function leaveHome() {
+  if (!homeVisible) return;
+  homeVisible = false;
+  leavingHome = true;
+  playToken++;
+  savePosition();
+  writeSession(homeAudio.playing, desiredPlaying ? 'true' : 'false');
+  audio.pause();
+  showPlayback();
+}
+
+audio.onplaying = () => {
+  autoplayBlocked = false;
+  checkpoint = audio.currentTime;
+  showPlayback();
+};
+audio.onplay = showPlayback;
+audio.onpause = () => {
+  if (!leavingHome) savePosition();
+  showPlayback();
+};
+audio.ontimeupdate = () => {
+  if (leavingHome || audio.paused) return;
+  if (checkpoint >= 10 && audio.currentTime + 5 < checkpoint) {
+    writeSession(homeAudio.time, '0');
+    checkpoint = 0;
+    return;
+  }
+  if (Math.abs(audio.currentTime - checkpoint) >= .75) {
+    checkpoint = audio.currentTime;
     savePosition();
-    audio.pause();
   }
 };
+audio.onerror = () => {
+  autoplayBlocked = true;
+  find('#sound').textContent = '重试';
+  music.setAttribute('aria-pressed', 'false');
+};
+music.onclick = () => {
+  autoplayBlocked = false;
+  if (audio.paused) startPlayback();
+  else pausePlayback();
+};
+document.addEventListener('pointerdown', event => {
+  if (autoplayBlocked && desiredPlaying && homeVisible && !event.target.closest('#music,a[href]')) startPlayback();
+}, { passive: true });
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+  if (autoplayBlocked && desiredPlaying && homeVisible && !event.target.closest('button,a,input,textarea,select')) startPlayback();
+});
+document.addEventListener('portal:ready', enterHome);
+document.addEventListener('portal:pause', () => {
+  homeVisible = false;
+  if (!audio.paused) pausePlayback({ rememberState: false });
+});
+if (homeVisible) enterHome();
 window.addEventListener('pagehide', () => {
-  if (!audio.paused) savePosition();
-  audio.pause();
+  leaveHome();
   dialog.close();
 });
-window.addEventListener('pageshow', () => {
-  if (sessionStorage.getItem('liyu-audio-enabled') === 'true') play();
+window.addEventListener('pageshow', event => {
+  if (event.persisted && !document.documentElement.dataset.entry) enterHome();
 });
 
 // 水面反光、疏雨与落梅共用一层画布。切到后台或选择减少动态效果时停止绘制。

@@ -35,6 +35,7 @@ function playPrologue(replaying) {
   };
   let width, height, active = -1;
   let frame = 0, last = 0, previous = null, elapsed = 0, progress = 0;
+  let waitingPreface = false;
   let extent, feather, gap;
   let reach, gold, petals;
   const tideDuration = 2200;
@@ -118,7 +119,7 @@ function playPrologue(replaying) {
   }
 
   function schedule() {
-    if (root.dataset.entry && !document.hidden && !frame) frame = requestAnimationFrame(tick);
+    if (root.dataset.entry && !waitingPreface && !document.hidden && !frame) frame = requestAnimationFrame(tick);
   }
   function phase(name) {
     root.dataset.entry = name;
@@ -126,7 +127,26 @@ function playPrologue(replaying) {
     elapsed = 0;
     schedule();
   }
+  // 遮罩揭尽后先停在首页与序章的交界：自动展开小序，合上后再正式进入首页并触发引导。
+  function showPreface() {
+    if (waitingPreface) return;
+    waitingPreface = true;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    // 减少动态时也把遮罩一次性揭尽，让小序背后直接是正式首页。
+    if (root.dataset.entry !== 'reveal') root.dataset.entry = 'reveal';
+    measureMask();
+    openMask(1);
+    const finish = () => home();
+    try {
+      if (typeof window.openPortalPreface === 'function') window.openPortalPreface(finish);
+      else finish();
+    } catch {
+      finish();
+    }
+  }
   function home() {
+    waitingPreface = false;
     cancelAnimationFrame(frame);
     observer.disconnect();
     events.abort();
@@ -154,7 +174,10 @@ function playPrologue(replaying) {
     gap = Math.min(.86, Math.max(.32, (login.offsetWidth + 48) / width));
     current?.resize(width, height);
     render(progress);
-    if (root.dataset.entry === 'reveal') measureMask();
+    if (root.dataset.entry === 'reveal') {
+      measureMask();
+      if (waitingPreface) openMask(1);
+    }
     last = -Infinity;
     schedule();
   }
@@ -179,7 +202,10 @@ function playPrologue(replaying) {
       moonlight(still ? 1 : clamp(elapsed / tideDuration));
       if (tide < 1) schedule();
     } else if (state === 'window' || state === 'river' || state === 'reveal') {
-      if (elapsed >= (still ? 4300 : endAt)) return home();
+      if (elapsed >= (still ? 4300 : endAt)) {
+        if (!replaying) return showPreface();
+        return home();
+      }
       if (still) {
         // 减少动态时保留两幅静画，免去推镜和扩散。
         progress = elapsed < 1900 ? .665 : 1;

@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="../css/ci-recital.css">
 <link rel="stylesheet" href="../css/ci-library.css">
 <link rel="stylesheet" href="../css/study.css?v=rain2">
-<link rel="stylesheet" href="../css/ink-gallery.css?v=gallery31">
+<link rel="stylesheet" href="../css/ink-gallery.css?v=gallery32">
 <link rel="stylesheet" href="../css/ink-zoom.css">
 <link rel="stylesheet" href="../css/ci-compose.css?v=brocade2">
 <link rel="stylesheet" href="../css/study-tour.css?v=3">
@@ -23,9 +23,9 @@
 <script defer src="../js/ink-collection.js"></script>
 <script defer src="../js/ink-zoom.js"></script>
 <script defer src="../js/ink-intro.js?v=gallery9"></script>
-<script defer src="../js/ink-gallery.js?v=gallery31"></script>
+<script defer src="../js/ink-gallery.js?v=gallery32"></script>
 <script defer src="../js/study-water.js?v=rain1"></script>
-<script defer src="../js/study-tour.js?v=3"></script>
+<script defer src="../js/study-tour.js?v=5"></script>
 <script defer src="../js/study.js?v=folio2"></script>
 <script defer src="../js/mode.js"></script></head>
 <body class="studio" data-study="home">
@@ -170,6 +170,13 @@
   </div>
   <audio data-ink-music-audio src="../assets/audio/lanting-accompaniment.mp3" preload="none" loop></audio>
   <div class="ink-music" data-ink-music role="group" aria-label="回廊伴乐" hidden>
+    <aside class="ink-music-guide" data-ink-music-guide aria-label="回廊伴乐提示" aria-live="polite" hidden>
+      <button type="button" class="ink-music-guide-close" data-ink-music-guide-close aria-label="关闭伴乐提示">×</button>
+      <span class="ink-music-guide-kicker">檐下新声</span>
+      <strong>推荐开启回廊伴乐</strong>
+      <p data-ink-music-guide-copy>雨声、檐铃与脚步暂歇<br>按住 Ctrl 后点击开启</p>
+      <button type="button" class="ink-music-guide-start" data-ink-music-guide-start>轻启伴乐</button>
+    </aside>
     <button type="button" class="ink-music-toggle" data-ink-music-toggle aria-pressed="false" aria-label="开启回廊伴乐">
       <svg class="ink-music-disc" viewBox="0 0 32 32" aria-hidden="true">
         <circle cx="16" cy="16" r="14.5"/>

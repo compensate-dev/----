@@ -126,9 +126,11 @@
     q('.tour-count').textContent = `${n+1}  /  ${steps.length}`;
     prev.hidden = !n;
     const last = n === steps.length-1;
-    next.textContent = last ? (doors ? '从叙事开始 →' : '我知道了') : '下一步 →';
+    next.textContent = last ? '我知道了' : '下一步 →';
     if (doors) {
-      q('.tour-skip').textContent = last ? '自由浏览' : '跳过引导';
+      const skip = q('.tour-skip');
+      skip.hidden = last;
+      skip.textContent = '跳过引导';
       q('.tour-name').textContent = `推荐游览　·　${['叙事','词学','文创'][n]}`;
     }
     const rect = target.getBoundingClientRect();
@@ -180,12 +182,8 @@
     });
   }
   next.onclick = () => {
-    if (doors && index === steps.length-1) {
-      stop();
-      const story = doors.querySelector('.story');
-      story.scrollIntoView({block:'nearest',behavior:'instant'});
-      story.click();
-    } else step(index+1);
+    if (index === steps.length-1) stop();
+    else step(index+1);
   };
   prev.onclick = () => step(index-1);
   q('.tour-skip').onclick = stop;

@@ -759,6 +759,71 @@
   .studyhead a { font-size:16px }
 }
 
+/* 回廊伴乐提示：入廊片刻后从顶栏播放器下方浮出，推荐读者开启伴乐。 */
+.ink-music-guide[hidden] { display:none!important }
+.ink-music-guide {
+  position:absolute; top:calc(100% + 15px); right:0; z-index:5;
+  width:min(292px,calc(100vw - 32px)); padding:17px 40px 16px 18px;
+  white-space:normal; text-align:left; text-shadow:none;
+  border:1px solid #ebc68178; border-radius:4px 4px 4px 16px;
+  color:#f7e8ca;
+  background:
+    linear-gradient(135deg,#fff0cc0c,transparent 42%),
+    radial-gradient(circle at 88% 0,#d89b4430,transparent 42%),
+    linear-gradient(145deg,#21160ff7,#0e0906fa);
+  box-shadow:0 18px 42px #000b,inset 0 1px 0 #fff1cf1f,0 0 0 1px #0008;
+  -webkit-backdrop-filter:blur(14px) saturate(1.1); backdrop-filter:blur(14px) saturate(1.1);
+  font:12px/1.65 "Microsoft YaHei",sans-serif; letter-spacing:0;
+  animation:ink-music-guide-in .38s cubic-bezier(.2,.72,.24,1) both;
+}
+.ink-music-guide::before {
+  content:""; position:absolute; top:-6px; right:calc(50% - 5px); width:10px; height:10px;
+  background:#1b120d; border-left:1px solid #ebc68178; border-top:1px solid #ebc68178;
+  transform:rotate(45deg);
+}
+@keyframes ink-music-guide-in {
+  from { opacity:0; transform:translate3d(0,-7px,0) scale(.97) }
+  to { opacity:1; transform:translate3d(0,0,0) scale(1) }
+}
+.ink-music-guide-kicker {
+  display:block; margin-bottom:7px; color:#e9bd73; font:10px/1 "Microsoft YaHei",sans-serif;
+  letter-spacing:.28em;
+}
+.ink-music-guide strong {
+  display:block; color:#fff1d1; font:normal 21px/1.3 "KaiTi","STKaiti","Songti SC",serif;
+  letter-spacing:.08em;
+}
+.ink-music-guide p { margin:8px 0 13px; color:#bda88a; font-size:12px; line-height:1.65; letter-spacing:.03em }
+.studio .ink-music-guide-start {
+  display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:0 16px;
+  color:#2d1d10; border:1px solid #ffe2a5; border-radius:999px; cursor:pointer;
+  background:linear-gradient(135deg,#f3d295,#d4a458); box-shadow:0 4px 14px #0007,inset 0 1px 0 #fff8df;
+  font:600 13px/1 "KaiTi","STKaiti","Songti SC",serif; letter-spacing:.1em;
+  transition:transform .2s,filter .2s;
+}
+.studio .ink-music-guide-start:hover { color:#2d1d10; transform:translateY(-1px); filter:brightness(1.08) }
+.studio .ink-music-guide-close {
+  position:absolute; top:9px; right:9px; display:grid; place-items:center; width:28px; height:28px;
+  padding:0; color:#c7af88; border:1px solid #e9c6813d; border-radius:50%; background:#160e093d;
+  font:18px/1 Georgia,serif; cursor:pointer; transition:color .2s,border-color .2s,background .2s;
+}
+.studio .ink-music-guide-close:hover { color:#fff0cf; border-color:#edc68188; background:#6d472044 }
+@media (prefers-reduced-motion:no-preference) {
+  .ink-music.is-guide .ink-music-disc { animation:ink-music-hint 1.8s ease-in-out infinite }
+}
+@keyframes ink-music-hint {
+  50% { color:#ffe2a8; filter:drop-shadow(0 0 8px #efbb6188) }
+}
+@media (max-height:570px) and (orientation:landscape) {
+  .ink-music-guide { width:252px; padding:14px 36px 14px 16px }
+  .ink-music-guide strong { font-size:18px }
+  .ink-music-guide p { margin:6px 0 10px; font-size:11px }
+  .studio .ink-music-guide-start { min-height:31px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ink-music-guide { animation:none }
+}
+
 /* 回廊内作品旁的查看提示、横屏提示与移动端摇杆。 */
 .ink-art-prompt[hidden],.ink-joystick[hidden],.ink-rotate-gate[hidden] { display:none!important }
 .ink-art-prompt {

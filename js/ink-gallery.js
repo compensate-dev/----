@@ -14,6 +14,8 @@ window.createInkGallery = function (hall, works, inspect) {
   let gardenMode=false, joystickPointer=null;
   let walkStatus={near:null,locked:false,ctrl:false,touch:false,garden:false};
   let musicEnabled=false, musicError=false, musicVolume=.55, gradeMusic=false, playRequest=0;
+  let musicGuideDone=false, musicGuideShown=false;
+  let musicGuideTimer=0, musicGuideHideTimer=0;
   function endIntro(){
     dismissIntro?.();
     dismissIntro=null;
@@ -22,6 +24,7 @@ window.createInkGallery = function (hall, works, inspect) {
     endIntro();
     updatePrompt(null);
     resetJoystick();
+    clearMusicGuide(false);
     inspect(index);
   }
   const host=document.createElement('div');
@@ -45,6 +48,10 @@ window.createInkGallery = function (hall, works, inspect) {
   const portrait=matchMedia('(orientation:portrait) and (pointer:coarse)');
   const rotateGate=find('[data-ink-rotate]');
   const music=find('[data-ink-music]');
+  const musicGuide=find('[data-ink-music-guide]');
+  const musicGuideClose=find('[data-ink-music-guide-close]');
+  const musicGuideStart=find('[data-ink-music-guide-start]');
+  const musicGuideCopy=find('[data-ink-music-guide-copy]');
   const detail=document.querySelector('.ink-detail');
   const musicSound=find('[data-ink-music-sound]');
   const volumePanel=find('.ink-music-volume');
@@ -185,7 +192,44 @@ window.createInkGallery = function (hall, works, inspect) {
     joystick.addEventListener('lostpointercapture',endJoystick,{passive:false});
   }
   const canPlayMusic=()=>gradeMusic || !!isWalking();
+  function clearMusicGuide(dismiss=false){
+    clearTimeout(musicGuideTimer);
+    clearTimeout(musicGuideHideTimer);
+    musicGuideTimer=musicGuideHideTimer=0;
+    if(musicGuide)musicGuide.hidden=true;
+    music?.classList.remove('is-guide');
+    musicGuideShown=false;
+    if(dismiss)musicGuideDone=true;
+  }
+  function syncMusicGuideCopy(){
+    if(!musicGuideCopy)return;
+    musicGuideCopy.innerHTML=coarse.matches
+      ?'雨声、檐铃与脚步暂歇<br>轻触开启，伴你漫步回廊'
+      :'雨声、檐铃与脚步暂歇<br>按住 Ctrl 后点击开启';
+  }
+  function scheduleMusicGuide(){
+    if(!music||!musicGuide)return;
+    clearTimeout(musicGuideTimer);
+    musicGuideTimer=0;
+    if(musicGuideDone||musicGuideShown||musicEnabled||!isWalking()||gardenMode||portrait.matches||detail.open||gradeMusic)return;
+    musicGuideTimer=setTimeout(()=>{
+      musicGuideTimer=0;
+      if(musicGuideDone||musicGuideShown||musicEnabled||!isWalking()||gardenMode||portrait.matches||detail.open||gradeMusic)return;
+      showVolume(false);
+      musicGuideShown=true;
+      syncMusicGuideCopy();
+      musicGuide.hidden=false;
+      music.classList.add('is-guide');
+      musicGuideHideTimer=setTimeout(()=>clearMusicGuide(true),10000);
+    },5200);
+  }
+  function syncMusicGuide(){
+    clearMusicGuide(false);
+    if(!music||music.hidden||detail.open||gradeMusic||musicEnabled)return;
+    scheduleMusicGuide();
+  }
   function showVolume(open){
+    if(open)clearMusicGuide(true);
     volumePanel.hidden=!open;
     musicSound.setAttribute('aria-expanded',String(open));
     if(open)musicVolumeInput.focus({preventScroll:true});
@@ -194,10 +238,12 @@ window.createInkGallery = function (hall, works, inspect) {
   function placeMusic(){
     music.hidden=!canPlayMusic();
     showVolume(false);
-    if(music.hidden)return;
-    if(detail.open)detail.querySelector('.ink-close').before(music);
-    else if(gradeMusic)document.querySelector('.studyhead').append(music);
-    else document.querySelector('.hallbar .hall-back').before(music);
+    if(!music.hidden){
+      if(detail.open)detail.querySelector('.ink-close').before(music);
+      else if(gradeMusic)document.querySelector('.studyhead').append(music);
+      else document.querySelector('.hallbar .hall-back').before(music);
+    }
+    syncMusicGuide();
   }
   function updateMusicUi(){
     const amount=Math.round(musicVolume*100);
@@ -213,6 +259,7 @@ window.createInkGallery = function (hall, works, inspect) {
     musicVolumeInput.style.setProperty('--music-volume',`${amount}%`);
     musicOutput.textContent=`${amount}%`;
     musicAudio.volume=musicVolume;
+    if(musicEnabled&&musicGuide&&!musicGuide.hidden)clearMusicGuide(true);
   }
   function syncPlayback(){
     const active=canPlayMusic() && musicEnabled;
@@ -237,12 +284,27 @@ window.createInkGallery = function (hall, works, inspect) {
     syncPlayback();
   }
   musicToggle.onclick=()=>{
+    clearMusicGuide(true);
     musicEnabled=!musicEnabled;
     musicError=false;
     showVolume(false);
     syncPlayback();
   };
   musicSound.onclick=()=>showVolume(volumePanel.hidden);
+  if(musicGuideStart)musicGuideStart.onclick=()=>{
+    clearMusicGuide(true);
+    if(!musicEnabled){
+      musicEnabled=true;
+      musicError=false;
+      showVolume(false);
+      syncPlayback();
+    }
+    walk?.focusControls?.();
+  };
+  if(musicGuideClose)musicGuideClose.onclick=()=>{
+    clearMusicGuide(true);
+    walk?.focusControls?.();
+  };
   musicVolumeInput.oninput=()=>{
     musicVolume=Number(musicVolumeInput.value)/100;
     updateMusicUi();
@@ -268,8 +330,12 @@ window.createInkGallery = function (hall, works, inspect) {
     applyHint();
     syncJoystick();
     syncOrientation();
+    syncMusicGuideCopy();
   });
-  portrait.addEventListener('change',syncOrientation);
+  portrait.addEventListener('change',()=>{
+    syncOrientation();
+    syncMusicGuide();
+  });
   function garden(enabled){
     if(enabled)endIntro();
     gardenMode=enabled;
@@ -282,6 +348,7 @@ window.createInkGallery = function (hall, works, inspect) {
     applyHint();
     syncJoystick();
     syncOrientation();
+    syncMusicGuide();
   }
   const activeTitle=find('.ink-current-work');
   const caption=find('.ink-caption');
