@@ -6,6 +6,8 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "start": "node server/index.mjs"
+    "start": "node server/index.mjs",
+    "test": "node --test tests/ai-guide.test.ts tests/teaching.test.ts tests/guide-reading.test.mjs tests/ci-writing.test.ts tests/local-model.test.mjs",
+    "test:smoke": "node tests/smoke.mjs"
   }
 }

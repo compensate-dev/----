@@ -2,12 +2,15 @@
 .trae-html-share-packages/
 # Trae 截图/临时输出目录，同样属于工具缓存
 .screenshots/
+# 浏览器调试日志和 Supabase CLI 的本机项目关联不可随源码分发。
+debug.log
+/supabase/.temp/
 
 # 本地密钥：只留在本机，绝不进仓库
 .env.local
 node_modules/
 
-# 运行时产物：问答日志与词意画/朗读缓存（画一次、读一次就存一份，属于本机缓存）
+# 问答日志、旧版词画缓存和按需生成的朗读文件只留在本机。
 logs/
 data/paintings/
 data/tts/
@@ -23,3 +26,6 @@ runtime/
 # 本地模型权重体积大，放本机即可，不进仓库
 models/
 *.gguf
+
+# 容器构建时的语料包（由 scripts/package-history.ps1 生成，勿提交）
+history.tar.gz

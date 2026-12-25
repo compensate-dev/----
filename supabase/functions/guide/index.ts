@@ -1,9 +1,6 @@
 /// <reference path="./deno.d.ts" />
 // ↑ 仅给编辑器看的类型引用：本地最小 Deno 声明（离线可用），不影响运行
 
-// 标记为模块：让顶层声明进入模块作用域，避免与其它文件在全局脚本作用域互相冲突
-export {};
-
 // 本地文件读写：词库、预计算向量、问答日志全部落在站点目录里
 import { readFileSync, existsSync, mkdirSync, writeFileSync, unlinkSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -31,7 +28,6 @@ import {
 } from "./teaching.ts";
 
 // ---------- 纯逻辑层（无网络、无 Deno 依赖，单元测试直接覆盖） ----------
-// 说明：本平台部署只打包 index.ts，故纯函数内联在此（不拆文件），用 export 暴露给 tests/ai-guide.test.ts
 
 // 规范化用户输入：只接受字符串，去首尾空白并截断，防止超长请求拖垮模型
 export const normalize = (value: unknown, max = 800): string =>
@@ -55,8 +51,7 @@ export const BANNED_TOPICS = [
   "综艺", "选秀", "爱豆", "追星",
 ];
 
-// 白名单主题：问题里只要有这些关键词，就当作南唐/词/本站相关，放行进模型
-// 与 BANNED_TOPICS 配合使用：先看有没有 BANNED（命中即拦），再看有没有 WHITELIST（命中即放），都没命中才判为无关
+// 白名单只标记主题；不因未命中关键词就拒绝读者的追问。
 export const WHITELIST_TOPICS = [
   "李煜", "后主", "李从嘉", "我", "朕",
   "南唐", "唐国", "金陵", "汴京", "北邙",
@@ -234,14 +229,7 @@ export const stripEmbedding = (rows: any[]): any[] =>
 // 一梦江愁 · AI 侍读服务（Node 运行时）
 // 作用：站内所有 AI 能力统一从这里进入，前端不直接持有任何密钥。
 // 路由：POST /api/guide（本地 Node 服务转发到这里）
-// 请求：{ action: 'ask' | 'search' | 'compose' | 'interpret' | 'reply' | 'share' | 'speak', message, poemSlug?, page?, sessionId?, history?, model? }
-// 返回：{ action, answer, sources, cards, tools, model, usage }
-//
-// Agent 化说明：action=ask 走「工具调用循环」——模型可自主调用五个工具
-// （search_poems / get_poem_detail / get_timeline_event / get_location / navigate_to），
-// 工具结果回灌后再由模型以李煜的第一人称组织回答；
-// 其中 navigate_to / get_poem_detail 等会产出「动作卡」（cards），前端渲染成可点按钮，
-// 读者一键跳页、一键追问，侍读从「会答」变成「会带路」。
+// 问答按 TOOLS 定义调用检索和导航工具，动作卡交给前端渲染，避免另存一套工具清单。
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -261,7 +249,6 @@ const jsonResponse = (data: unknown, status = 200): Response =>
   });
 
 // 服务端密钥：只存在于服务端环境变量，绝不下发到浏览器
-// 现在是纯 Node 部署（本地或自建服务器），全部模型能力统一走智谱，不再依赖火山
 const isLocalEndpoint = (base: string): boolean =>
   /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?::\d+)?(?:\/|$)/i.test(base);
 const EXTERNAL_KEY = readEnv("GUIDE_API_KEY");
@@ -274,9 +261,7 @@ const LOCAL_MODEL = isLocalEndpoint(EXTERNAL_BASE);
 const EMBED_KEY = LOCAL_MODEL ? readEnv("LOCAL_EMBED_KEY") : (readEnv("EMBED_API_KEY") || EXTERNAL_KEY);
 const EMBED_BASE = LOCAL_MODEL ? readEnv("LOCAL_EMBED_BASE") : (readEnv("EMBED_API_BASE") || EXTERNAL_BASE);
 const EMBED_MODEL = readEnv("LOCAL_EMBED_MODEL") || "embedding-3";
-const EXTERNAL_MODEL = readEnv("GUIDE_MODEL") || "glm-4-flash";
-// 站内所有问答默认用免费的 flash；想换更强的模型只改环境变量即可
-const DEFAULT_MODEL = EXTERNAL_MODEL;
+const DEFAULT_MODEL = readEnv("GUIDE_MODEL") || "glm-4-flash";
 const PRO_MODEL = readEnv("GUIDE_PRO_MODEL") || DEFAULT_MODEL;
 
 // ---------- 本地数据与文件路径 ----------
@@ -287,6 +272,8 @@ const PRO_MODEL = readEnv("GUIDE_PRO_MODEL") || DEFAULT_MODEL;
 const ROOT_DIR = process.env.LIYU_ROOT || process.cwd();
 const DATA_DIR = join(ROOT_DIR, "data");
 const HISTORY_DIR = join(DATA_DIR, "history");
+// 卷页原文和同卷检索分块共享目录，以文件后缀区分，避免迁移时只改一处。
+const PAGE_DIR = join(HISTORY_DIR, "pages");
 const TTS_DIR = join(DATA_DIR, "tts");
 const LOG_DIR = join(ROOT_DIR, "logs");
 
@@ -743,8 +730,7 @@ ${body}
 - 正史不载的传说（如牵机药、小周后入宋后事），只能作「相传」或「宋人笔记说」，不可当定论。`;
 };
 
-// L1 · 命中即直答：问句只涉及一个条目、且是「问事实」时，直接返回库里写好的答复。
-// 不调模型，就没有幻觉的余地——这条覆盖人物关系、生卒、亡国年份这类最常被问错的问题。
+// 保留单条史实卡的答复匹配供校验使用；线上问答须走史料检索，不直接返回固定答复。
 const FACT_QUESTION = /(何时|什么时候|哪一年|哪年|几年|多少年|几岁|多少岁|多大|享年|生年|生于|出生|卒|去世|病逝|死因|怎么死|活了|是谁|何人|什么人|什么关系|什么辈分|谁的|妻子|丈夫|儿子|女儿|父亲|母亲|父王|母后|弟弟|哥哥|姐姐|妹妹|祖父|兄弟|建立|开国|建国|灭亡|亡国|覆灭|认识|相识|结识|朋友|好友|后来|后来怎样|后来如何|结局|下落|怎么样|怎么了)/;
 // 带议论、创作、感受的问法不直答：这类要组织语言，库里的固定答复会答非所问
 const NOT_PURE_FACT = /(为什么|如何评价|评价|赏析|怎么理解|有什么感受|心情|体会|你觉得|你怎么看|谈谈|说说你|帮我写|写一首|续写)/;
@@ -1243,7 +1229,6 @@ const loadHistoryIndex = () => {
 // 抓取不再只是「摘一段塞给模型」：整卷切块后用 embedding-3 算向量，
 // 落盘到 pages/<书名>-<卷>.rag.json，下次开机直接并回索引；
 // 本次回答也从这批新块里做语义检索，模型看到的是检索结果，不是随手截的一段。
-const RUNTIME_DIR = join(HISTORY_DIR, "pages");
 const runtimeChunks: HistoryChunk[] = [];
 const runtimeVectors = new Map<string, number[]>();
 let runtimeLoaded = false;
@@ -1276,10 +1261,10 @@ const loadRuntimeRag = () => {
   if (runtimeLoaded) return;
   runtimeLoaded = true;
   try {
-    if (!existsSync(RUNTIME_DIR)) return;
-    for (const name of readdirSync(RUNTIME_DIR)) {
+    if (!existsSync(PAGE_DIR)) return;
+    for (const name of readdirSync(PAGE_DIR)) {
       if (!name.endsWith(".rag.json")) continue;
-      const data = JSON.parse(readFileSync(join(RUNTIME_DIR, name), "utf8"));
+      const data = JSON.parse(readFileSync(join(PAGE_DIR, name), "utf8"));
       for (const c of data.chunks ?? []) runtimeChunks.push(c);
       for (const [id, vec] of Object.entries(data.vectors ?? {})) {
         if (Array.isArray(vec)) runtimeVectors.set(id, vec as number[]);
@@ -1315,10 +1300,10 @@ const ingestHistoryPage = async (
   }
   runtimeChunks.push(...chunks);
   try {
-    mkdirSync(RUNTIME_DIR, { recursive: true });
+    mkdirSync(PAGE_DIR, { recursive: true });
     const store: Record<string, number[]> = {};
     chunks.forEach((c) => { const v = runtimeVectors.get(c.id); if (v) store[c.id] = v; });
-    writeFileSync(join(RUNTIME_DIR, `${row.book}-${row.juan}.rag.json`), JSON.stringify({
+    writeFileSync(join(PAGE_DIR, `${row.book}-${row.juan}.rag.json`), JSON.stringify({
       book: row.book, juan: row.juan, title: row.title, url: row.url, chunks, vectors: store,
     }));
   } catch (error) {
@@ -1635,7 +1620,6 @@ const ONLINE_API = "https://zh.wikisource.org/w/api.php";
 const ONLINE_UA = "ChunshuiLiuhenHistoryBot/1.0 (non-commercial history site; rate-limited; MediaWiki API)";
 const ONLINE_GAP_MS = 1200;
 const ONLINE_TIMEOUT_MS = 20_000;
-const PAGE_DIR = join(HISTORY_DIR, "pages");
 
 // page 是维基文库上的实际页面前缀（多部书存的是繁体）
 // mode=extract 走 TextExtracts 纯文本；mode=wikitext 是四库扫描本，只有 wiki 源文，需剥模板；
@@ -2187,8 +2171,7 @@ type ModelOptions = {
   timeoutMs?: number;  // 单次尝试的超时（Agent 多轮调用时收短一些）
 };
 
-// 调智谱 OpenAI 兼容接口：一个 key 管问答、向量、朗读、绘图，不再有第二家兜底
-// 没配 key 直接给出明确错误，前端能看到「服务未配置」而不是莫名的超时
+// 对话与视觉服务各自读取配置，缺少密钥时要让前端能区别于普通超时。
 const callModel = async (
   messages: any[],
   options: ModelOptions = {},
@@ -2653,7 +2636,7 @@ const readAnswerCache = async (key: string): Promise<any | null> => {
   return hit.payload;
 };
 
-const writeAnswerCache = async (key: string, _action: string, payload: unknown) => {
+const writeAnswerCache = (key: string, payload: unknown) => {
   // 简单上限保护：超过 200 条就清掉最旧的一半，避免长时间运行后内存膨胀
   if (answerCache.size > 200) {
     const keys = [...answerCache.keys()].slice(0, 100);
@@ -3252,37 +3235,8 @@ if (typeof Deno !== "undefined") {
     // 定位当前情境：页面里的词作作为一手资料
     const poem = poemSlug ? await fetchPoem(poemSlug) : null;
 
-    // 先取史实库条目：L1 直答与后面的注入都用它
+    // 史实卡用于约束模型和核对答案；直接返回固定答复会绕过后面的史料检索。
     const factEntries = matchFactEntries(message);
-
-    // L1 · 命中即直答：单一条目 + 纯事实问法 → 用库里写好的答复，完全不调模型
-    // 只在没有对话上下文时启用：带上下文时问法可能指代前文，固定答复会答偏
-    if (action === "ask" && !history.length) {
-      const direct = directFactReply(message, factEntries);
-      // 固定答复不再直出：史实问题必须先爬、进 RAG、再由模型转述。
-      // 只有没命中任何史实卡的闲聊式问句才可能走到这里（此时 direct 本就是 null）
-      if (direct && !checkFutureKnowledge(direct) && !factEntries.length) {
-        logGuide({
-          session_id: sessionId,
-          mode: action,
-          page,
-          question: message.slice(0, 200),
-          answer: direct,
-          model: "fact-library",
-          tokens: 0,
-          tools: null,
-        });
-        return jsonResponse({
-          action,
-          answer: direct,
-          sources: [],
-          cards: [],
-          tools: [],
-          model: "fact-library",
-          usage: null,
-        });
-      }
-    }
 
     // 拼装系统提示：站点底盘 + 数字人设定 +（问答追加工具守则）+ 本轮资料 + 所在页面
     const systemParts = [SITE_CONTEXT, PERSONA];
@@ -3787,14 +3741,8 @@ ${hits.map((h) => `-《${h.book}·${h.juan}》〔${tierName(chunkTier(h))}〕：
       citations,        // 引文核对：回答里点名的卷，展开即可读原文
       dispute,          // 争议辨析：本轮按「正史 / 笔记 / 一般看法」三层作答
     };
-    if (canUseCache) {
-      writeAnswerCache(cacheKey, action, {
-        answer, model: resultModel, usage, cards, tools: toolsUsed,
-        steps, sources: responseBody.sources, history: responseBody.history,
-        compare: responseBody.compare, compareConflict: responseBody.compareConflict,
-        citations: responseBody.citations, dispute: responseBody.dispute,
-      });
-    }
+    // 缓存与首次回答复用同一份响应，后续扩展出处或卡片时不会漏字段。
+    if (canUseCache) writeAnswerCache(cacheKey, responseBody);
     return jsonResponse(responseBody);
   } catch (error) {
     console.error("guide 处理失败", error);

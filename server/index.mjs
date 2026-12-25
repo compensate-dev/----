@@ -1,11 +1,11 @@
 // 一梦江愁 · 本地 Node 服务
 // 职责：① 托管静态站 ② 把 /api/guide 转给复用同一份业务代码（supabase/functions/guide/index.ts）
 // 之所以复用那份 TS：设定、工具定义、Agent 循环都在里面，重写一遍只会漂移；这里只补一个 Deno 兼容壳。
-// 运行：node server/index.mjs        （需先在 .env.local 里放 ZHIPU_API_KEY）
+// 运行：在站点根目录执行 node server/index.mjs，浏览静态页面无需模型密钥。
 // 要求：Node 22.18+ / 24+（原生擦除 TypeScript 类型，直接 import .ts 文件）
 
 import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import { existsSync, readFileSync, createReadStream } from "node:fs";
 import { extname, join, normalize as normPath } from "node:path";
 import { fileURLToPath } from "node:url";

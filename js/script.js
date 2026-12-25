@@ -234,29 +234,6 @@
 (() => {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const narrative = document.body.classList.contains("narrative");
-  // 只在帘外余音页取回位置，避免共用脚本在文创页提前消费这次性记录。
-  if (document.querySelector(".concept-entry-btn")) {
-    window.addEventListener("pageshow", () => {
-      const savedScroll = sessionStorage.getItem("liyu-wanxiang-scroll");
-      if (savedScroll === null) return;
-      sessionStorage.removeItem("liyu-wanxiang-scroll");
-      const y = Number(savedScroll);
-      if (!Number.isFinite(y) || y <= 0) return;
-
-      // 返回时视频和字体可能仍改变页面高度，短暂重试直到用户开始操作。
-      const restore = () => window.scrollTo(0, y);
-      const timers = [0, 250, 700, 1300].map((delay) => window.setTimeout(restore, delay));
-      const stopRestore = () => {
-        timers.forEach(window.clearTimeout);
-        ["wheel", "touchstart", "pointerdown", "keydown"].forEach((eventName) => {
-          window.removeEventListener(eventName, stopRestore);
-        });
-      };
-      ["wheel", "touchstart", "pointerdown", "keydown"].forEach((eventName) => {
-        window.addEventListener(eventName, stopRestore, { once: true, passive: true });
-      });
-    });
-  }
   // 资源基址：script.js 位于 js/，会被根页面与 pages/ 子页共同引用；
   // 动态图片路径按脚本自身 URL 推导，避免相对页面 URL 在子页里解析失败（file:// 同样适用）
   const ASSET_IMAGE = new URL("../assets/image/", document.currentScript.src).href;
@@ -1062,7 +1039,6 @@
       window.liyuAudio.fadeOut(element, duration);
     });
   };
-  const finaleAudioPositionKey = "liyu-finale-theme-time";
   const finaleAudioTransferKey = "liyu-finale-theme-transfer";
   const isFinaleAudioPage = (pathname) => /\/(?:finale|jianyu)\.html$/.test(pathname);
   // 站内翻页一律整页加载（水波动效照旧，只是不再就地替换 <main>）。
@@ -1310,7 +1286,7 @@
       card.parentNode.insertBefore(layer, card);
       layer.appendChild(card);
     });
-    const revealTargets = document.querySelectorAll(".poem-card, .media-card, .memory-line article, .intro-card");
+    const revealTargets = document.querySelectorAll(".poem-card, .media-card, .memory-line article");
     if (reducedMotion || !("IntersectionObserver" in window)) {
       revealTargets.forEach((element) => element.classList.add("is-visible"));
       return;
@@ -1867,7 +1843,7 @@
   const initializeDepthInteractions = () => {
     if (reducedMotion || window.innerWidth <= 700 || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     /* 悬浮微倾斜 + 轻微放大的作用于这些卡片；首屏主画框 .hero-art 已移出，避免鼠标移到图上时画面突然放大 */
-    document.querySelectorAll(".poem-card, .memory-line article, .intro-card").forEach((surface) => {
+    document.querySelectorAll(".poem-card, .memory-line article").forEach((surface) => {
       if (surface.dataset.depthInitialized === "true") return;
       surface.dataset.depthInitialized = "true";
       surface.classList.add("depth-surface");
@@ -1986,333 +1962,26 @@
     }, { passive: false });
   };
 
-  // 从词到物：把概念陈列做成「器物铺」——可以逛、可以挑、可以细看、可以收进案头，
-  // 但始终只做概念模拟：不标价、不售卖、不导购、不设购买/下单入口，也不收集任何交易信息。
-  (function initializeConceptGallery() {
-    const gallery = document.querySelector("[data-concept-gallery]");
-    if (!gallery) return;
-    const goods = [
-      {
-        id: "jian", cat: "文房", img: ASSET_IMAGE + "shop-paper.jpg", alt: "浣花春水笺概念图：带春水暗纹的宣纸信笺",
-        meta: "文房信笺 · 灵感《虞美人》", name: "浣花春水笺",
-        desc: "一套八张的仿古宣笺，以「一江春水」波纹作暗纹，落梅点缀纸角。",
-        story: "提笔写信时，愁绪也化作了东流的水。纸张选了偏暖的米色，写墨不洇，适合钢笔与毛笔。",
-        verse: "问君能有几多愁？恰似一江春水向东流。",
-        specs: [["材质", "仿古宣纸 · 手工染色"], ["尺寸", "16 × 26 cm · 一套八张"], ["工艺", "水波纹暗花 + 落梅洒金"], ["适合", "书信、题词、装框"]],
-        question: "若把《虞美人》的春水做成信笺，你会题哪一句在上面？"
-      },
-      {
-        id: "qian", cat: "佩饰", img: ASSET_IMAGE + "shop-bookmark.jpg", alt: "月钩梧桐书签概念图：弯月梧桐造型的黄铜楠木书签",
-        meta: "流苏书签 · 灵感《相见欢》", name: "月钩梧桐签",
-        desc: "黄铜为钩月，楠木作梧桐，垂一缕墨色流苏。",
-        story: "「无言独上西楼」的那夜月色，从此夹在正在读的那一页。铜面做旧，木纹保留手磨的哑光。",
-        verse: "无言独上西楼，月如钩。",
-        specs: [["材质", "黄铜 · 楠木 · 真丝流苏"], ["尺寸", "长 12 cm · 宽 2.4 cm"], ["工艺", "錾刻弯月 · 木作打磨"], ["适合", "夹书、作礼、案头清供"]],
-        question: "「无言独上西楼，月如钩」做成书签，你觉得合适吗？"
-      },
-      {
-        id: "juan", cat: "陈设", img: ASSET_IMAGE + "shop-scroll.jpg", alt: "春水东流卷轴概念图：绘有江山孤舟的中式水墨挂轴",
-        meta: "卷轴壁纸 · 灵感《虞美人》", name: "春水东流卷",
-        desc: "远山、孤舟与东流江水展开在屏幕上，愁有了形状，也有了归处。",
-        story: "一款可打印的数字长卷壁纸，亦可装裱为案头小挂轴。留白比画面更多，挂起来不压屋子。",
-        verse: "一江春水向东流。",
-        specs: [["材质", "纸本水墨 · 数字版可打印"], ["尺寸", "展开 90 × 32 cm"], ["工艺", "淡墨层层积染"], ["适合", "案头悬挂、屏保壁纸"]],
-        question: "把「一江春水向东流」做成卷轴，你会怎么布景？"
-      },
-      {
-        id: "tie", cat: "纸品", img: ASSET_IMAGE + "shop-postcard.jpg", alt: "春花秋月明信片概念图：四张一套的水墨词意明信片",
-        meta: "词意明信片 · 灵感四阕代表作", name: "春花秋月帖",
-        desc: "四阕词、四帧景：春水花月、深院梧桐、暮雨归梦、落梅春草。",
-        story: "背面印词，正面入画，寄给此刻想念的人。一套四张，刚好写下一整年的四时心事。",
-        verse: "春花秋月何时了？往事知多少。",
-        specs: [["材质", "艺术微喷纸 · 四张一套"], ["尺寸", "10 × 15 cm"], ["工艺", "背面印词 · 正面水墨"], ["适合", "寄赠、收藏、夹册"]],
-        question: "用四阕词做一套明信片，你会选哪四句？"
-      },
-      {
-        id: "jiao", cat: "文房", img: ASSET_IMAGE + "shop-tape.jpg", alt: "落花流水胶带概念图：绘有落花春水纹样的三卷和纸胶带",
-        meta: "和纸胶带 · 灵感《浪淘沙令》", name: "落花流水纹",
-        desc: "「流水落花春去也」化作两卷手账胶带：一卷落花，一卷水纹。",
-        story: "贴在日记边角，给普通的一天盖上词的落款。和纸易撕，不伤纸面，可以反复调整位置。",
-        verse: "流水落花春去也，天上人间。",
-        specs: [["材质", "和纸 · 三卷一套"], ["尺寸", "宽 1.5 cm · 长 5 m"], ["工艺", "双色套印"], ["适合", "手账、封口、装饰"]],
-        question: "「流水落花春去也」做成胶带纹样，像不像你当时的心境？"
-      },
-      {
-        id: "yin", cat: "陈设", img: ASSET_IMAGE + "shop-seal.jpg", alt: "煜字朱砂闲章概念图：石质印章与朱砂拓印",
-        meta: "朱砂闲章 · 灵感词帝之名", name: "「煜」字小印",
-        desc: "一方朱文小印，刻他的名字，也刻「一江春水」四字作引首章。",
-        story: "盖在书的扉页，像与千年前的词人同署了一页。石料保留天然的细碎纹理，每一方都不一样。",
-        verse: "剪不断，理还乱，是离愁。",
-        specs: [["材质", "青田石 · 朱砂"], ["尺寸", "2 × 2 cm"], ["工艺", "朱文篆刻"], ["适合", "扉页、书画引首"]],
-        question: "若给自己刻一方印，你会刻哪几个字？"
-      }
-    ];
-
-    // 「案头」= 概念版的收藏夹：只存在本机浏览器，不联网、不涉及交易
-    const DESK_KEY = "liyu-wenwu-desk-v1";
-    const readDesk = () => {
-      try {
-        const list = JSON.parse(localStorage.getItem(DESK_KEY));
-        return Array.isArray(list) ? list.filter((id) => goods.some((g) => g.id === id)) : [];
-      } catch { return []; }
+  // 同一页可能同时有留言与分享。共用一个提示区和计时器，连续操作时只显示最新结果。
+  let sharedToast;
+  const getToast = () => {
+    if (sharedToast) return sharedToast;
+    // 先挂载空的状态区，读屏软件才能在首次投笺或复制时捕获文案变化。
+    const toast = document.createElement("div");
+    toast.className = "jy-toast";
+    toast.setAttribute("role", "status");
+    document.body.append(toast);
+    let timer;
+    sharedToast = (message) => {
+      toast.textContent = message;
+      toast.classList.add("is-show");
+      clearTimeout(timer);
+      timer = setTimeout(() => toast.classList.remove("is-show"), 2200);
     };
-    const writeDesk = (list) => {
-      try { localStorage.setItem(DESK_KEY, JSON.stringify(list)); } catch { }
-    };
-    let desk = readDesk();
-    let lastCount = -1; // 用于给案头数字做一次「跳动」反馈
+    return sharedToast;
+  };
 
-    const cats = ["全部", "文房", "纸品", "佩饰", "陈设"];
-    const marks = ["壹", "贰", "叁", "肆", "伍", "陆"]; // 展签上的序号，像博物馆的编号牌
-    const cardHtml = (item, index) => `
-      <article class="concept-card" data-cat="${item.cat}" data-index="${index}">
-        <button class="concept-art" type="button" data-open="${item.id}" aria-label="细看 ${item.name}">
-          <img src="${item.img}" alt="${item.alt}" loading="lazy" decoding="async">
-          <span class="concept-ribbon">概念 · 非卖</span>
-          <span class="concept-no">NO.${String(index + 1).padStart(2, "0")}</span>
-          <span class="concept-mark" aria-hidden="true">${marks[index]}</span>
-          <span class="concept-zoom">细看 <i>＋</i></span>
-        </button>
-        <div class="concept-body">
-          <div class="concept-topline">
-            <p class="concept-meta">${item.meta}</p>
-            <span class="concept-cat">${item.cat}</span>
-          </div>
-          <h3><button class="concept-name" type="button" data-open="${item.id}">${item.name}</button></h3>
-          <p class="concept-desc">${item.desc}</p>
-          <div class="concept-actions">
-            <button class="concept-ask" type="button" data-question="${item.question}">问梦客 <span>↗</span></button>
-            <button class="concept-save" type="button" data-save="${item.id}" aria-pressed="false">收入案头</button>
-          </div>
-        </div>
-      </article>`;
-
-    gallery.innerHTML = `
-      <div class="shop-bar">
-        <div class="shop-filters" role="group" aria-label="按用途挑选">
-          ${cats.map((cat, index) => `<button class="shop-chip${index === 0 ? " is-active" : ""}" type="button" data-cat="${cat}" aria-pressed="${index === 0}">${cat}</button>`).join("")}
-        </div>
-        <button class="shop-desk-btn" type="button" data-desk-open>案头 <b data-desk-count>0</b></button>
-      </div>
-      <div class="shop-grid">${goods.map((item, index) => cardHtml(item, index)).join("")}</div>
-      <div class="shop-detail" data-detail hidden>
-        <div class="shop-veil" data-close></div>
-        <button class="shop-close" type="button" data-close aria-label="关闭详情">×</button>
-        <aside class="shop-panel" role="dialog" aria-modal="true" aria-label="器物详情">
-          <div class="shop-panel-art">
-            <img data-detail-img src="" alt="">
-            <span class="shop-panel-tag" data-detail-tag></span>
-            <span class="shop-panel-mark" data-detail-mark aria-hidden="true"></span>
-          </div>
-          <div class="shop-panel-body">
-            <span class="shop-panel-kicker">概念陈列 · 非卖品</span>
-            <h2 data-detail-name></h2>
-            <p class="shop-panel-verse" data-detail-verse></p>
-            <p class="shop-panel-desc" data-detail-desc></p>
-            <dl class="shop-specs" data-detail-specs></dl>
-            <div class="shop-panel-actions">
-              <button class="shop-save-lg" type="button" data-detail-save>收入案头</button>
-              <button class="shop-ask-lg" type="button" data-detail-ask>问梦客 <span>↗</span></button>
-            </div>
-            <p class="shop-panel-note">只是概念稿：不售卖、不标价，也没有购买或下单入口。</p>
-          </div>
-        </aside>
-      </div>
-      <div class="shop-desk" data-desk hidden>
-        <div class="shop-veil" data-desk-close></div>
-        <aside class="shop-desk-panel" role="dialog" aria-modal="true" aria-label="案头清单">
-          <div class="shop-desk-head"><h2>案头</h2><button class="shop-close" type="button" data-desk-close aria-label="关闭案头">×</button></div>
-          <p class="shop-desk-lead">你挑中的器物会先放在这里，只记在这台设备上。</p>
-          <div class="shop-desk-list" data-desk-list></div>
-        </aside>
-      </div>`;
-
-    const detail = gallery.querySelector("[data-detail]");
-    const deskLayer = gallery.querySelector("[data-desk]");
-    const countEl = gallery.querySelector("[data-desk-count]");
-    const detailSave = gallery.querySelector("[data-detail-save]");
-    const detailAsk = gallery.querySelector("[data-detail-ask]");
-    // 弹层挂到 body：留在 .wenwu-shelf 内会被其 z-index:2 的层叠上下文压住，
-    // 连吸顶导航都会盖住右上角关闭键。
-    document.body.append(detail, deskLayer);
-    let current = null;
-    let lastFocus = null;
-
-    const findGoods = (id) => goods.find((item) => item.id === id);
-    const isSaved = (id) => desk.includes(id);
-
-    // 同步所有「收入案头」按钮与角标，保证卡片与详情页状态一致
-    const syncSaveState = () => {
-      gallery.querySelectorAll("[data-save]").forEach((button) => {
-        const saved = isSaved(button.dataset.save);
-        button.classList.toggle("is-saved", saved);
-        button.setAttribute("aria-pressed", String(saved));
-        button.textContent = saved ? "已收案头" : "收入案头";
-      });
-      if (current) {
-        const saved = isSaved(current.id);
-        detailSave.classList.toggle("is-saved", saved);
-        detailSave.setAttribute("aria-pressed", String(saved));
-        detailSave.textContent = saved ? "已收案头 · 点此移出" : "收入案头";
-      }
-      if (countEl) {
-        const next = desk.length;
-        countEl.textContent = String(next);
-        // 数量变化时轻跳一下，让「收入/移出」有即时反馈
-        if (lastCount >= 0 && next !== lastCount) {
-          countEl.classList.remove("is-pop");
-          void countEl.offsetWidth;
-          countEl.classList.add("is-pop");
-        }
-        lastCount = next;
-      }
-      renderDeskList();
-    };
-
-    const renderDeskList = () => {
-      const list = deskLayer.querySelector("[data-desk-list]");
-      if (!list) return;
-      if (!desk.length) {
-        list.innerHTML = `<p class="shop-desk-empty">案头还空着。<br>在器物铺里挑一件，点「收入案头」。</p>`;
-        return;
-      }
-      list.innerHTML = desk.map((id) => {
-        const item = findGoods(id);
-        if (!item) return "";
-        return `
-          <article class="shop-desk-item">
-            <img src="${item.img}" alt="${item.alt}" loading="lazy">
-            <div class="shop-desk-meta"><h3>${item.name}</h3><p>${item.meta}</p></div>
-            <button class="shop-desk-look" type="button" data-desk-look="${item.id}">细看</button>
-            <button class="shop-desk-remove" type="button" data-desk-remove="${item.id}">移出</button>
-          </article>`;
-      }).join("");
-    };
-
-    const openDetail = (id) => {
-      const item = findGoods(id);
-      if (!item) return;
-      current = item;
-      lastFocus = document.activeElement;
-      detail.querySelector("[data-detail-img]").src = item.img;
-      detail.querySelector("[data-detail-img]").alt = item.alt;
-      detail.querySelector("[data-detail-name]").textContent = item.name;
-      const itemIndex = goods.indexOf(item);
-      detail.querySelector("[data-detail-tag]").textContent = `NO.${String(itemIndex + 1).padStart(2, "0")} · ${item.cat} · 概念非卖`;
-      detail.querySelector("[data-detail-mark]").textContent = marks[itemIndex] || "";
-      detail.querySelector("[data-detail-verse]").textContent = item.verse;
-      detail.querySelector("[data-detail-desc]").textContent = item.story;
-      detail.querySelector("[data-detail-specs]").innerHTML = item.specs
-        .map(([key, value]) => `<div><dt>${key}</dt><dd>${value}</dd></div>`).join("");
-      detailAsk.dataset.question = item.question;
-      detail.hidden = false;
-      document.body.classList.add("shop-locked");
-      syncSaveState();
-      // 打开后把焦点放到关闭键，键盘与读屏用户可直接退出
-      setTimeout(() => detail.querySelector(".shop-close").focus(), 40);
-    };
-
-    const closeDetail = () => {
-      detail.hidden = true;
-      current = null;
-      document.body.classList.remove("shop-locked");
-      if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
-    };
-
-    const closeDesk = () => {
-      deskLayer.hidden = true;
-      document.body.classList.remove("shop-locked");
-    };
-
-    const toggleSave = (id) => {
-      desk = isSaved(id) ? desk.filter((item) => item !== id) : [id, ...desk];
-      writeDesk(desk);
-      syncSaveState();
-    };
-
-    // 弹层已挂到 body，事件委托必须挂在 document，否则关闭/遮罩点击收不到
-    document.addEventListener("click", (event) => {
-      const target = event.target.closest("button");
-      if (!target) {
-        // 点遮罩关闭（遮罩本身不是按钮）
-        if (event.target.hasAttribute("data-close")) closeDetail();
-        if (event.target.hasAttribute("data-desk-close")) closeDesk();
-        return;
-      }
-      if (target.dataset.cat) {
-        gallery.querySelectorAll(".shop-chip").forEach((chip) => {
-          const active = chip === target;
-          chip.classList.toggle("is-active", active);
-          chip.setAttribute("aria-pressed", String(active));
-        });
-        const cat = target.dataset.cat;
-        gallery.querySelectorAll(".concept-card").forEach((card) => {
-          card.classList.toggle("is-hidden", cat !== "全部" && card.dataset.cat !== cat);
-        });
-      }
-      if (target.dataset.open) openDetail(target.dataset.open);
-      if (target.dataset.save) toggleSave(target.dataset.save);
-      if (target.hasAttribute("data-detail-save") && current) toggleSave(current.id);
-      if (target.hasAttribute("data-detail-ask") && current) {
-        document.dispatchEvent(new CustomEvent("ai-guide-ask", { detail: { question: current.question } }));
-      }
-      if (target.dataset.question) {
-        document.dispatchEvent(new CustomEvent("ai-guide-ask", { detail: { question: target.dataset.question } }));
-      }
-      if (target.hasAttribute("data-desk-open")) {
-        deskLayer.hidden = false;
-        document.body.classList.add("shop-locked");
-        renderDeskList();
-        setTimeout(() => deskLayer.querySelector(".shop-close").focus(), 40);
-      }
-      if (target.dataset.deskLook) {
-        closeDesk();
-        openDetail(target.dataset.deskLook);
-      }
-      if (target.dataset.deskRemove) toggleSave(target.dataset.deskRemove);
-      if (target.hasAttribute("data-close")) closeDetail();
-      if (target.hasAttribute("data-desk-close")) closeDesk();
-    });
-
-    document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") return;
-      if (!detail.hidden) closeDetail();
-      else if (!deskLayer.hidden) closeDesk();
-    });
-
-    // 滚动入场：展品依次亮起；系统开启「减少动态效果」时直接全部显示
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const cards = Array.prototype.slice.call(gallery.querySelectorAll(".concept-card"));
-    if (reduceMotion || !("IntersectionObserver" in window)) {
-      cards.forEach((card) => card.classList.add("is-in"));
-    } else {
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-in");
-          io.unobserve(entry.target);
-        });
-      }, { threshold: 0.16, rootMargin: "0px 0px -6% 0px" });
-      cards.forEach((card, index) => {
-        // 同一行错开一点，像展厅里灯逐格亮起
-        card.style.transitionDelay = `${(index % 3) * 70}ms`;
-        io.observe(card);
-      });
-    }
-
-    // 桌面端：图片上跟随鼠标的暖光，模拟展厅顶灯扫过纸面
-    gallery.addEventListener("pointermove", (event) => {
-      const art = event.target.closest(".concept-art");
-      if (!art) return;
-      const rect = art.getBoundingClientRect();
-      art.style.setProperty("--mx", `${event.clientX - rect.left}px`);
-      art.style.setProperty("--my", `${event.clientY - rect.top}px`);
-    }, { passive: true });
-
-    syncSaveState();
-  })();
-
-  // 笺语墙：终幕页末。留言仍只存本机；点「请梦客回一句」只把该条交给 AI，不上传整墙。
+  // 笺语墙独立成页。留言仍只存本机；点「请梦客回一句」只把该条交给 AI，不上传整墙。
   (function initializeJianyuWall() {
     const wall = document.querySelector("[data-jianyu-wall]");
     if (!wall) return;
@@ -2409,21 +2078,12 @@
         </div>
       </div>`;
 
-    const toast = document.createElement("div");
-    toast.className = "jy-toast";
-    toast.setAttribute("role", "status");
-    document.body.append(mask, drawer, toast);
+    document.body.append(mask, drawer);
     wireDrawerWheel(drawer);
+    const showToast = getToast();
 
     let drawerOpen = false;
     let lastFocused = null;
-    let toastTimer = null;
-    const showToast = (message) => {
-      toast.textContent = message;
-      toast.classList.add("is-show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove("is-show"), 2200);
-    };
     const openDrawer = () => {
       drawerOpen = true;
       lastFocused = document.activeElement;
@@ -2486,18 +2146,7 @@
     const pageTitle = document.title || "一梦江愁·李煜词境";
     const pageDesc = document.querySelector('meta[name="description"]')?.content || pageTitle;
     const shareText = `${pageTitle}｜${pageDesc}`;
-
-    const toast = document.createElement("div");
-    toast.className = "jy-toast";
-    toast.setAttribute("role", "status");
-    document.body.append(toast);
-    let toastTimer = null;
-    const showToast = (message) => {
-      toast.textContent = message;
-      toast.classList.add("is-show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove("is-show"), 2200);
-    };
+    const showToast = getToast();
 
     // 拟语浮笺：页脚与终幕共用
     const box = document.createElement("div");
@@ -3089,24 +2738,6 @@
   renderRound();
 })();
 
-// 首页叙事主线「五折引子」：滚动入视淡入 + 墨线描边。独立于既有 reveal 体系，仅作用于 .narrative-thread。
-(() => {
-  const threads = document.querySelectorAll(".narrative-thread");
-  if (!threads.length) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
-    threads.forEach((el) => el.classList.add("is-visible"));
-    return;
-  }
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add("is-visible");
-      observer.unobserve(entry.target);
-    });
-  }, { threshold: 0.35, rootMargin: "0px 0px -6% 0px" });
-  threads.forEach((el) => observer.observe(el));
-})();
-
 // 首页结尾「心情河灯」：mood 表单投递成功时，放一盏载有心事的灯顺水流去。
 // capture 阶段监听，抢在既有处理清空文本框之前读取内容；reduced-motion 不放灯。
 (() => {
@@ -3180,12 +2811,11 @@
   const STAGGER_SEL = [
     ".hero-copy > .eyebrow", ".hero-copy > h1", ".hero-copy > .hero-intro",
     ".hero-copy > .hero-actions", ".hero-copy > .hero-verse",
-    ".intro-poet", ".intro-heading", ".intro-card",
+    ".intro-poet", ".intro-heading",
     ".feature-head", ".poem-card",
     ".verse-game-head", ".verse-stage", ".verse-scroll",
     ".afterlife-copy",
     ".closing > div:not(.closing-pine)", ".mood-form",
-    ".nt-kicker", ".nt-line", ".nt-glyph",
     ".fold-kicker", ".fold-line", ".fold-rule", ".fold-seal"
   ].join(",");
   let current = 0;
@@ -3747,32 +3377,4 @@
   // 首屏静置 1.6s 再露头，避免和页面入场动画撞在一起
   window.setTimeout(() => { if (window.scrollY < 40) setOn(true); }, 1600);
   window.addEventListener("scroll", () => setOn(window.scrollY < threshold()), { passive: true });
-})();
-
-// wenwu 文创页首屏鼠标视差：背景图随光标轻微偏移，营造景深
-(() => {
-  const hero = document.querySelector(".wenwu-hero");
-  if (!hero) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  let raf = null;
-  let tx = 0, ty = 0, cx = 0, cy = 0;
-  hero.addEventListener("pointermove", (e) => {
-    const r = hero.getBoundingClientRect();
-    tx = (e.clientX - r.left) / r.width - 0.5;
-    ty = (e.clientY - r.top) / r.height - 0.5;
-    if (!raf) {
-      raf = requestAnimationFrame(function loop() {
-        cx += (tx - cx) * 0.08;
-        cy += (ty - cy) * 0.08;
-        hero.style.setProperty("--mx", cx.toFixed(3));
-        hero.style.setProperty("--my", cy.toFixed(3));
-        if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) {
-          raf = requestAnimationFrame(loop);
-        } else {
-          raf = null;
-        }
-      });
-    }
-  });
-  hero.addEventListener("pointerleave", () => { tx = 0; ty = 0; });
 })();

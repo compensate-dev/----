@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// 一梦江愁 · 维基百科条目抓取 & 合并进 facts.json
+// 外部摘要仅供人工核对，不自动覆盖站内校定的史实。
 // 用法：node scripts/sync-facts.mjs [条目1 条目2 ...]
 // 例：node scripts/sync-facts.mjs 李从善 李煜 樊若水 南唐 (不传参数时用默认书单)
 
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,11 +33,8 @@ const fetchWiki = async (title) => {
     const j = await res.json();
     return j.title
       ? {
-          title: j.title,
           extract: j.extract ?? "",
           description: j.description ?? "",
-          birthDate: j.birth_date ?? null,
-          deathDate: j.death_date ?? null,
           firstParagraph: (j.extract_html ?? "")
             .replace(/<[^>]+>/g, "")
             .replace(/&nbsp;/g, " ")
@@ -71,7 +68,6 @@ const yearFromEra = (text) => {
   return base + (Number(m[2]) - 1);
 };
 
-const eraPattern = /(?:生于|生於|卒于|卒於|死于|死於|去世于|去世於)([^，。；\s]{2,30})/g;
 const parseKeyDates = (text) => {
   const out = { birth: null, death: null };
   // ISO 风格

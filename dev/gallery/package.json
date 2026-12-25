@@ -1,0 +1,20 @@
+{
+  "name": "liyu-ink-walk",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "export": "node export.mjs"
+  },
+  "dependencies": {
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "three-mesh-bvh": "0.8.3"
+  },
+  "devDependencies": {
+    "vite": "8.4.4"
+  }
+}

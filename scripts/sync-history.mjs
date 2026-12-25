@@ -474,8 +474,8 @@ addVolumes(BOOKS.find((b) => b.book === "十国春秋"), {
   from: 1, to: 114, pad: 3, prefix: "十國春秋 (四庫全書本)", mode: "wikitext",
 });
 
+// 书目次序已包含分库顺序，避免再维护一份可能与书目不一致的库别排序。
 const BOOK_ORDER = new Map(BOOKS.map((b, i) => [b.book, i]));
-const TIER_ORDER = { A: 0, B: 1, C: 2, D: 3 };
 const BOOK_META = new Map(BOOKS.map((b) => [b.book, b]));
 
 // 从卷首几行猜一个篇名（四库本没有现成目录）

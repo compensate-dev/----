@@ -1,0 +1,24 @@
+# 与 Git 相同的安全边界：密钥、日志、缓存与开发工程不进镜像
+.git
+.env.local
+.env.*
+!.env.example
+debug.log
+logs
+node_modules
+dev
+tests
+scripts
+docs
+.screenshots
+.trae
+.trae-html-share-packages
+supabase/.temp
+data/tts
+data/paintings
+*.zip
+*.rar
+*.7z
+*.gguf
+models
+runtime

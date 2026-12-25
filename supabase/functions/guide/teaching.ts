@@ -131,7 +131,7 @@ export const buildLesson = (
   focus?: string[],
 ): Lesson => {
   const wanted = new Set(focus?.length ? focus : ["preview", "recite", "imagery", "craft", "history", "writing"]);
-  const lines = splitPoemLines(poem.content);
+  // 分句交给诵读和意象兜底各自按需处理，生成其他学案时无需预拆全文。
   const images = imagesOf(poem, meta);
   const craft = meta?.craft?.[0];
   const sections: LessonSection[] = [];
