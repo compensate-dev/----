@@ -2953,7 +2953,7 @@ if (typeof Deno !== "undefined") {
     }
 
     if (action === "quiz") {
-      const kind = quizKind === "imagery" || quizKind === "craft" ? quizKind : "date";
+      const kind = ["imagery", "craft", "quote"].includes(quizKind) ? quizKind : "date";
       const poems = await loadPoems();
       const items = buildQuiz(poems as any, loadPoemMeta(ROOT_DIR), kind, quizCount, quizSeed, poemSlug);
       logGuide({

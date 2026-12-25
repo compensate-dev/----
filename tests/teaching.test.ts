@@ -95,8 +95,8 @@ describe("随堂小测", () => {
     assert.deepEqual(a, b);
   });
 
-  test("三类题型都能出题，答案必在选项内", () => {
-    for (const kind of ["date", "imagery", "craft"] as const) {
+  test("四类题型都能出题，答案必在选项内", () => {
+    for (const kind of ["date", "imagery", "craft", "quote"] as const) {
       const items = buildQuiz(poems, metas, kind, 3, "seed");
       assert.ok(items.length >= 2, `${kind} 出题不足`);
       for (const item of items) {
@@ -105,6 +105,25 @@ describe("随堂小测", () => {
         assert.ok(item.options.some((option) => option.id === item.answerId));
         assert.ok(item.explain.length > 0);
         assert.equal(item.citations.length, 0);
+      }
+    }
+  });
+
+  test("辨原句题型：答案出自本阕，干扰句出自站内其他词作", () => {
+    for (const item of buildQuiz(poems, metas, "quote", 5, "quote-check")) {
+      const title = /^下列哪一句出自《([^》]+)》？$/u.exec(item.stem)?.[1];
+      assert.ok(title, item.stem);
+      const work = poems.find((poem) => poem.title === title);
+      assert.ok(work, title);
+      const answer = item.options.find((option) => option.id === item.answerId)?.text;
+      assert.ok(work.content.includes(answer), answer);
+      for (const option of item.options) {
+        if (option.text === answer) continue;
+        assert.ok(!work.content.includes(option.text), `干扰句不应出自本阕：${option.text}`);
+        assert.ok(
+          poems.some((poem) => poem.slug !== work.slug && poem.content.includes(option.text)),
+          `干扰句应是站内原句：${option.text}`,
+        );
       }
     }
   });

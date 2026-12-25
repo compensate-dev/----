@@ -177,9 +177,11 @@
   const context = window.LiyuGuideContext;
   let scene = context.read();
 
-  // 跨页只提供手动接续；未选「接着问」之前，新卷的提问不携带上一卷的对话。
+  // 跨页只提供手动接续；未点「接着问」之前，新页面的提问不携带上一页的对话。
+  // 最近三轮留在本机 sessionStorage，只在本标签页可读，可随时清空。
   const history = [];
   const lastKey = "liyu-guide:last-turn";
+  const memoryKey = "liyu-guide:memory";
 
   // ---------- 构建界面 ----------
   // 「梦客」印章素材：按本 JS 的位置解析资源路径，首页与 pages/ 子目录都能用
@@ -610,6 +612,47 @@
   };
 
   // 追加一条消息气泡：who 为 me / seer（李煜） / system
+  // 回答带「听」：调站内朗读服务读这条回答，点其他条会自动切换。
+  let speaker = null;
+  const stopSpeak = () => {
+    if (!speaker) return;
+    speaker.pause();
+    speaker = null;
+    document.querySelectorAll(".ai-guide-listen.is-reading").forEach((button) => {
+      button.classList.remove("is-reading");
+      button.textContent = "听";
+      button.disabled = false;
+    });
+  };
+  const readAloud = async (button, text) => {
+    if (speaker) { stopSpeak(); return; }
+    button.classList.add("is-reading");
+    button.textContent = "读中…";
+    button.disabled = true;
+    try {
+      const response = await fetch(ENDPOINT, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "speak", text: text.slice(0, 380) }),
+      });
+      if (!response.ok) throw new Error("read");
+      const url = URL.createObjectURL(await response.blob());
+      const audio = new Audio(url);
+      speaker = audio;
+      const done = () => {
+        speaker = null;
+        URL.revokeObjectURL(url);
+        button.classList.remove("is-reading");
+        button.textContent = "听";
+        button.disabled = false;
+      };
+      audio.onended = done;
+      audio.onerror = done;
+      await audio.play();
+    } catch {
+      stopSpeak();
+      button.title = "这条暂时读不出来";
+    }
+  };
   const appendMessage = (who, text) => {
     if (who === "me") {
       welcome.hidden = true;
@@ -619,7 +662,20 @@
     wrap.className = `ai-guide-msg is-${who}`;
     const bubbleP = document.createElement("p");
     bubbleP.textContent = text;
-    wrap.append(bubbleP);
+    if (who === "seer") {
+      const actions = document.createElement("div");
+      actions.className = "ai-guide-msg-actions";
+      const listen = document.createElement("button");
+      listen.type = "button";
+      listen.className = "ai-guide-listen";
+      listen.textContent = "听";
+      listen.setAttribute("aria-label", "朗读这条回答");
+      listen.addEventListener("click", () => readAloud(listen, text));
+      actions.append(listen);
+      wrap.append(bubbleP, actions);
+    } else {
+      wrap.append(bubbleP);
+    }
     body.append(wrap);
     scrollArea.scrollTop = scrollArea.scrollHeight;
     return wrap;
@@ -975,20 +1031,50 @@
   };
 
   // 对话只在本标签页留最近一问一答。留言页单独隔离，避免把回笺带到下一页。
+  const readMemory = () => {
+    try {
+      const parsed = JSON.parse(store.get(memoryKey));
+      if (Array.isArray(parsed?.turns)) {
+        return {
+          page: String(parsed.page || ""),
+          turns: parsed.turns
+            .filter((turn) => typeof turn?.question === "string" && typeof turn?.answer === "string")
+            .slice(-3),
+        };
+      }
+    } catch { /* 损坏的旧记录不进入请求。 */ }
+    return { page: "", turns: [] };
+  };
   const remember = (question, answer) => {
     history.push({ role: "user", content: question }, { role: "assistant", content: answer });
     if (history.length > 6) history.splice(0, history.length - 6);
-    if (pageKey !== "jianyu") store.set(lastKey, JSON.stringify({ question, answer }));
+    if (pageKey !== "jianyu") {
+      const memory = readMemory();
+      memory.page = pageKey;
+      memory.turns.push({ question, answer });
+      store.set(memoryKey, JSON.stringify(memory));
+      // 旧字段保留最后一条，老版本页面仍能接住最近一问。
+      store.set(lastKey, JSON.stringify({ question, answer }));
+    }
   };
   const offerResume = () => {
     if (pageKey === "jianyu" || body.childElementCount) return;
-    let last;
-    try { last = JSON.parse(store.get(lastKey)); } catch { /* 损坏的旧记录不进入请求。 */ }
-    const valid = typeof last?.question === "string" && typeof last?.answer === "string";
-    resume.hidden = reset.hidden = !valid;
-    if (!valid) return;
-    resume.textContent = `接着问 · ${last.question}`;
-    resume.onclick = () => continueChat(last.question, last.answer);
+    const memory = readMemory();
+    if (!memory.turns.length) {
+      try {
+        const old = JSON.parse(store.get(lastKey));
+        if (typeof old?.question === "string" && typeof old?.answer === "string") {
+          memory.turns.push({ question: old.question, answer: old.answer });
+        }
+      } catch { /* 旧字段损坏则跳过 */ }
+    }
+    resume.hidden = reset.hidden = !memory.turns.length;
+    if (!memory.turns.length) return;
+    const tail = memory.turns[memory.turns.length - 1];
+    const label = memory.page && memory.page !== pageKey
+      ? `接着上一页的话题 · ${tail.question}` : `接着问 · ${tail.question}`;
+    resume.textContent = label;
+    resume.onclick = () => continueMemory(memory);
   };
   const tools = Array.from(panel.querySelectorAll(".ai-guide-tool"));
   const tabs = Array.from(panel.querySelectorAll("[data-view]"));
@@ -1025,13 +1111,31 @@
     remember(question, answer);
     input.focus({ preventScroll: true });
   };
+  // 跨页接续：把最近几轮原样铺回对话，读者接着问时一并带给梦客。
+  const continueMemory = (memory) => {
+    showView("chat");
+    setMode("ask");
+    if (busy) { input.focus({ preventScroll: true }); return; }
+    history.length = 0;
+    welcome.hidden = true;
+    reset.hidden = false;
+    for (const turn of memory.turns) {
+      history.push({ role: "user", content: turn.question }, { role: "assistant", content: turn.answer });
+      appendMessage("me", turn.question);
+      appendMessage("seer", turn.answer);
+    }
+    input.focus({ preventScroll: true });
+  };
   tabs.forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
   reset.addEventListener("click", () => {
     if (busy) return;
     history.length = 0;
     body.replaceChildren();
     input.value = "";
-    if (pageKey !== "jianyu") store.set(lastKey, "");
+    if (pageKey !== "jianyu") {
+      store.set(lastKey, "");
+      store.set(memoryKey, "");
+    }
     reset.hidden = resume.hidden = true;
     welcome.hidden = false;
     showView("chat");
@@ -1056,6 +1160,7 @@
   };
 
   const close = () => {
+    stopSpeak();
     stopVoiceInput(true);
     closeLeaf();
     panel.classList.remove("is-on");
@@ -1751,6 +1856,11 @@
   initPos();
   initWriteTools();
   // 阅读和练习场景保留安静的入口，原叙事里的段落旁白只在阅读对应章节时出现。
+  // 其他模块（如填词写完一阕）可发提示事件，梦客按 key 只冒一次，不自动提问。
+  window.addEventListener("liyu:guide-hint", (event) => {
+    const { key, text, question } = event.detail || {};
+    if (typeof key === "string" && typeof text === "string") sayOnce(`hint-${key}`, text, question);
+  });
   if (!["index", "learn", "jianyu", "wenwu"].includes(pageKey)) {
     initGreeting();
     initScrollHints();

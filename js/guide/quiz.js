@@ -24,6 +24,22 @@
   }
 
   function check(item, works) {
+    // 辨原句：题干只点名篇名，答案须是该阕原句，干扰句须是站内其他词作的原句。
+    if (item?.kind === 'quote') {
+      const title = /^下列哪一句出自《([^》]+)》？$/u.exec(item.stem)?.[1];
+      const owners = title && works.filter(work => work.title === title);
+      if (owners?.length !== 1) return null;
+      const work = owners[0];
+      const answer = item.options.find(option => option.id === item.answerId)?.text;
+      if (!answer || !work.content.includes(answer) || !item.explain?.startsWith(`${answer}：`)) return null;
+      const choices = [...new Set(item.options.map(option => option.text))]
+        .filter(text => text === answer ||
+          (works.some(other => other.slug !== work.slug && other.content.includes(text)) &&
+            !work.content.includes(text)));
+      if (choices.length < 2) return null;
+      return { kind: 'quote', work, line: answer, imagery: false, answer, choices,
+        note: item.explain.slice(answer.length + 1), stem: item.stem };
+    }
     if (!['imagery', 'craft'].includes(item?.kind) || !Array.isArray(item.options)) return null;
     const line = /^「([^」]+)」/u.exec(item.stem)?.[1];
     const owners = line && works.filter(work => work.content.includes(line));
@@ -40,7 +56,8 @@
     const choices = [...new Set(item.options.map(option => option.text))]
       .filter(text => text && (text === answer || !imagery || !line.includes(text)));
     if (choices.length < 2) return null;
-    return { work, line, imagery, choices, answer, note: item.explain.slice(answer.length + 1) };
+    return { kind: item.kind, work, line, imagery, choices, answer,
+      note: item.explain.slice(answer.length + 1), stem: '' };
   }
 
   function mount(container, { request, ask, context }) {
@@ -70,11 +87,12 @@
 
       function show() {
         const question = questions[index];
-        const { line, work, imagery, answer, note, choices } = question;
-        const meta = element('p', 'ai-quiz-meta', `${review ? '错题重练 · ' : ''}${imagery ? '辨意象' : '品手法'}　${index + 1} / ${questions.length}`);
+        const { line, work, imagery, answer, note, choices, kind, stem: questionStem } = question;
+        const isQuote = kind === 'quote';
+        const meta = element('p', 'ai-quiz-meta', `${review ? '错题重练 · ' : ''}${isQuote ? '辨原句' : imagery ? '辨意象' : '品手法'}　${index + 1} / ${questions.length}`);
         const quote = element('blockquote', 'ai-quiz-line', line);
         quote.tabIndex = -1;
-        const stem = element('p', 'ai-quiz-stem', imagery ? '这句词写到了哪个意象？' : '这句词主要用了哪种手法？');
+        const stem = element('p', 'ai-quiz-stem', isQuote ? questionStem : imagery ? '这句词写到了哪个意象？' : '这句词主要用了哪种手法？');
         const options = element('div', 'ai-quiz-options');
         options.setAttribute('role', 'group');
         options.setAttribute('aria-label', stem.textContent);
@@ -84,8 +102,9 @@
           return option;
         });
         options.append(...buttons);
-        root.replaceChildren(meta, quote, source(work), stem, options);
-        if (index || review) quote.focus();
+        // 辨原句不先展示答案句与出处，免得泄底。
+        root.replaceChildren(...(isQuote ? [meta, stem] : [meta, quote, source(work), stem]), options);
+        if (index || review) (isQuote ? stem : quote).focus();
 
         function grade(choice) {
           const correct = choice === answer;
@@ -99,7 +118,7 @@
           feedback.tabIndex = -1;
           feedback.append(element('strong', '', `${correct ? '答对了' : '未答对'} · 参考答案：${answer}`), element('p', '', note));
           const actions = element('div', 'ai-quiz-actions');
-          const explain = imagery ? `「${answer}」这个意象寄托了怎样的感情` : `为什么可以从「${answer}」的角度来读`;
+          const explain = isQuote ? `「${answer}」这句好在哪` : imagery ? `「${answer}」这个意象寄托了怎样的感情` : `为什么可以从「${answer}」的角度来读`;
           actions.append(button('请梦客详解', () => ask(`《${work.title}》中「${line}」，${explain}？请结合原词讲解。`)),
             button(index + 1 === questions.length ? '查看成绩' : '下一题', () => {
               index += 1;
@@ -124,15 +143,28 @@
         const focus = works.find(work => work.slug === here?.slug || work.title === here?.title);
         const seed = Date.now().toString(36);
         // 只在题库中核到篇名后才限定首题，绝不直接传页面文字或读者填写的内容。
-        const [images, crafts] = await Promise.all([
+        const [images, crafts, quotes] = await Promise.all([
           request({ action: 'quiz', kind: 'imagery', seed, count: 5 }),
           request({ action: 'quiz', kind: 'craft', seed, count: focus ? 1 : 5, ...(focus && { poemSlug: focus.slug }) }),
+          request({ action: 'quiz', kind: 'quote', seed, count: 5 }),
         ]);
         if (root.parentNode !== container) return;
         const verify = batch => batch.items.map(item => check(item, works)).filter(Boolean);
         const imagery = verify(images);
         const craft = verify(crafts);
-        const pool = focus ? [...craft, ...imagery] : [imagery[0], craft[0], ...imagery.slice(1), ...craft.slice(1)];
+        const quote = verify(quotes);
+        // 题型轮替混入，辨原句不会一直排在后头被同词去重跳过。
+        const weave = (...groups) => {
+          const out = [];
+          const longest = Math.max(...groups.map(group => group.length));
+          for (let i = 0; i < longest; i += 1) {
+            for (const group of groups) if (group[i]) out.push(group[i]);
+          }
+          return out;
+        };
+        const pool = focus
+          ? [...craft, ...weave(quote, imagery)]
+          : weave(imagery, craft, quote);
         const questions = [];
         for (const item of pool) {
           if (item && !questions.some(other => other.work.slug === item.work.slug)) questions.push(item);

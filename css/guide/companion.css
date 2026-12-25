@@ -96,7 +96,12 @@ dialog .ai-guide-root{bottom:90px}
 .ai-guide-root .ai-guide-msg p{max-width:96%;margin:0;white-space:pre-wrap;line-height:1.95;font-size:15px}
 .ai-guide-root .ai-guide-msg.is-me{justify-content:flex-end}
 .ai-guide-root .ai-guide-msg.is-me p{padding:8px 13px;background:var(--pine);color:#fff8e7;border-radius:9px 9px 2px 9px;max-width:88%;font-size:14px}
-.ai-guide-root .ai-guide-msg.is-seer p{border-left:2px solid #ad7548;padding-left:12px}
+.ai-guide-root .ai-guide-msg.is-seer{flex-direction:column;align-items:flex-start;gap:4px}
+.ai-guide-root .ai-guide-msg.is-seer p{border-left:2px solid #ad7548;padding-left:12px;max-width:100%}
+.ai-guide-root .ai-guide-msg-actions{display:flex;gap:8px;padding-left:14px}
+.ai-guide-root .ai-guide-listen{font:12px/1 var(--sans);color:#6b5542;background:#efe8d6;border:1px solid var(--hair);border-radius:99px;padding:4px 10px;cursor:pointer;transition:color .15s,border-color .15s}
+.ai-guide-root .ai-guide-listen:hover{color:var(--rust)}
+.ai-guide-root .ai-guide-listen.is-reading{color:#a36b3d;border-color:#cfa373}
 .ai-guide-root .ai-guide-msg.is-system p{font:13px/1.7 var(--sans);color:#76543b}
 .ai-guide-root .ai-guide-msg.is-system button{flex:none;color:var(--rust);text-decoration:underline}
 @keyframes ai-guide-rise{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
@@ -130,6 +135,11 @@ dialog .ai-guide-root{bottom:90px}
 .ai-guide-root .ai-compare-search{display:flex;gap:8px;margin:15px 0;border-bottom:1px solid var(--hair)}
 .ai-guide-root .ai-compare-search input{min-width:0;flex:1;padding:6px 4px;font:14px var(--serif);color:var(--ink);background:none;border:none}
 .ai-guide-root .ai-compare-search button{font:15px var(--kai);color:var(--rust);padding:8px}
+.ai-guide-root .ai-compare-dual{margin:0 0 8px;padding:10px 12px 8px;background:#f3ecdb8a;border:1px solid var(--hair);border-radius:3px}
+.ai-guide-root .ai-compare-dual-form{display:flex;align-items:center;gap:7px;font:14px var(--kai);color:#8a6a4a}
+.ai-guide-root .ai-compare-dual-select{flex:1;min-width:0;padding:6px 4px;font:14px/1.5 var(--serif);color:var(--ink);background:#fffdf6;border:1px solid #95744e5e;border-radius:3px}
+.ai-guide-root .ai-compare-dual-form button{flex:none;font:15px var(--kai);color:var(--rust);padding:6px 8px}
+.ai-guide-root .ai-compare-dual-meta{margin:7px 0 0;color:var(--rust);font:12px/1.6 var(--sans);letter-spacing:.08em}
 .ai-guide-root :is(.ai-compare-meta,.ai-quiz-meta,.ai-compare-result small){display:block;margin:0 0 10px;color:var(--rust);font:12px/1.65 var(--sans);letter-spacing:.1em}
 .ai-guide-root .ai-compare-work,.ai-guide-root .ai-quiz-review{
   position:relative;padding:14px 14px 12px 17px;margin:0 0 10px;background:#fffdf5b5;

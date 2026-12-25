@@ -49,7 +49,7 @@ export type Lesson = {
 export type QuizOption = { id: string; text: string };
 export type QuizItem = {
   id: string;
-  kind: "date" | "imagery" | "craft";
+  kind: "date" | "imagery" | "craft" | "quote";
   stem: string;
   options: QuizOption[];
   answerId: string;
@@ -259,7 +259,7 @@ const toOptions = (correct: string, distractors: string[], rand: () => number) =
 export const buildQuiz = (
   poems: Poem[],
   metas: Record<string, PoemMeta>,
-  kind: "date" | "imagery" | "craft",
+  kind: "date" | "imagery" | "craft" | "quote",
   count = 3,
   seed = "",
   poemSlug = "",
@@ -314,6 +314,30 @@ export const buildQuiz = (
           options,
           answerId,
           explain: `${craft.name}：${craft.note}`,
+          citations: [],
+        };
+      }
+    } else if (kind === "quote") {
+      // 辨原句：答案句取自该阕正文，干扰句取站内其他词作的等长原句，避免生造词句。
+      const sentences = poem.content.split(/[。！？；]/u)
+        .map((part) => part.trim())
+        .filter((part) => /\p{Script=Han}{5,12}/u.test(part));
+      if (sentences.length) {
+        const picked = sentences[Math.floor(rand() * sentences.length)];
+        const bank = poems.filter((p) => p.slug !== poem.slug)
+          .flatMap((p) => p.content.split(/[。！？；]/u).map((part) => part.trim())
+            .filter((part) => /\p{Script=Han}{5,12}/u.test(part)));
+        const distractors = shuffle(bank, rand)
+          .sort((a, b) => Math.abs([...a].length - [...picked].length) - Math.abs([...b].length - [...picked].length))
+          .slice(0, 3);
+        const { options, answerId } = toOptions(picked, distractors, rand);
+        item = {
+          id: `q-${hashSeed(`${seed}|${poem.slug}|quote`).toString(16)}`,
+          kind,
+          stem: `下列哪一句出自《${poem.title}》？`,
+          options,
+          answerId,
+          explain: `${picked}：见《${poem.title}》原词。`,
           citations: [],
         };
       }

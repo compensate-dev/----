@@ -56,6 +56,13 @@
     const result = element('div', 'ai-compare-result');
     result.setAttribute('role', 'status');
     const actions = element('div', 'ai-compare-actions');
+    const dual = element('div', 'ai-compare-dual');
+    const dualField = element('form', 'ai-compare-dual-form');
+    const dualLeft = element('select', 'ai-compare-dual-select');
+    const dualRight = element('select', 'ai-compare-dual-select');
+    const dualMeta = element('p', 'ai-compare-dual-meta');
+    dualLeft.setAttribute('aria-label', '选第一阕');
+    dualRight.setAttribute('aria-label', '选第二阕');
     let works, revision = 0;
 
     function show(keyword, matches, index = 0) {
@@ -127,6 +134,86 @@
       input.setAttribute('aria-invalid', String(!keyword));
       show(keyword, reading.pick(works, keyword));
     }
+
+    // 任选双词：不按意象检索，直接挑两阕，各取含共同字眼的一句对读。
+    function dualOption(work, index) {
+      const first = work.content.split(/[，。？、！]/u, 1)[0];
+      const option = document.createElement('option');
+      option.value = String(index);
+      option.textContent = `${work.tune}·${first}`;
+      return option;
+    }
+    function dualChoose(event) {
+      if (event) event.preventDefault();
+      const first = works[Number(dualLeft.value)];
+      const second = works[Number(dualRight.value)];
+      if (!first || !second || first === second) {
+        dualMeta.textContent = '请选两首不同的词。';
+        pair.hidden = actions.hidden = true;
+        result.hidden = true;
+        return;
+      }
+      // 先找常用意象共字，再退到任意共同汉字；几乎任意两阕都有共同字。
+      const common = [...topics, '风', '春', '夜', '山', '楼', '香', '酒', '心', '江', '归']
+        .find(word => first.content.includes(word) && second.content.includes(word)) ||
+        [...first.content.replace(/[^\p{Script=Han}]/gu, '')]
+          .find(char => second.content.includes(char)) || '';
+      if (!common) {
+        dualMeta.textContent = '这两阕没有共同字眼，请换一组。';
+        pair.hidden = actions.hidden = true;
+        result.hidden = true;
+        return;
+      }
+      const lineOf = work => reading.pick([work], common)[0]?.line;
+      const leftLine = lineOf(first), rightLine = lineOf(second);
+      if (!leftLine || !rightLine) {
+        dualMeta.textContent = '未能取到共同字眼的原句。';
+        pair.hidden = actions.hidden = true;
+        result.hidden = true;
+        return;
+      }
+      const leftWork = { ...first, line: leftLine };
+      const rightWork = { ...second, line: rightLine };
+      pair.replaceChildren(excerpt(leftWork, common), excerpt(rightWork, common));
+      pair.hidden = false;
+      dualMeta.textContent = `共同字眼「${common}」`;
+      result.hidden = true;
+      actions.replaceChildren();
+      const ask = button('请梦客对读', compare, true);
+      actions.append(ask);
+      actions.hidden = false;
+
+      async function compare() {
+        if (ask.disabled) return;
+        ask.disabled = true;
+        const current = ++revision;
+        result.hidden = false;
+        result.replaceChildren(element('p', 'ai-compare-status', '正在对照两阕原词…'));
+        try {
+          const data = await request({
+            action: 'compare_poems', keyword: common,
+            poemSlug: leftWork.slug, line: leftLine, otherSlug: rightWork.slug, otherLine: rightLine,
+          });
+          if (!(root.parentNode === container) || revision !== current) return;
+          const verified = [leftWork, rightWork].every((work, i) => {
+            const source = data?.sources?.[i];
+            return source?.slug === work.slug && source.line === work.line && source.title === work.title;
+          });
+          if (!verified || data.action !== 'compare_poems' || typeof data.answer !== 'string' || !data.answer.trim()) {
+            throw new Error('原句未核合');
+          }
+          const local = data.model === 'rule';
+          result.replaceChildren(element('small', '', local ? '本地导读' : '梦客对读 · AI'), element('p', '', data.answer));
+          const question = `请对读《${leftWork.title}》的「${leftLine}」和《${rightWork.title}》的「${rightLine}」，两句如何写「${common}」？`;
+          ask.replaceWith(button('接着问', () => continueChat(question, local ? `本地导读：${data.answer}` : data.answer), true));
+        } catch {
+          if (!(root.parentNode === container) || revision !== current) return;
+          result.replaceChildren(element('p', 'ai-compare-status', '这次未能取得可核对的解读。'));
+          ask.textContent = '重试对读';
+          ask.disabled = false;
+        }
+      }
+    }
     for (const word of topics) choices.append(button(word, () => choose(word)));
     search.onsubmit = event => {
       event.preventDefault();
@@ -146,7 +233,19 @@
         works = focus ? [focus, ...library.filter(work => work !== focus)] : library;
         const initial = focus && [...topics, '风', '春', '夜', '山', '楼', '香', '酒', '心'].find(word =>
           focus.content.includes(word) && reading.pick(works, word).length >= 2);
-        root.replaceChildren(choices, search, meta, pair, result, actions);
+        works.forEach((work, index) => {
+          dualLeft.append(dualOption(work, index));
+          dualRight.append(dualOption(work, index));
+        });
+        const focusIndex = Math.max(0, works.indexOf(focus));
+        dualLeft.value = String(focusIndex);
+        dualRight.value = String(focusIndex === 0 ? 1 : 0);
+        dualField.append(dualLeft, element('span', '', '—'), dualRight, button('对照', dualChoose));
+        dual.append(dualField, dualMeta);
+        dualField.onsubmit = dualChoose;
+        dualLeft.onchange = dualChoose;
+        dualRight.onchange = dualChoose;
+        root.replaceChildren(choices, search, dual, meta, pair, result, actions);
         choose(initial || topics[0]);
       } catch {
         if (root.parentNode !== container) return;

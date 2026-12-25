@@ -498,6 +498,17 @@
     reviewTab.disabled = true;
     parsed = window.ciProsody.parse(draft.value,practice?.lengths || []);
     const sizes = parsed.map(line => line.offsets.length);
+    // 一阕刚成形时提示一次：可交给梦客评阅，也可顺着续写。
+    if (practice && sizes.length === practice.lengths.length &&
+        practice.lengths.every((n,i) => sizes[i] === n)) {
+      window.dispatchEvent(new CustomEvent('liyu:guide-hint', {
+        detail: {
+          key: `ci-complete:${practice.tune.id}:${practice.part}`,
+          text: '这一阕已经成形了。交给梦客评一评，或让他依着谱顺下去。',
+          question: '请评一评我这一阕。',
+        },
+      }));
+    }
     const count = sizes.reduce((sum,n) => sum + n, 0);
     q('#count').textContent = practice ? `已写 ${count} / ${practice.total} 字　·　${parsed.length} 句` :
       `${count} 字　·　${parsed.length} 句`;
