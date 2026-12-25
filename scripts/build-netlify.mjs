@@ -1,4 +1,4 @@
-// 只复制浏览器真正需要的前端资源，避免把 server、tests、docs 和本机配置发布到公网。
+// 只复制浏览器真正需要的前端资源与公开技术文档，避免把服务端代码和本机配置发布到公网。
 import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,5 +29,7 @@ for (const file of [
   "data/facts.json",
   "data/teaching/poem-meta.json",
 ]) copy(file);
+// 评审系统需要在线打开技术文档；只发布最终 PDF，不复制本机文档源码。
+copy("docs/技术文档.pdf");
 
 console.log(`Netlify 静态发布目录已生成：${DIST}`);
