@@ -37,7 +37,36 @@
     const voice = bar.querySelector('.ci-voice select');
     const rate = bar.querySelector('.ci-rate');
     const cycle = bar.querySelector('.ci-cycle');
-    const names = {Huihui:'慧慧', Kangkang:'康康', Yaoyao:'瑶瑶'};
+    // 音色不显示人名，按声线显示为男声 / 女声 / 幼声等；兼容 Edge 英文拼音名与中文名
+    const alias = {
+      Huihui:'Huihui', 慧慧:'Huihui', Kangkang:'Kangkang', 康康:'Kangkang', Yaoyao:'Yaoyao', 瑶瑶:'Yaoyao',
+      Xiaoxiao:'Xiaoxiao', 晓晓:'Xiaoxiao', Xiaoyi:'Xiaoyi', 晓伊:'Xiaoyi',
+      Yunjian:'Yunjian', 云健:'Yunjian', Yunxi:'Yunxi', 云希:'Yunxi',
+      Yunxia:'Yunxia', 云夏:'Yunxia', Yunyang:'Yunyang', 云扬:'Yunyang',
+      Xiaobei:'Xiaobei', 晓北:'Xiaobei', Xiaoni:'Xiaoni', 晓妮:'Xiaoni',
+      HiuGaai:'HiuGaai', 晓佳:'HiuGaai', 曉佳:'HiuGaai',
+      HiuMaan:'HiuMaan', 晓曼:'HiuMaan', 曉曼:'HiuMaan',
+      WanLung:'WanLung', 云龙:'WanLung', 雲龍:'WanLung',
+      HsiaoChen:'HsiaoChen', 晓臻:'HsiaoChen', 曉臻:'HsiaoChen',
+      YunJhe:'YunJhe', 云哲:'YunJhe', 雲哲:'YunJhe',
+      HsiaoYu:'HsiaoYu', 晓雨:'HsiaoYu', 曉雨:'HsiaoYu'
+    };
+    const traits = {
+      Huihui:'女声', Kangkang:'男声', Yaoyao:'幼声·女童',
+      Xiaoxiao:'女声', Xiaoyi:'女声', Yunjian:'男声', Yunxi:'男声', Yunxia:'幼声·男童', Yunyang:'男声',
+      Xiaobei:'女声', Xiaoni:'女声',
+      HiuGaai:'女声', HiuMaan:'女声', WanLung:'男声',
+      HsiaoChen:'女声', YunJhe:'男声', HsiaoYu:'女声'
+    };
+    // 方言与地区音色在声线前标出对应方言
+    const dialect = lang => {
+      const l = String(lang || '').toLowerCase();
+      if (l.startsWith('zh-cn-liaoning')) return '东北';
+      if (l.startsWith('zh-cn-shaanxi')) return '陕西';
+      if (l.startsWith('zh-hk')) return '粤语';
+      if (l.startsWith('zh-tw')) return '台湾';
+      return '';
+    };
     let voices = [], lines = [], index = 0, current = null, timer, watchdog;
     let state = 'idle', sequence = false, betweenLines = false;
 
@@ -49,9 +78,18 @@
       function priority(v) {
         return (/^(zh[-_](CN|Hans)|cmn)/i.test(v.lang) ? 4 : 0) + (v.localService ? 2 : 0) + Number(v.default);
       }
-      voice.replaceChildren(...voices.map(v => {
+      // 同类别有多个音色时追加序号：女声1、女声2……
+      const items = voices.map(v => {
         const short = v.name.replace(/^(Microsoft|Google|Apple)\s+/i,'').split(/ - | Online|\s*\(/)[0];
-        return new Option(names[short] || short, v.voiceURI);
+        const key = alias[short];
+        const base = (dialect(v.lang) || '') + (key ? traits[key] : short);
+        return {v, base};
+      });
+      const total = {}, used = {};
+      items.forEach(({base}) => { total[base] = (total[base] || 0) + 1; });
+      voice.replaceChildren(...items.map(({v, base}) => {
+        const label = total[base] > 1 ? base + (used[base] = (used[base] || 0) + 1) : base;
+        return new Option(label, v.voiceURI);
       }));
       if (!voices.length) voice.add(new Option('中文', ''));
       if (voices.some(v => v.voiceURI === wanted)) voice.value = wanted;
@@ -98,7 +136,7 @@
       cancel();
       display('error', message);
     }
-    function speak(i) {
+    function speak(i, attempt = 0) {
       cancel();
       index = i;
       if (!synth || !window.SpeechSynthesisUtterance) return fail('此浏览器不支持朗读，请换用系统浏览器。');
@@ -109,6 +147,7 @@
       const utterance = new SpeechSynthesisUtterance(lines[i]);
       current = utterance;
       const selected = voices[voice.selectedIndex];
+      const online = Boolean(selected && !selected.localService);
       if (selected) utterance.voice = selected;
       utterance.lang = selected?.lang || 'zh-CN';
       utterance.rate = Number(rate.value);
@@ -119,7 +158,16 @@
       };
       utterance.onerror = event => {
         if (current !== utterance) return;
-        fail(/voice|language/.test(event.error) ? '中文语音不可用，请更换音色或安装中文语音。' : '未能播放，请更换音色或重试。');
+        // Edge 在线自然音色首次连接常返回 synthesis-failed，稍候重试即可出声。
+        if (online && attempt < 2 && /^(synthesis-failed|network)$/.test(event.error)) {
+          current = null;
+          clearTimeout(watchdog);
+          display('waiting', '正在连接在线音色…');
+          timer = setTimeout(() => speak(i, attempt + 1), 900);
+          return;
+        }
+        fail(online ? '在线音色未能连接，请检查网络后重试，或换用本地音色。'
+          : /voice|language/.test(event.error) ? '中文语音不可用，请更换音色或安装中文语音。' : '未能播放，请更换音色或重试。');
       };
       utterance.onend = () => {
         if (current !== utterance) return;
@@ -135,8 +183,8 @@
           timer = setTimeout(() => speak(i + 1), rest);
         }
       };
-      display('waiting');
-      watchdog = setTimeout(() => fail('语音未响应，请检查中文语音设置后重试。'), 6500);
+      display('waiting', online ? '正在连接在线音色…' : '');
+      watchdog = setTimeout(() => fail(online ? '在线音色未响应，请检查网络后重试，或换用本地音色。' : '语音未响应，请检查中文语音设置后重试。'), online ? 9000 : 6500);
       try {
         if (synth.paused) synth.resume();
         synth.speak(utterance);
