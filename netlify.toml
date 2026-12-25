@@ -1,0 +1,2 @@
+[functions.guide]
+  included_files = ["data/**"]

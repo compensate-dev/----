@@ -237,9 +237,9 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// 「Deno 不存在」的守卫是为了让单元测试能在 Node 里直接导入本文件（生产环境永远有 Deno）
+// Supabase 和本地服务使用 Deno 接口，Netlify 直接使用 Node 环境。
 const readEnv = (key: string): string =>
-  (typeof Deno !== "undefined" ? Deno.env.get(key) ?? "" : "").replace(/\/$/, "");
+  (typeof Deno !== "undefined" ? Deno.env.get(key) ?? "" : process.env[key] ?? "").replace(/\/$/, "");
 
 // 返回 JSON 响应（统一带上 CORS 头）
 const jsonResponse = (data: unknown, status = 200): Response =>
@@ -251,7 +251,7 @@ const jsonResponse = (data: unknown, status = 200): Response =>
 // 服务端密钥：只存在于服务端环境变量，绝不下发到浏览器
 const isLocalEndpoint = (base: string): boolean =>
   /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?::\d+)?(?:\/|$)/i.test(base);
-const EXTERNAL_KEY = readEnv("GUIDE_API_KEY");
+const EXTERNAL_KEY = readEnv("GUIDE_API_KEY") || readEnv("ZHIPU_API_KEY");
 const EXTERNAL_BASE = readEnv("GUIDE_API_BASE") || "https://open.bigmodel.cn/api/paas/v4";
 // 对话端点在本机（Ollama / LM Studio 等）即本地模式：可无密钥、放宽超时，并默认不联网取向量。
 // 云端模式（默认，DeepSeek / 智谱）下这些分支都不启用，行为与原来保持一致。
@@ -261,8 +261,10 @@ const LOCAL_MODEL = isLocalEndpoint(EXTERNAL_BASE);
 const EMBED_KEY = LOCAL_MODEL ? readEnv("LOCAL_EMBED_KEY") : (readEnv("EMBED_API_KEY") || EXTERNAL_KEY);
 const EMBED_BASE = LOCAL_MODEL ? readEnv("LOCAL_EMBED_BASE") : (readEnv("EMBED_API_BASE") || EXTERNAL_BASE);
 const EMBED_MODEL = readEnv("LOCAL_EMBED_MODEL") || "embedding-3";
-const DEFAULT_MODEL = readEnv("GUIDE_MODEL") || "glm-4-flash";
-const PRO_MODEL = readEnv("GUIDE_PRO_MODEL") || DEFAULT_MODEL;
+const useGateway = typeof Deno === "undefined" && !EXTERNAL_KEY && !LOCAL_MODEL;
+const GATEWAY_MODEL = "gpt-4.1-mini";
+const DEFAULT_MODEL = useGateway ? GATEWAY_MODEL : readEnv("GUIDE_MODEL") || "glm-4-flash";
+const PRO_MODEL = useGateway ? DEFAULT_MODEL : readEnv("GUIDE_PRO_MODEL") || DEFAULT_MODEL;
 
 // ---------- 本地数据与文件路径 ----------
 // 词库 / 时间轴 / 地图站点全部来自 data/liyu-data.json，问答日志留在本地目录，
@@ -2183,6 +2185,34 @@ const callModel = async (
   const key = options.vision
     ? (readEnv("STUDIO_VISION_KEY") || readEnv("ZHIPU_API_KEY") || (isLocalEndpoint(visionBase) ? "ollama" : ""))
     : (EXTERNAL_KEY || (LOCAL_MODEL ? "ollama" : ""));
+  const gateway = options.vision
+    ? typeof Deno === "undefined" && !key
+    : useGateway;
+  if (gateway) {
+    const { default: OpenAI } = await import("openai");
+    try {
+      const client = new OpenAI();
+      const result = await client.chat.completions.create({
+        model: options.vision ? GATEWAY_MODEL : options.model || DEFAULT_MODEL,
+        messages,
+        max_completion_tokens: options.maxTokens ?? 420,
+        temperature: options.temperature ?? 0.75,
+        tools: options.tools as OpenAI.Chat.Completions.ChatCompletionTool[] | undefined,
+      }, { timeout: options.timeoutMs ?? 50_000, maxRetries: 0 });
+      const message = result.choices[0]?.message;
+      return {
+        text: message?.content?.trim() ?? "",
+        model: result.model,
+        usage: result.usage ?? null,
+        toolCalls: message?.tool_calls ?? [],
+      };
+    } catch (error) {
+      if (error instanceof OpenAI.APIError) {
+        throw Object.assign(new Error("模型服务暂时不可用"), { status: error.status });
+      }
+      throw new Error("模型服务暂时不可用");
+    }
+  }
   if (!key) throw Object.assign(new Error("梦客尚未配置模型服务"), { code: "MODEL_UNSET" });
   const controller = new AbortController();
   // 本机模型首次请求要加载权重、推理也慢；仅本地端点放宽超时，云端仍按原值。
@@ -2606,6 +2636,7 @@ const runAgent = async (
 // 写盘失败只告警，不影响这次回答
 const writeLog = async (row: Record<string, unknown>) => {
   try {
+    if (typeof Deno === "undefined") return;
     mkdirSync(LOG_DIR, { recursive: true });
     writeFileSync(join(LOG_DIR, "guide.jsonl"), `${JSON.stringify({ ...row, at: new Date().toISOString() })}\n`, {
       flag: "a",
@@ -2707,13 +2738,12 @@ const localSpeech = (text: string, key: string): string | null => {
 };
 
 // 主入口（守卫同上：Node 导入本文件做单元测试时不启动服务）
-if (typeof Deno !== "undefined") {
-  Deno.serve(async (req: Request) => {
+export async function handleGuide(req: Request, clientIp?: string): Promise<Response> {
   // CORS 预检
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse({ error: "Method Not Allowed" }, 405);
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ip = clientIp || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   if (!(await allowRequest(ip))) return jsonResponse({ error: "请求太频繁，稍等片刻再来。" }, 429);
 
   // 本次请求的计时起点：每笔日志都带上耗时与状态，便于查「哪一问慢」「失败率多少」
@@ -3749,5 +3779,8 @@ ${hits.map((h) => `-《${h.book}·${h.juan}》〔${tierName(chunkTier(h))}〕：
     const messageText = error instanceof Error ? error.message : "未知错误";
     return jsonResponse({ error: `梦客暂时走神了：${messageText}` }, 500);
   }
-  });
+}
+
+if (typeof Deno !== "undefined") {
+  Deno.serve((req: Request) => handleGuide(req));
 }
