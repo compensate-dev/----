@@ -209,13 +209,15 @@
     const context = (sections[page] || portal)();
     // 原生模态以外的元素不可交互。只在阅读与练习弹窗内陪读，序章、引导、录音和自由漫步时让出画面。
     const host = q('.ci-rehearsal[open]') || q('#poem-leaf[open], .ci-reader[open], #ci-folio[open], .ink-detail[open], .timeline-story-dialog[open], .memory-story-dialog[open]');
-    const hidden = !!q('#study-tour[open], .ci-index[open], #cw-catalogue[open], #cw-continuation[open], .jy-drawer.is-open, #mapGuide:not([hidden])') ||
+    // 首页导引的「梦客」一步要露出朱印，其余导引步仍让出画面。
+    const hidden = !!q('#study-tour[open]:not([data-spot="guide"]), .ci-index[open], #cw-catalogue[open], #cw-continuation[open], .jy-drawer.is-open, #mapGuide:not([hidden])') ||
       (page === 'index' && !!q('html[data-entry], #cover[inert], #poem-leaf[open] #read[hidden]')) ||
       (page === 'story' && (!document.body.classList.contains('book-opened') || document.body.classList.contains('arrival-lock'))) ||
       (page === 'learn' && !!q('.ci-rehearsal[open] #voice[data-phase]:not([data-phase="idle"]), body[data-study="brush"] .ink-hall:is(.is-walking,.approaching):not(.is-grid)') && !q('.ink-detail[open]'));
     return {...context, hidden, host: hidden ? null : host};
   }
 
+  let refreshNow = () => {};
   function watch(callback) {
     let previous;
     const refresh = () => {
@@ -229,7 +231,7 @@
     const observe = (selector, options) => document.querySelectorAll(selector).forEach(node => mutations.observe(node, options));
     const regions = typeof IntersectionObserver === 'function' ? new IntersectionObserver(refresh) : null;
     const bind = () => {
-      observe('dialog:not(.at-modal)', {attributeFilter:['open']});
+      observe('dialog:not(.at-modal)', {attributeFilter:['open','data-spot']});
       observe('.ci-progress, [data-spot-name], .ink-index, .memory-index', {childList:true});
       document.querySelectorAll('#timeline, .media-carousel, #cong-ci-dao-wu').forEach(node => regions?.observe(node));
       refresh();
@@ -255,13 +257,16 @@
     window.addEventListener('ci:voice', bind, options);
     q('#poem')?.addEventListener('change', refresh, options);
     bind();
+    refreshNow = refresh;
     return () => {
       events.abort();
       mutations.disconnect();
       mount.disconnect();
       regions?.disconnect();
+      refreshNow = () => {};
     };
   }
 
-  window.LiyuGuideContext = {read, watch};
+  // 导引切换步骤时同步让出一帧状态，免得印章被 hidden 挡住而量不到位置。
+  window.LiyuGuideContext = {read, watch, refresh: () => refreshNow()};
 })();

@@ -75,9 +75,17 @@ dialog .ai-guide-root{bottom:90px}
   position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
   padding:20px;scrollbar-width:thin;scrollbar-color:#24463c4d transparent;overflow-wrap:anywhere;
 }
+/* 卷首远山只作纸面余韵：向下羽化、降饱和，别像一张贴上去的图。 */
 .ai-guide-body:has(.ai-guide-welcome:not([hidden])){
-  background:linear-gradient(#f9f5e900 50%,#f9f5e963),url("../../assets/image/portal-leaf.webp") center bottom/100% auto no-repeat;
-  background-blend-mode:normal,multiply
+  background:linear-gradient(180deg,#f9f5e900 42%,#efe7d44a 100%);
+}
+.ai-guide-root .ai-guide-welcome{position:relative;isolation:isolate;padding-bottom:clamp(108px,30vw,156px)}
+.ai-guide-root .ai-guide-welcome::after{
+  content:"";position:absolute;z-index:-1;left:-20px;right:-20px;bottom:-20px;height:clamp(124px,34vw,176px);
+  pointer-events:none;background:url("../../assets/image/portal-leaf.webp") center bottom/100% auto no-repeat;
+  opacity:.44;filter:saturate(.72) contrast(.82) brightness(1.08);
+  -webkit-mask-image:radial-gradient(ellipse 88% 100% at 50% 66%,#000 24%,transparent 78%);
+  mask-image:radial-gradient(ellipse 88% 100% at 50% 66%,#000 24%,transparent 78%);
 }
 .ai-guide-root .ai-guide-lead{font:17px/1.9 var(--kai);letter-spacing:.03em;margin:0 0 14px;text-wrap:pretty;color:var(--ink)}
 .ai-guide-root .ai-guide-chips{display:grid;gap:0;padding:0;max-height:none}
@@ -105,6 +113,10 @@ dialog .ai-guide-root{bottom:90px}
 .ai-guide-root .ai-guide-msg.is-system p{font:13px/1.7 var(--sans);color:#76543b}
 .ai-guide-root .ai-guide-msg.is-system button{flex:none;color:var(--rust);text-decoration:underline}
 @keyframes ai-guide-rise{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+@media (max-height:600px){
+  .ai-guide-root .ai-guide-welcome{padding-bottom:96px}
+  .ai-guide-root .ai-guide-welcome::after{height:112px}
+}
 .ai-guide-root .ai-guide-form{margin:0;flex:none;padding:8px 16px 5px;border-top:1px solid var(--hair);background:#f4efdf}
 .ai-guide-root .ai-guide-modes{display:flex;align-items:center;gap:5px;margin-bottom:8px}
 .ai-guide-root .ai-guide-modes button{font:13px/1.4 var(--serif);border-radius:3px;padding:5px 9px;color:#49635d;white-space:nowrap}

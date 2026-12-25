@@ -173,7 +173,7 @@ strong{letter-spacing:.17em;font-weight:400;font-size:clamp(23px,2vw,40px)}
 .door:is(:hover,:focus-visible) .enter svg,#read:hover svg{transform:translateX(7px)}
 dialog{width:min(92vw,520px);padding:46px clamp(26px,4vw,56px);border:1px solid #ad9271;outline:1px solid #ad92717a;outline-offset:-7px;color:#233631;background:#f7f3e9;max-height:90svh;text-align:center;--red:#a13727}
 dialog::backdrop{background:#05141c91;backdrop-filter:blur(6px)}
-form button{position:absolute;right:14px;top:12px;width:44px;height:44px;font:26px serif}
+#poem-leaf form button{position:absolute;right:14px;top:12px;width:44px;height:44px;font:26px serif}
 #source{color:var(--red);letter-spacing:.18em;font-size:15px}
 h2{font-weight:400;font-size:32px;letter-spacing:.1em;margin:14px 0 24px}
 #text{font-size:clamp(16px,1.5vw,20px);line-height:2;white-space:pre-line;text-wrap:pretty}

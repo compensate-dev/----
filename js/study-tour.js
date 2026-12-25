@@ -28,7 +28,8 @@
     portal: [
       ['#doors .story','先读生平叙事','从金陵走到汴京，看看李煜经历了什么，才写下「故国不堪回首月明中」。'],
       ['#doors .study','再入词学书斋','带着他的故事，听一阕词，临一幅字，或选个词牌，写下自己的心事。'],
-      ['#doors .objects','最后逛文创雅集','从词中走回日常。挑一枚月钩梧桐签，或把「煜」字小印收入案头，留作纪念。']
+      ['#doors .objects','最后逛文创雅集','从词中走回日常。挑一枚月钩梧桐签，或把「煜」字小印收入案头，留作纪念。'],
+      ['.ai-guide-seal','有疑问，问 AI 梦客','右下角这方朱印会陪你走遍全站。读到不懂的词句、想对读两阕词、做随堂小测，点它就能问，还能点「听」让它把回答读出来。']
     ],
     brush: [
       ['.ink-mount[tabindex="0"]','选一幅习帖','拖动展墙或滚轮换帖。点开作品，放大看笔画，读赏析和临写提示。'],
@@ -117,6 +118,9 @@
     if (n >= steps.length) return stop();
     index = n;
     const [selector,title,copy,scene] = steps[n];
+    // 导引走到梦客一步时同步放出朱印，其余步骤仍让出画面。
+    tour.dataset.spot = selector === '.ai-guide-seal' ? 'guide' : '';
+    if (doors) window.LiyuGuideContext?.refresh?.();
     preview(scene);
     resize.disconnect();
     target = q(selector);
@@ -131,7 +135,7 @@
       const skip = q('.tour-skip');
       skip.hidden = last;
       skip.textContent = '跳过引导';
-      q('.tour-name').textContent = `推荐游览　·　${['叙事','词学','文创'][n]}`;
+      q('.tour-name').textContent = `推荐游览　·　${['叙事','词学','文创','梦客'][n]}`;
     }
     const rect = target.getBoundingClientRect();
     if (!doors && (rect.top < 8 || rect.bottom > innerHeight-8))
@@ -150,6 +154,8 @@
     target = null;
     if (!course) return;
     if (tour.open) tour.close();
+    delete tour.dataset.spot;
+    if (doors) window.LiyuGuideContext?.refresh?.();
     preview(undefined);
     if (!doors) window.scrollTo({top:origin.y,behavior:'instant'});
     origin.el?.focus({preventScroll:true});
@@ -158,7 +164,8 @@
   function start(view) {
     const name = view === 'grade' ? 'brush' : view;
     if (!lessons[view] || seen.has(name)) return;
-    const key = 'liyu:study-tour:' + name;
+    // 加入梦客一步算新版导引，老访客也再看一遍完整导览，之后照旧只出现一次。
+    const key = 'liyu:study-tour:' + (view === 'portal' ? 'portal2' : name);
     try { if (localStorage.getItem(key)) return; }
     catch { try { if (sessionStorage.getItem(key)) return; } catch {} }
     queued = requestAnimationFrame(() => {
@@ -207,5 +214,7 @@
     document.addEventListener('portal:ready',welcome);
     document.addEventListener('portal:pause',stop);
     document.addEventListener('visibilitychange',() => { if (!document.hidden) welcome(); });
+    // 已入境访客不走序章，也要看到一次新版首页导览（含梦客一步）。
+    requestAnimationFrame(() => requestAnimationFrame(welcome));
   } else window.studyTour = {start,stop};
 })();
