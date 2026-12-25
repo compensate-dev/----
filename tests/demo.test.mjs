@@ -2,7 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { EventEmitter, once } from "node:events";
+import { createServer } from "node:http";
 import { createInterface } from "node:readline";
+import { PassThrough } from "node:stream";
+import { createDemo } from "../server/demo.mjs";
 
 test("临时演示：口令、资源边界、媒体分段和同源梦客请求", async (t) => {
   const child = spawn(process.execPath, ["server/index.mjs", "--demo", "--preview"], {
@@ -64,4 +68,54 @@ test("临时演示：口令、资源边界、媒体分段和同源梦客请求",
   const result = await quiz.json();
   assert.equal(result.model, "rule");
   assert.equal(result.items.length, 1);
+});
+
+// 只模拟客户端的日志和退出事件，实际请求回环端口，既不申请隧道也不需要安装客户端。
+async function localDemo(t) {
+  const demo = createDemo();
+  const server = createServer((req, res) => {
+    if (demo.allow(req, res, new URL(req.url, origin))) res.end("ok");
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  t.after(() => server.close());
+  const messages = [];
+  let auth;
+  const capture = line => {
+    if (line.startsWith("本次口令：")) auth = `Basic ${Buffer.from(`guest:${line.slice(5)}`).toString("base64")}`;
+    else messages.push(line);
+  };
+  t.mock.method(console, "log", capture);
+  t.mock.method(console, "error", capture);
+  const client = new EventEmitter();
+  client.stderr = new PassThrough();
+  demo.start(server, () => client);
+  const checkPreview = async () => {
+    assert.equal((await fetch(origin)).status, 401);
+    assert.equal((await fetch(origin, { headers: { authorization: auth } })).status, 200);
+    assert.ok(messages.some(line => line.includes("仍可预览") && line.includes(origin)));
+  };
+  return { client, messages, checkPreview };
+}
+
+test("临时演示：新隧道申请被限流后给出 429 说明，原本机地址和口令仍有效", async t => {
+  const { client, messages, checkPreview } = await localDemo(t);
+  client.stderr.end("quick tunnel provisioning failed with status 429\n");
+  client.emit("close", 1);
+  assert.ok(messages.some(line => line.includes("429") && line.includes("稍后再试")));
+  assert.ok(!messages.some(line => line.includes("分享地址：")));
+  await checkPreview();
+});
+
+test("临时演示：注册后才给出网址，隧道意外退出后仍能在本机预览", async t => {
+  const { client, messages, checkPreview } = await localDemo(t);
+  const link = "https://offline-example.trycloudflare.com";
+  client.stderr.write(`${link}\n`);
+  assert.ok(!messages.some(line => line.includes(link)));
+  client.stderr.end("Registered tunnel connection\n");
+  assert.ok(messages.some(line => line.includes(`分享地址：${link}`)));
+  client.emit("close", 0);
+  assert.ok(messages.some(line => line.includes("原分享地址已失效")));
+  await checkPreview();
 });

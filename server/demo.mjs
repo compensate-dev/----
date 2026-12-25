@@ -21,6 +21,20 @@ function isSiteFile(path) {
     || /^\/assets\/(audio|font|image|video)\/.+\.(mp3|flac|aac|mp4|woff2|ttf|otf|jpg|png|svg|webp)$/.test(path);
 }
 
+function openTunnel(address) {
+  if (["config.yml", "config.yaml"].some(name => existsSync(join(homedir(), ".cloudflared", name)))) {
+    throw new Error("检测到已有 Cloudflare 隧道配置，为避免混用，未启动临时隧道。");
+  }
+  // 客户端只需要系统路径和网络设置，不继承网站的模型密钥或其他隧道的令牌。
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+    /^(PATH|SystemRoot|LOCALAPPDATA|USERPROFILE|HOME|TEMP|TMP|HTTPS?_PROXY|NO_PROXY)$/i.test(key)));
+  const portable = process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "Yijiang", "cloudflared.exe");
+  const binary = portable && existsSync(portable) ? portable : "cloudflared";
+  return spawn(binary, ["tunnel", "--no-autoupdate", "--url", address], {
+    env, stdio: ["ignore", "inherit", "pipe"], windowsHide: true,
+  });
+}
+
 export function createDemo() {
   // 每次重新启动都换口令，不把凭据放在网址、配置文件或子进程参数里。
   const password = randomBytes(9).toString("base64url");
@@ -64,7 +78,8 @@ export function createDemo() {
     return true;
   }
 
-  function start(server) {
+  const share = process.argv.includes("--share") && !process.argv.includes("--preview");
+  function start(server, launch = share ? openTunnel : null) {
     const address = `http://127.0.0.1:${server.address().port}`;
     const showLogin = () => {
       console.log("用户名：guest");
@@ -72,32 +87,31 @@ export function createDemo() {
     };
     console.log(`本机预览：${address}`);
     showLogin();
-    if (!process.argv.includes("--share") || process.argv.includes("--preview")) {
+    if (!launch) {
       console.log("仅在本机预览，未连接公网。按 Ctrl+C 结束。");
       return;
     }
 
-    if (["config.yml", "config.yaml"].some(name => existsSync(join(homedir(), ".cloudflared", name)))) {
-      console.error("检测到已有 Cloudflare 隧道配置，为避免混用，已取消临时演示。");
-      server.close();
-      process.exitCode = 1;
-      return;
-    }
-    // 客户端只需要系统路径和网络设置，不继承网站的模型密钥或其他隧道的令牌。
-    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-      /^(PATH|SystemRoot|LOCALAPPDATA|USERPROFILE|HOME|TEMP|TMP|HTTPS?_PROXY|NO_PROXY)$/i.test(key)));
-    const portable = process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "Yijiang", "cloudflared.exe");
-    const binary = portable && existsSync(portable) ? portable : "cloudflared";
+    // 隧道申请失败或意外中断时保留原端口与口令，避免已打开的本机页面也被断开。
+    const localOnly = reason => {
+      console.error(reason);
+      console.log(`仅限本机，仍可预览：${address}`);
+      console.log("请使用上方用户名和口令，保持窗口开启。要重试分享，请按 Ctrl+C 退出后重新启动演示。");
+    };
     console.log("正在连接 Cloudflare，请保持窗口开启。按 Ctrl+C 结束分享。");
-    const tunnel = spawn(binary, ["tunnel", "--no-autoupdate", "--url", address], {
-      env, stdio: ["ignore", "inherit", "pipe"], windowsHide: true,
-    });
-    // 网址分配通常早于连接就绪。保留原始诊断信息，在首次连通后集中显示分享所需内容。
-    let link, announced = false;
+    let tunnel;
+    try { tunnel = launch(address); } catch (error) { return localOnly(error.message); }
+    // 网址分配通常早于连接就绪，注册成功前不要让读者复制尚不可用的地址。
+    let link, reason, announced = false, stopping = false;
     createInterface({ input: tunnel.stderr }).on("line", line => {
-      console.error(line);
-      link ||= line.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com\b/i)?.[0];
-      if (link && !announced && line.includes("Registered tunnel connection")) {
+      if (/quick tunnel provisioning failed with status 429\b/i.test(line)) {
+        reason = "Cloudflare 暂时限制新隧道申请（429），未生成公网地址；请稍后再试。";
+        return;
+      }
+      const candidate = line.match(/https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com\b/i)?.[0];
+      if (candidate) link = candidate;
+      else console.error(line);
+      if (link && !stopping && !announced && line.includes("Registered tunnel connection")) {
         announced = true;
         console.log(`\n演示已连接，分享地址：${link}`);
         showLogin();
@@ -105,16 +119,20 @@ export function createDemo() {
       }
     });
     tunnel.once("error", err => {
-      console.error(err.code === "ENOENT" ? "找不到 cloudflared，请按 README 第 7.3 节安装。" : err.message);
+      reason = err.code === "ENOENT" ? "找不到 cloudflared，请按 README 的临时公网演示说明安装。" : err.message;
     });
-    // 隧道退出时同时关闭专用端口，停止演示时也只清理本次创建的进程。
-    const stop = () => tunnel.kill();
-    process.once("SIGINT", stop);
-    process.once("SIGTERM", stop);
-    tunnel.once("close", code => {
-      if (!tunnel.killed && code !== 0) process.exitCode = 1;
+    const stop = () => {
+      stopping = true;
+      tunnel.kill();
       server.close();
       server.closeAllConnections();
+    };
+    process.once("SIGINT", stop);
+    process.once("SIGTERM", stop);
+    tunnel.once("close", () => {
+      process.off("SIGINT", stop);
+      process.off("SIGTERM", stop);
+      if (!stopping) localOnly(reason || (announced ? "公网隧道已中断，原分享地址已失效。" : "公网隧道未能连接，请检查上方错误信息。"));
     });
   }
   return { allow, start };
