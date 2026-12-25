@@ -979,6 +979,8 @@ export function mount(host,works,callbacks,initial,localImages) {
       body.transitionFrom=null;
       body.turn=1;
       body.current=bay;
+      // 定点出生或重新选位时同步外部题签，避免画面已换而底部仍显示旧作品。
+      callbacks.change(bay);
       api.wake();
     },
     pause(){

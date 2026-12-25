@@ -7,6 +7,8 @@ window.createInkGallery = function (hall, works, inspect) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const wrap = i => (i % works.length + works.length) % works.length;
   const number = i => String(i + 1).padStart(2, '0');
+  // 三维回廊固定从第一幅书法出生，不沿用二维展墙当前浏览到哪一幅。
+  const WALK_SPAWN = 0;
   const frames = [];
   let position=0, target=0, current=0, frame=0, last=0, drag, moved=false;
   let width, height, focal, angleStep, edgeAngle, spacing, transition, wheelTimer, gridMode=false;
@@ -378,7 +380,7 @@ window.createInkGallery = function (hall, works, inspect) {
   function showWalk(){
     stop();
     resetEntry();
-    walk.resume(current);
+    walk.resume(WALK_SPAWN);
     hall.classList.add('is-walking');
     host.inert=false;
     enterButton.hidden=true;
@@ -488,7 +490,7 @@ window.createInkGallery = function (hall, works, inspect) {
           applyHint();
           updatePrompt(info);
         }
-      },current,local?window.InkLocalImages:undefined);
+      },WALK_SPAWN,local?window.InkLocalImages:undefined);
     }catch(error){fail(error);}
   }
   function exitWalk(){
