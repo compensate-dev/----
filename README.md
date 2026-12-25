@@ -1,188 +1,196 @@
 # 一梦江愁 · 李煜词境
 
-> 名字化自《虞美人》的「问君能有几多愁？恰似一江春水向东流」——取「一江」之水、写尽一场「梦」里的愁。
+> 名字化自《虞美人》的「问君能有几多愁？恰似一江春水向东流」——取「一江」之水，写尽一场「梦」里的愁。
 >
-> 这是一个以李煜（937—978）四十一年人生为主线的中文沉浸式文史站点。它不做「词人百科」：读者以第一人称「梦客」的身份翻开一本水墨书，从首页的五幕换景出发，沿 937—978 的时间轴走完八个页面——读词、看生平、逛意象、听吟诵、走行迹、到终幕、留一句笺语。
->
-> 站内内容各有出处：24 首词的原文与背景、470 卷四库史书切成的 5059 个语料块、七站水墨行迹地图、17 位人物档案。任何一处都能叫出 AI 侍读「梦客」追问，他以李煜本人的口吻作答，答必给出处——点明哪本书、哪一卷，可点开原典核对；查不到就直说「史料未载」，诸书说法不一时把分歧摆出来，不替读者下结论。
->
-> 一句话：用一条可走的时间线承载可信的史料，用一个有人格、有边界的 AI，把史料翻译成第一人称的叙述。
+> 这是一个以李煜（937—978）为主线的中文沉浸式文史站点。读者以第一人称「梦客」的身份翻开一本水墨书，沿 937—978 的时间轴读词、看生平、逛意象、听吟诵、走行迹，最后在笺语墙留下一句话。站内任何一处都能叫出 AI 侍读「梦客」追问：他以李煜本人的口吻作答，答必给出处——点明哪本书、哪一卷，可点开原典核对；查不到就直说「史料未载」；各书记载不一时把分歧摆出来，不替读者下结论。
 
-- 在线演示：<https://web-production-e6033138.up.railway.app>（免登录，评审期保持可用）
-- 演示视频：表单提交的旧链接<https://www.douyin.com/user/self?from_tab_name=main&modal_id=7709383123464654116>早先提交的视频经平台转码后分辨率模糊，已作废，一律以此短链为准
-- 新演示视频:链接<https://v.douyin.com/xYcEVjCfTfs/>（7 分半逐页讲解，1080p 重制版）
+- 在线演示：<https://web-production-e6033138.up.railway.app>
+- 演示视频：<https://v.douyin.com/xYcEVjCfTfs/>
 - 代码仓库：<https://github.com/compensate-dev/---->
-- 技术文档：[docs/技术文档.pdf](docs/技术文档.pdf)（22 页，含完整评分对照与接口契约）
-- 赛事：传智杯 · AI WEB 网页开发挑战赛，主选方向「RAG 知识问答系统」，兼具「AI Agent 智能助手」
+- 技术文档：[docs/技术文档.pdf](docs/技术文档.pdf)（22 页，含评分对照与接口契约）
 
 ---
 
-## 一、项目介绍
+## 一、内容规模
 
-### 1.1 创作理念
-
-**问题意识：名句流传，人被压扁。** 「问君能有几多愁」几乎人人会背，但李煜的四十一年常被压缩成「亡国之君」一个标签，词里的情绪被抽干成考点；网络叙述又真假混杂，「牵机药」究竟是正史还是宋人笔记，少有人分辨。
-
-**设计哲学：让词回到它的处境。** 项目不做词人百科，而把词、史、地、人放回同一条 937—978 的时间线，让读者「走过」而不是「知道」李煜的一生。「梦客」是一个从 978 年后回望的第一人称叙述者——可以有情绪，但视角严格限定在史料可证的范围内：沉浸感来自第一人称，可信度来自第一人称的自我克制。
-
-**技术信念：AI 应是「带出处的向导」，不是答案机器。** 大模型最擅长流畅，也最擅长流畅地编造。在历史题材里，一次无据的回答胜过十次沉默的伤害。因此每条史实必须落到某书某卷，落不到就说「史料未载」；各书记载不一时，把分歧摆出来而不是替读者裁决。四库分级检索、点名式引文核对、争议三层辨析、过程透明，都是为这条原则服务的工程约束。
-
-**文化立场：数字化要重建阅读关系，而不是搬运古籍。** 项目追求三种新关系——**可问**（任何一处都能向当事人追问）、**可走**（一句词跳到那一年的地图与人事）、**可核对**（每条答案点开即见原典）。可信与可亲，可以同时成立。
-
-内容规模：**词** 24 首（原文、译意、背景、意象）；**史** 470 卷四库语料、5059 个切块，按正史/别史杂史/野史/十国春秋四层分级；**地** 金陵、钟山、洪州、采石矶、江舟、汴京、北邙山七站水墨地图；**人** 17 位人物档案卡。
-
-### 1.2 内容立场
-
-| 原则 | 具体做法 |
-| --- | --- |
-| 史实优先 | 叙事截止 978 年；模型不得编造词句与史实，无据时明确回答「史料未载」 |
-| 出处可查 | 回答中点了哪一卷，才核对并展示哪一卷的原文，绝不拿不相干的卷凑引用 |
-| 争议分层 | 遇「牵机药」这类争议，按「正史 / 笔记 / 一般看法」三层作答，并标注各层性质 |
-| 文创克制 | 文创只做概念陈列：不卖、不标价、不导购、无购买入口 |
-| 隐私克制 | 留言只上传用户点下的那一条，不上传整板内容 |
-
-### 1.3 页面构成
-
-| 页面 | 文件 | 作用 |
+| 类别 | 规模 | 数据文件 |
 | --- | --- | --- |
-| 首页 | `index.html` | 水墨场景、印章入口、夜航船式引导 |
-| 词作 | `pages/ci.html` | 词作列表、原文与译意、收藏 |
-| 生平 | `pages/life.html` | 937—978 时间轴，支持年份锚点定位 |
-| 万象 | `pages/wanxiang.html` | 意象图谱，页末通向「从词到物」 |
-| 听词 | `pages/listen.html` | 音频朗读与词境氛围 |
-| 行迹 | `pages/map.html` | Three.js 水墨地图，七站可飞达 |
-| 终幕 | `pages/finale.html` | 978 年七夕的滚动叙事 |
-| 笺语墙 | `pages/jianyu.html` | 读者回笺、提笔、分享 |
-| 文创 | `pages/wenwu.html` | 六张概念卡，每卡可「问梦客」 |
+| 词作 | 22 首（原文、译意、背景、意象、韵脚标注），书架 22 卷 | [`data/liyu-data.json`](data/liyu-data.json) |
+| 史 | 470 卷四库史书全文，切 5059 块，3949 条 2048 维向量 | [`data/history/`](data/history/) |
+| 地 | 金陵、钟山、洪州、采石矶、江舟、汴京、北邙山七站水墨地图 | `liyu-data.json` |
+| 人 | 16 位人物档案卡 | [`data/facts.json`](data/facts.json) |
+| 时间轴 | 937—978 十段生平 | `liyu-data.json` |
+| 书法 | 20 幅李煜词句习帖（二维画廊 + 三维回廊） | [`js/ink-collection.js`](js/ink-collection.js) |
+| 填词 | 14 个词牌练习谱（断句、平仄、押韵逐字提示） | [`js/ci-patterns.js`](js/ci-patterns.js) |
+| 文创 | 六件概念器物（仅陈列，不售卖） | [`dev/atelier/products.js`](dev/atelier/products.js) |
+| 教辅 | 每首词的韵脚、手法、意象标注与诵读学案 | [`data/teaching/poem-meta.json`](data/teaching/poem-meta.json) |
 
-### 1.4 参赛方向与评分对照（摘要）
+站内 22 首词作：虞美人·春花秋月何时了、浪淘沙令·帘外雨潺潺、相见欢·无言独上西楼、相见欢·林花谢了春红、破阵子·四十年来家国、乌夜啼·昨夜风兼雨、望江南·多少恨、望江南·多少泪、望江南·闲梦远、清平乐·别来春半、玉楼春·晚妆初了明肌雪、一斛珠·晓妆初过、捣练子令·深院静、长相思·一重山、菩萨蛮·花明月暗笼轻雾、子夜歌·人生愁恨何能免、浪淘沙·往事只堪哀、虞美人·风回小院庭芜绿、谢新恩·冉冉秋光留不住、临江仙·樱桃落尽春归去、渔父·浪花有意千里雪、阮郎归·呈郑王十二弟。
 
-对照传智杯推荐方向：主选 **② RAG 知识问答系统** 与 **① AI Agent 智能助手**；延展 **③ 多模态创意**、**⑨ AI 安全与内容治理**、**⑩ AI 社交社区**。
+## 二、页面与阅读动线
 
-| 评分维度（权重） | 本项目对应能力 |
-| --- | --- |
-| AI 技术深度 35% | 可切换 LLM + 精巧提示词（8%）；7 工具 Function Calling、4 轮 Agent 规划（8%）；四库分级 RAG + 双通道召回（6%）；文本/语音/图像/视频/3D 五模态（5%）；双层闸门与六级降级（4%）；工具集成五类数据源（4%） |
-| 创新性 25% | 选题：可信的第一人称文史对话（10%）；方案：分级 RAG、点名式引文、运行时 RAG（8%）；交互：动作卡、思考可视化、争议三层（7%） |
-| 前端工程质量 10% | TypeScript 业务核心 + 136 项测试；三层脚本解耦；懒加载、Range 流式、零 CDN |
-| 实用性 10% | 三类真实用户、四个具体场景；对比百科与通用大模型的可核对优势 |
-| 用户体验 10% | 统一水墨设计系统、响应式、思考状态可视化、优雅降级 |
-| 社会价值与商业潜力 10% | 古籍活化与普惠教育；文博授权、校本课程、文创延展三条路径 |
+共 9 个页面。首页为总入口，推荐按「叙事 → 词学 → 文创」的顺序阅读（首页有蒙版聚光灯分步引导，第 4 步高亮 AI 梦客印章）：
 
-> 完整逐项对照（含分值与文档章节定位）见技术文档 §1.5。
-
----
-
-## 二、技术架构
-
-### 2.1 总览
-
-```
-浏览器（多页静态站 + 原生 JS + Three.js）
-        │  same-origin fetch：POST /api/guide
-        ▼
-Node 服务（server/index.mjs，单进程、零第三方依赖）
-        ├── 静态托管：Range 请求、MIME、私有路径拦截
-        └── /api/guide ──► supabase/functions/guide/index.ts（业务主体）
-                              ├── 输入闸门（白/黑名单、注入检测、长度）
-                              ├── Agent 工具循环（7 个工具，默认 4 轮）
-                              ├── 四库 RAG（余弦相似度 + 分级权重 + 关键词兜底）
-                              ├── 输出闸门（打码、审计日志）
-                              └── 引文核对 / 四库对照 / 争议辨析 / 人物卡
-        │
-        ▼
-模型服务：对话 GUIDE_MODEL（deepseek-chat / glm-4-flash）、向量 embedding-3
+```mermaid
+flowchart LR
+    A[首页] --> B[南唐卷首]
+    B --> C[江山旧梦]
+    C --> D[帘外余音]
+    D --> E[春水长流]
+    E --> F[笺语墙]
+    A -.-> G[词学书斋]
+    A -.-> H[水墨行迹]
+    A -.-> I[文创雅集]
 ```
 
-### 2.2 关键设计取舍
+### 2.1 首页（`index.html`）
 
-- **同一份业务代码，本地与云端一致**：AI 逻辑写在 `supabase/functions/guide/index.ts`，Node 侧用一个极薄的 Deno 兼容壳（`globalThis.Deno` 的 `env` / `serve`）直接 `import` 同一文件，避免「本地能跑、线上走样」。
-- **零运行时依赖**：服务端只用 Node 内置模块，`npm install` 实际不装任何包，镜像构建秒级完成。
-- **RAG 不引入向量数据库**：语料规模为 5059 块，直接用内存索引 + 余弦相似度即可，省去部署与运维成本。
-- **密钥不下发**：浏览器只请求同源 `/api/guide`，所有模型密钥留在服务端变量中。
+开场是遮罩揭示动画，揭幕后进入「李煜词选」水墨场景：天空、远山、城阙、孤舟、四阕名句翻页（页角 01/04）。三扇门分别通向南唐卷首、词学书斋、文创雅集，都保留原生链接，脚本未加载时也能直接进站。顶栏有「听曲」「小序」「重温序章」；背景音乐为《弱水三千（箫与笛）》（`assets/audio/home-background.flac`），支持断点续播——从首页去子页面时暂停、回首页从原进度继续，遮罩揭示动画结束后自动开始播放。
 
-### 2.3 数据
+### 2.2 叙事 · 南唐卷首（[`pages/story.html`](pages/story.html)）
 
-| 文件 | 规模 | 说明 |
-| --- | --- | --- |
-| `data/liyu-data.json` | 30 KB | 词作库，24 首 |
-| `data/facts.json` | 20 KB | 史实事实库 |
-| `data/vectors.json` | 词库向量 | 24 首词的语义向量，支撑词作检索 |
-| `data/history/chunks.json` | 16.4 MB | 四库切块，5059 块 |
-| `data/history/sources.json` | 15.1 MB | 470 卷全文与来源 |
-| `data/history/vectors.json` | 97 MB | 3949 条 × 2048 维向量（D 库按设计不向量化） |
+纸伞开场：一把用 Three.js 建模的纸伞入场，在空中旋转后落到底面化作轮盘，旋转它来选择进入叙事。叙事正文是水墨折页，随滚动逐段展开；页内嵌入书法视频背景（`assets/video/calligraphy-background.mp4`）。页面背景音乐与叙事其他各页共用 `background-music.mp3`，支持跨页续播。
 
----
+### 2.3 江山旧梦（[`pages/life.html`](pages/life.html)）
 
-## 三、AI 侍读能力速览
+937—978 时间轴，十段生平：937 金陵初生、954 东宫琴瑟（娥皇入府）、961 即位、964 昭惠长恨（大周后逝）、971 去唐号称江南国主、974 采石浮桥（宋军渡江）、975 金陵城破、976 汴京囚居、978 七夕绝唱、978 北邙归处。每段支持年份锚点直达（如 `life.html#y975`）；首屏右侧有「水墨行迹」入口签，悬停展开提示、16 秒自动收起，可从三维地图原路返回。
 
-### 3.1 对用户开放的七个动作
+### 2.4 帘外余音（[`pages/wanxiang.html`](pages/wanxiang.html)）
 
-前端经 `POST /api/guide` 调用，`action` 字段区分意图；七个动作共用同一套闸门与人格设定。
+视频首屏（`wanxiang-hero.mp4`）加竖排大字水印；主体是意象图谱与 16 位人物肖像卡（李昪、李璟、李煜、钟皇后、周娥皇、小周后、周宗、李弘冀、李从善、李从谦、李仲寓、李仲宣、陈乔、赵匡胤、赵光义、樊若水）。页末「从词到物」通向文创雅集。
 
-| action | 触发场景 | 典型返回 |
-| --- | --- | --- |
-| `ask` | 自由提问（人、事、词、史） | `answer` + 引文 + 四库对照 + 人物卡 + 思考步骤 |
-| `search` | 按词牌、意象、词句找词 | `sources` 命中词作列表 |
-| `interpret` | 细讲某一首词 | 逐句译意与背景，附原词 |
-| `compose` | 以李煜口吻应和一句 | 只许化用站内词句，不新造 |
-| `reply` | 笺语墙「请梦客回一句」 | 只回被点的那条，带词句出处 |
-| `share` | 生成分享文案 | 只用站内已有词句 |
-| `speak` | 朗读 | 三通道降级：GLM-TTS → 本机语音 → 浏览器语音 |
+### 2.5 水墨行迹（[`pages/map.html`](pages/map.html)）
 
-### 3.2 Agent 手里的七件工具
+全屏纸片式三维水墨地图（Three.js）：金陵宫阙、钟山林泉、洪州城郭、采石矶崖、一叶江舟、汴京小楼、北邙松柏七站加一个全景机位。拖拽旋转、点朱砂点或底部「按年顺游」指引即可飞往各站，站内配人事卡；墨形用预抠图面片叠出浮雕纵深，水面是实时着色器。纹理预生成在 [`js/map-textures.js`](js/map-textures.js)，零网络请求。
 
-模型通过 OpenAI 兼容的 Function Calling 自行决定调哪件、调几次，默认最多 4 轮；每轮调用都记入 `steps`，前端渲染为「梦客查过」。
+### 2.6 词学书斋（[`pages/learn.html`](pages/learn.html)）
+
+大厅三选课（书法评鉴、填词写作、吟诵练习），悬浮词句随选课切换：
+
+- **书法展厅**：20 幅李煜词句习帖。二维画廊可滚动浏览，点「步入回廊」进入三维雨天庭院——雨丝、迎雨面水洼波纹、湿润反光石板、晚霞云雾、摇灯、落叶、浮萍、枯荷、太湖石与红枫俱全；支持漫步／观庭／总览三种视角与展签导航。回廊内配兰亭伴奏（`lanting-accompaniment.mp3`）和音乐播放器。
+- **书法评鉴**：上传临作照片（20MB 以内 JPG/PNG/WebP，本地重编码后再发送），视觉模型按笔画、结体、章法评阅。
+- **填词写作**：14 个词牌任选，逐字提示断句、平仄、押韵；写一字可「李煜续写」，四字以上可请李煜评分；逐句校谱、分色预览、换稿、采纳与撤销；古音仅常用字初校，生僻字标「待考」。词谱与后端续写共用 [`js/ci-patterns.js`](js/ci-patterns.js) 同一底本。
+- **吟诵练习**：录音上传，按时长、停连、强弱点评；无模型时退回本机节奏分析。
+
+### 2.7 文创雅集（[`pages/wenwu.html`](pages/wenwu.html)）
+
+六件概念器物：浣花春水笺、月钩梧桐签、春水东流卷、春花秋月帖、落花流水纹、「煜」字小印。每卡可问梦客；部分器物带滚动展映（书签月钩、印章散合、胶带落花为预渲染序列帧）。页面只做概念陈列，不卖、不标价、无购买入口。
+
+### 2.8 春水长流与笺语墙（[`pages/finale.html`](pages/finale.html)、[`pages/jianyu.html`](pages/jianyu.html)）
+
+春水长流（原「终幕」）是 978 年七夕的滚动叙事，配主题曲 `finale-theme.mp3`，滚到底有「去笺语墙」；笺语墙独立成页，可提笔留言、请梦客回一句、分享（回复与分享文案只使用站内已有词句）。留言只上传读者主动点下的那一条。
+
+## 三、AI 梦客
+
+前端经同源 `POST /api/guide` 调用，`action` 区分意图；所有模型密钥只留在服务端。每个页面自动识别上下文（南唐卷首、词学书斋、江山旧梦、帘外余音、水墨行迹、概念器物铺、春水长流、笺语墙），梦客的开场白、示例问题与导览气泡随页面切换。
+
+### 3.1 面板与跨页记忆
+
+面板有四个主模式：问答、查词、三阶导学、核对引文，另有意象对读与随堂小测入口。每条回答带「听」按钮（站内朗读接口）；跨页最近三轮问答留在本机 `sessionStorage`，点「接着上一页的话题」一键带回，可随时清空，从不自动发送；其他模块可发 `liyu:guide-hint` 事件触发只冒一次的气泡。
+
+### 3.2 对读者开放的能力
+
+| 能力 | 说明 |
+| --- | --- |
+| 问答 | 自由提问人、事、词、史，回答附引文、四库对照、人物卡与思考步骤 |
+| 查词 | 按词牌、意象、词句找词，向量 + 关键词双通道召回 |
+| 三阶导学 | 预览、精读、深究的递进引导，按诗教三阶组织 |
+| 意象对读 | 任选双词，自动找共同字眼取原句对读，解说只落在两句底本内 |
+| 随堂小测 | 意象、手法、辨原句三种题型，答案与干扰句均为站内原词句 |
+| 核对引文 | 逐卷核对史书引文与卷次，书卷可定位才判定 verified |
+| 争议辨析 | 遇「牵机药」类争议，按正史／笔记／一般看法三层作答并标注性质 |
+| 填词续写与评分 | 按当前词牌断句、平仄、押韵续写与打分，可换稿、采纳、撤销 |
+| 书法评鉴 | 上传临作照片，由视觉模型评阅（其余场景无需视觉模型） |
+| 吟诵点评 | 录音后从时长、停连、强弱等维度点评 |
+| 续句、回笺、分享 | 只化用站内已有词句，不新造；回笺带出处 |
+| 朗读 | 三通道降级：GLM-TTS → 本机语音 → 浏览器语音 |
+
+### 3.3 一次问答的完整流程
+
+1. **规范化与输入闸**：截断超长输入，内容安全词表与提示注入句式命中即拦，返回 `blocked`。
+2. **时间闸**：问 978 年以后的人与事直接明说不知道，不再进入检索。
+3. **史实卡注入**：命中人物时注入档案卡（写明关系、史实、出处、慎言点），约束模型不张冠李戴。
+4. **史事问题前置检索**：史事类问句先用本地四库检索并核对引文。
+5. **Agent 工具循环**：模型自主决定调哪件工具、调几次（默认最多 4 轮，`AGENT_ROUNDS` 可调 2—5），每轮调用渲染为「梦客查过」。
+6. **输出闸与事实核对**：敏感词打码；答案过事实闸（辈分、年份、死地葬地等）与年岁正向核对，违规则改写。
+7. **引文核对与四库对照**：抽取答案中点名的书卷并取原文；各库记法冲突时标出。
+8. **缓存与审计**：同问题再次提问命中缓存返回 `cached`；每次调用写入 `logs/guide.jsonl` 审计日志（已 Git 忽略）。
+
+### 3.4 后端工具（7 件）
 
 | 工具 | 干什么 | 主要参数 |
 | --- | --- | --- |
 | `search_poems` | 词库关键词检索 | `keyword` |
 | `get_poem_detail` | 取一首词的完整资料 | `slug` |
-| `get_timeline_event` | 查生平时间轴的一段（937—978b） | `key`（年份/段落键） |
-| `get_location` | 查行迹地图七站之一的人事 | `slug`（如 `bianjing`） |
+| `get_timeline_event` | 查生平时间轴的一段（937—978） | `key`（年份／段落键） |
+| `get_location` | 查行迹七站之一的人事 | `slug`（如 `bianjing`） |
 | `navigate_to` | 发「前往」动作卡，带读者跳页 | `page`、`label`、`anchor`/`spot` |
 | `search_history` | 本地四库语料分级检索 | `query`、可选 `book` |
 | `fetch_history_online` | 维基文库白名单抓卷，切块入索引后再答 | `query`、可选 `book`、`juan` |
 
-完整请求/响应字段见技术文档附录 A，工具的中文描述原文见 `supabase/functions/guide/index.ts` 的工具定义段。
+### 3.5 四库分级检索
 
----
+| 层 | 库别 | 书目 | 块数 | 用途 |
+| --- | --- | --- | --- | --- |
+| A | 正史 | 旧五代史、新五代史、资治通鉴、宋史、五代会要等 | 3371 | 向量 + 关键词，默认必查 |
+| B | 别史／杂史 | 陆游南唐书、马令南唐书、吴越备史、江表志、江南别录等 | 437 | 向量 + 关键词 |
+| C | 野史 | 南唐近事、江南野史、钓矶立谈等 | 141 | 仅野史类问题放开 |
+| D | 十国春秋 | 十国春秋 | 1110 | 只做关键词／交叉核对，不向量化 |
 
-## 四、环境配置
+### 3.6 边界与安全
 
-### 4.1 环境变量
+史实截止 978 年；模型不得编造词句与史实；回答里点了哪一卷才核对哪一卷；文创不卖、不标价、不导购；留言只上传读者点下的那一条；李煜自称「梦客」、第一人称用「我」。
 
-模板见 [`.env.example`](.env.example)，复制为 `.env.local` 后填写。`.env.local` 已在 `.gitignore` 中忽略。
+## 四、技术架构
 
-| 变量 | 必填 | 说明 |
+```text
+浏览器（多页静态站 + 原生 JS + Three.js）
+        │  same-origin fetch：POST /api/guide
+        ▼
+Node 服务（server/index.mjs，单进程、零第三方依赖）
+        ├── 静态托管：Range 请求、MIME、私有路径拦截、防目录穿越
+        └── /api/guide ──► supabase/functions/guide/index.ts（业务主体）
+                              ├── 输入闸（内容安全、注入检测、长度）
+                              ├── 事实闸与时间闸（辈分关系、年份、止于 978）
+                              ├── Agent 工具循环（7 工具，默认 4 轮）
+                              ├── 四库 RAG（余弦相似度 + 分级权重 + 关键词兜底）
+                              └── 引文核对 / 四库对照 / 争议辨析 / 人物卡
+        │
+        ▼
+模型服务：对话 deepseek-chat（OpenAI 兼容）、向量 embedding-3；本地 Ollama 可选
+```
+
+要点：
+
+- **同一份业务代码，本地与云端一致**：AI 逻辑全在 `supabase/functions/guide/index.ts`，Node 侧用极薄的 Deno 兼容壳（`globalThis.Deno` 的 `env`／`serve`）直接 `import` 同一文件，避免「本地能跑、线上走样」。
+- **零运行时依赖**：服务端只用 Node 内置模块，`npm install` 实际不装任何包。
+- **RAG 不引入向量数据库**：5059 块直接用内存索引 + 余弦相似度；向量索引首次检索时加载并常驻内存。
+- **静态托管细节**：媒体文件走 206 Range 分段响应（音频可拖动进度）；`/server`、`/scripts`、`/supabase`、`/tests`、`/logs` 与 `.env.local`、史料向量等私有路径一律不对外；防目录穿越。
+- **前端零 CDN**：Three.js 内置在 [`js/three.min.js`](js/three.min.js)，字体、图片、音频全部本地化；动态资源路径从 `document.currentScript.src` 推导，`file://` 直接双击也能浏览（AI 能力需要本地服务）。
+- **懒加载与降级**：三维回廊的构建包按需注入；动效全面尊重 `prefers-reduced-motion`；触屏、窄屏有独立版式。
+
+### 4.1 关键数据文件
+
+| 文件 | 规模 | 说明 |
 | --- | --- | --- |
-| `GUIDE_API_KEY` | 是 | 对话模型密钥（服务端专用） |
-| `GUIDE_API_BASE` | 是 | OpenAI 兼容接口地址，需支持 `function calling` |
-| `GUIDE_MODEL` | 否 | 对话模型名，缺省 `glm-4-flash`；线上使用 `deepseek-chat` |
-| `EMBED_API_KEY` | 否 | 向量模型密钥；缺省时退化为关键词检索 |
-| `EMBED_API_BASE` | 否 | 向量接口地址，模型固定 `embedding-3` |
-| `AGENT_ROUNDS` | 否 | Agent 工具轮数，2—5，缺省 4 |
-| `TTS_PROVIDER` | 否 | 设为 `glm` 时优先 GLM-TTS |
-| `PORT` | 否 | 监听端口，缺省 53422；云平台由平台注入 |
+| `data/liyu-data.json` | 30 KB | 22 首词、10 段时间轴、七站行迹 |
+| `data/facts.json` | 17 KB | 16 位人物与事件事实库 |
+| `data/vectors.json` | 555 KB | 22 首词的语义向量，支撑词作检索 |
+| `data/teaching/poem-meta.json` | 16 KB | 韵脚、手法、意象标注与诵读学案 |
+| `data/history/sources.json` | 15 MB | 470 卷史书全文与来源 |
+| `data/history/chunks.json` | 16 MB | 5059 个切块 |
+| `data/history/vectors.json` | 97 MB | 3949 条 2048 维向量（D 库不向量化） |
 
-### 4.2 依赖清单
+## 五、快速开始
 
-| 类别 | 依赖 | 说明 |
-| --- | --- | --- |
-| 运行时 | Node.js ≥ 22.18（推荐 22 LTS / 24） | 原生擦除 TypeScript 类型，直接 `import` `.ts` |
-| 服务端 | 无第三方包 | 仅 `node:http`、`node:fs`、`node:path` 等内置模块 |
-| 前端 | 原生 JS + Three.js（已内置 `js/three.min.js`） | 无需构建、无需 CDN |
-| 外部服务 | 对话模型、embedding 模型（OpenAI 兼容） | 未配置时站点仍可浏览，AI 降级 |
-
-> 注：`scripts/` 下的语料同步与向量化脚本只用于离线重建数据，不参与线上运行。
-
-### 4.3 本地运行
+要求 Node.js ≥ 22.18（推荐 22 LTS / 24，用于原生加载 TypeScript）。无需安装第三方依赖。
 
 ```powershell
-# 1) 准备密钥
+# 1) 准备密钥（浏览静态页面不需要密钥，AI 能力需要）
 copy .env.example .env.local
 # 编辑 .env.local，填入真实密钥
 
-# 2) 启动（Node 未加入 PATH 时用全路径）
+# 2) 启动
 node server/index.mjs
 # 或
 npm start
@@ -191,194 +199,214 @@ npm start
 # http://localhost:53422
 ```
 
----
+### 5.1 环境变量
 
-## 五、测试
+模板见 [`.env.example`](.env.example)，复制为 `.env.local` 后填写。`.env.local` 已被 Git 忽略，密钥绝不入库。
+
+| 变量 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `GUIDE_API_KEY` | 是 | 空 | 对话模型密钥（服务端专用） |
+| `GUIDE_API_BASE` | 是 | 智谱 OpenAPI 地址 | OpenAI 兼容接口地址 |
+| `GUIDE_MODEL` | 否 | `glm-4-flash` | 对话模型名，现网用 `deepseek-chat` |
+| `EMBED_API_KEY` | 否 | 空 | 向量模型密钥；缺省退化为关键词检索 |
+| `EMBED_API_BASE` | 否 | 智谱 OpenAPI 地址 | 向量接口地址，模型固定 `embedding-3` |
+| `AGENT_ROUNDS` | 否 | 4 | Agent 工具轮数（2—5） |
+| `TTS_PROVIDER` | 否 | 空 | 设为 `glm` 时优先 GLM-TTS 朗读 |
+| `PORT` | 否 | 53422 | 监听端口，云平台由平台注入 |
+| `LIYU_LOCAL_MODEL` | 否 | 空 | 填模型名即切到本机 Ollama，如 `qwen2.5:7b` |
+| `LIYU_LOCAL_BASE` | 否 | `http://127.0.0.1:11434` | Ollama 服务地址 |
+| `LOCAL_EMBED_BASE/KEY/MODEL` | 否 | 空 | 本地向量模型（本地模式默认关远程向量） |
+| `STUDIO_VISION_BASE/KEY/MODEL` | 否 | 空 | 本地 OpenAI 兼容视觉模型（书法评鉴用） |
+
+没有本地密钥但想临时浏览时，可设 `LIYU_REMOTE_GUIDE_URL` 指向远端 `/api/guide`，`scripts/start.ps1` 会自动配上比赛服务的默认地址。
+
+### 5.2 本地模型（离线演示，可选）
+
+默认配置走云端 DeepSeek + 智谱，不受本地模式影响。要在没有外网的环境演示，先自行安装 [Ollama](https://ollama.com/download) 并拉取模型：
 
 ```powershell
-# 单元测试：AI 后端纯逻辑（人格、闸门、检索、引文、争议判定等 136 个用例）
-node --test tests/ai-guide.test.ts
-
-# 冒烟测试：起服务后跑首页与 /api/guide
-node tests/smoke.mjs
+powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1                 # 默认 qwen2.5:7b
+powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1 -Model qwen2.5:3b -Port 53423
 ```
 
-线上实测（2026-11-17）：
+脚本流程：检测 Ollama（未安装给出安装提示）→ 未运行时后台拉起 `ollama serve` → 模型缺失时自动 `ollama pull` → 检查端口占用 → 只给本次进程设置 `LIYU_LOCAL_MODEL`／`LIYU_LOCAL_BASE`。它不修改 `.env.local`，建议用 `-Port 53423` 与联网版并行，互不干扰。
 
-| 检查项 | 结果 |
-| --- | --- |
-| 首页 `GET /` | 200，38.5 KB |
-| 静态资源 `js/ai-guide.js`、`data/liyu-data.json` | 200 |
-| `POST /api/guide` `search` | 命中 6 首词 |
-| `POST /api/guide` `ask` | `deepseek-chat` 正常作答 |
-| 史料引文 / 四库对照 | `citations` 1 条、`compare` 2 条，语料生效 |
+本地模式行为：无需对话密钥、超时放宽（前端请求超时 150 秒）、模型不支持 Function Calling 时自动降级为无工具直答、向量检索默认关闭并退回关键词／本地字库、视觉评鉴未配置时不依赖云端。仓库不随附模型权重，本地模式的协议适配已由模拟端点测试覆盖，真机推理质量取决于所选模型，7B 级模型在古汉语与严格 JSON 输出上弱于 deepseek-chat。
 
----
-
-## 六、部署（Railway）
+## 六、测试
 
 ```powershell
-# 1) 登录并建项目（首次）
+npm test          # 178 个单元与适配用例
+npm run test:smoke   # 冒烟测试：先起服务，再验证首页与 /api/guide
+```
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | --- | --- |
+| `tests/ai-guide.test.ts` | 140 | 人格、输入输出闸、时间闸、事实闸、史实卡、双通道检索、四库分层、引文核对、争议三层、缓存 |
+| `tests/teaching.test.ts` | 25 | 标注数据、诵读分句、三阶学案、随堂小测四题型、判题 |
+| `tests/guide-reading.test.mjs` | 3 | 对读链接定位、跨页指引 |
+| `tests/ci-writing.test.ts` | 8 | 十四词牌谱选取、断句平仄校验、续写与评分、本地校谱兜底 |
+| `tests/local-model.test.mjs` | 1 | 本地模型协议适配：工具调用、降级、评分回传 |
+| `tests/demo.test.mjs` | 1 | 仅在本机验证演示口令、文件访问范围、音视频分段和梦客接口 |
+| `tests/smoke.mjs` | 5 | 起服务后实测：语义检索、正常问答、违规拦截、注入拦截、缓存命中 |
+
+冒烟测试会真实调用 `deepseek-chat`，需要 `.env.local` 配好密钥；线上实测（2026-11-17）：首页 200、`search` 命中 6 首、`ask` 正常作答、引文 1 条、四库对照 2 条。
+
+## 七、部署
+
+本项目的向量检索在常驻 Node 进程中运行，语料约 130 MB。**课堂或评审临时演示可直接用本机，见 7.3**，无需容器、云服务器或上传语料。长期托管时再考虑能运行常驻进程并存放语料的环境。
+
+### 7.1 Railway（仓库已配置）
+
+[`railway.json`](railway.json) 已配好 Nixpacks 构建、`npm start`、健康检查 `/`、失败自动重启。上传遵守 [`.railwayignore`](.railwayignore)：排除 `.env.local`、`logs/`、缓存与 `dev/` 开发工程，但**必须包含** `data/history/`，否则引文与四库对照失效。
+
+```powershell
 railway login
 railway init --name yijiang-chunshui
 railway add --service web
-
-# 2) 写入服务变量（逐项，勿写进仓库）
-railway variables --set "GUIDE_API_KEY=..."
-railway variables --set "EMBED_API_KEY=..."
-
-# 3) 部署
+railway variables --set "GUIDE_API_KEY=..."    # 逐项写入服务变量，勿写进仓库
 railway up --service web
-
-# 4) 生成域名并绑定端口（必须与 PORT 一致）
-railway domain --service web
-railway domain update <domain-id> --port 53422
+railway domain --service web                   # 绑定域名，端口与 PORT 一致
 ```
 
-注意事项：
+注意：忽略规则里的目录名要写 `/functions/` 这种带前导斜杠的形式，否则会连带排除 `supabase/functions/`；平台只注入 `PORT`，服务端已按该变量监听。
 
-- 上传遵守 [`.railwayignore`](.railwayignore)：排除 `.env.local`、`node_modules/`、`logs/`、本地运行时产物，但**必须包含** `data/history/`，否则引文与四库对照失效。
-- 忽略规则中的目录名要写成 `/functions/` 这种带前导斜杠的形式，否则会连带排除 `supabase/functions/`，导致 AI 业务代码缺失、服务启动即退出。
-- 平台只需注入 `PORT`，服务端已按该变量监听。
+### 7.2 Docker 镜像（任意容器平台）
 
----
+仓库自带 [`Dockerfile`](Dockerfile) 与 [`.dockerignore`](.dockerignore)。语料不在 Git 里，构建前先打包：
 
-## 七、语料管线与数据重建
-
-线上运行不依赖这套脚本，只有改动语料时才需要在本机重跑。全部脚本读 `.env.local` 里的密钥，产物写回 `data/`。
-
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\package-history.ps1   # 生成 history.tar.gz（勿提交）
+docker build -t yijiang-chunshui .
+docker run -d --name yijiang -p 53422:53422 `
+  -e GUIDE_API_KEY=... -e GUIDE_API_BASE=... -e GUIDE_MODEL=deepseek-chat `
+  -e EMBED_API_KEY=... -e EMBED_API_BASE=... yijiang-chunshui
 ```
-维基文库 MediaWiki API                维基百科 / 搜狗百科
-        │ sync-history.mjs                    │ sync-facts.mjs / sync-sogou.mjs
-        ▼                                    ▼
-sources.json（470 卷全文）──切块──► chunks.json（5059 块）      facts.json
-        │ build-history-embeddings.mjs            │ build-embeddings.mjs
-        ▼                                         ▼
-history/vectors.json（3949×2048 维）        vectors.json（词库向量）
+
+镜像基于 `node:22-alpine`、零 npm 依赖，可直接用于腾讯云轻量应用服务器、腾讯云 CloudBase 云托管、Fly.io 或任何支持 Docker 的平台；建议实例内存 ≥ 512MB（向量索引常驻）。
+
+### 7.3 临时公网演示（本机 + Cloudflare 隧道）
+
+网站和四库在本机运行，访客通过 [Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) 的临时 HTTPS 网址访问。隧道免费、无需注册或购买域名；梦客使用的云模型仍按原有账户计费。
+
+Windows 下需有 Node.js 和 `cloudflared`。本机优先使用 `%LOCALAPPDATA%\Yijiang\cloudflared.exe`，其次查找系统 PATH。换电脑且没有客户端时可执行 `winget install --id Cloudflare.cloudflared -e`，安装后重新打开终端。项目根目录中可用：
+
+```powershell
+npm.cmd run demo:preview   # 仅在本机预演口令登录，不开隧道；按 Ctrl+C 退出
+npm.cmd run demo           # 正式分享；Windows 也可以双击 scripts\start-demo.bat
 ```
+
+1. 演示命令自动启动独立的本机服务，使用随机回环端口。无需先运行 `npm start`，也无需把日常开发端口 `53422` 暴露到公网。
+2. 等待客户端连接成功，把窗口中的 `https://…trycloudflare.com` 地址、用户名 `guest` 和本次随机口令交给评审。先在手机上关闭 Wi-Fi，用移动网络打开链接试一下。只在电脑上看到本机预览地址不代表已可从外网访问。
+3. 演示期间电脑须保持开机联网、避免休眠。按 **Ctrl+C** 停止本次服务和隧道。下次分享使用新网址和新口令，原有本机开发服务不受影响。
+
+演示模式只提供站点页面、前端资源、公开词库和同源 `POST /api/guide`。源码工程、内部文档、日志、密钥和四库原始文件不在开放范围内。接口请求体上限 2 MiB，沿用每个 IP 每分钟 20 次的限制。临时隧道只用于测试或演示，没有可用性保证；如长时间连不上，检查当前网络能否向外连接 7844 端口，或换手机热点再试。
+
+## 八、数据管线
+
+线上运行不依赖这些脚本，只有改动语料时才需要在本机重跑（需 `.env.local` 里的密钥）。全部脚本读密钥、产物写回 `data/`：
 
 | 脚本 | 作用 | 什么时候跑 |
 | --- | --- | --- |
-| `scripts/sync-history.mjs` | 抓维基文库史书全文并切块，支持 `--force` 重抓 | 增补书目的卷次时 |
-| `scripts/sync-facts.mjs` | 抓维基百科条目并入事实库 | 事实库要加条目时 |
-| `scripts/sync-sogou.mjs` | 搜狗百科条目补充抓取（按条目名传参） | 维基来源缺失时兜底 |
-| `scripts/build-history-embeddings.mjs` | 史料切块向量化，断点续跑，`--force` 重建 | `chunks.json` 变动后 |
+| `scripts/sync-history.mjs` | 抓维基文库史书全文并切块，`--rebuild` 可离线重分块 | 增补书目卷次时 |
+| `scripts/build-history-embeddings.mjs` | 史料切块向量化，断点续跑 | `chunks.json` 变动后 |
+| `scripts/sync-facts.mjs` | 抓维基百科条目并入事实库 | 事实库加条目时 |
+| `scripts/sync-sogou.mjs` | 搜狗百科条目兜底抓取 | 维基来源缺失时 |
 | `scripts/build-embeddings.mjs` | 词库向量化，已生成的只更新不重算 | 词作增改后 |
+| `scripts/start.ps1`、`scripts/start-local.ps1` | 本机启动／离线启动 | 随时 |
 
-两个注意点：`history/vectors.json` 约 97 MB，超过 GitHub 单文件 100 MB 的限制边缘，仓库通过 `.gitignore` 排除它，部署时由 `.railwayignore` 的否定规则带上；向量化按 8 条一批调用，上游不收数组时脚本自动退回逐条。
+注意：Node 26 的全局 `fetch` 连不上 Wikisource，同步脚本已改用 `node:https`；`data/history/vectors.json` 约 97MB，已由 `.gitignore` 排除，部署时由 `.railwayignore` 的否定规则带上；向量化按 8 条一批调用，上游不收数组时自动退回逐条。
 
----
+## 九、开发工程
 
-## 八、常见问题
+两个需要打包的前端模块收在 [`dev/`](dev/) 下，各自独立安装依赖（`npm install`），产出已提交到 `js/` 的构建文件。
 
-**Q：启动报 `ERR_UNKNOWN_FILE_EXTENSION` 或 TypeScript 相关错误？**
-Node 版本低于 22.18，不能原生加载 `.ts`。升级到 22.18+ 或 24+ 即可，`node -v` 先确认版本。
+### 9.1 文创展映 · [`dev/atelier/`](dev/atelier/)
 
-**Q：提示 `node 不是内部或外部命令`？**
-Node 没加入 PATH。Windows 下用 node.exe 的全路径调用，或把 Node 目录加到环境变量 PATH。
+React 19 + Vite 7 + Tailwind CSS 4 + framer-motion + GSAP。`npm run build` 产出 [`js/wenwu-build/atelier.js`](js/wenwu-build/atelier.js)（约 483KB）与 `atelier.css`；`products.js` 定义六件器物，`sequence.js` 用滚动位置驱动预渲染序列帧展映。文创页只用构建产物，不依赖工程目录。
 
-**Q：端口 53422 被占用？**
-在 `.env.local` 里改 `PORT=其他端口`，云端不用改，平台会自己注入。
+### 9.2 书法回廊 · [`dev/gallery/`](dev/gallery/)
 
-**Q：不填 `EMBED_API_KEY` 能用吗？**
-能。语义检索退化为关键词匹配，问答与浏览不受影响，只是召回不再理解同义表达。
+React 19 + React Three Fiber + drei + three 0.187 + three-mesh-bvh + Vite 8。
 
-**Q：不填 `GUIDE_API_KEY` 呢？**
-站点正常浏览，AI 侍读不可用；若配了 `LIYU_REMOTE_GUIDE_URL`，请求会转发到该远端服务。
+- `npm run build` 产出 [`js/ink-build/hall.js`](js/ink-build/hall.js)（约 1.3MB）与 `hall-local.js`（内嵌贴图基带，供 `file://` 离线浏览）。源码按模块拆分：`architecture`（回廊结构）、`rain`（雨与水洼）、`sky/dusk/mist`（晚霞云雾）、`maples/geese/duckweed/lotus`（植被动态）、`occlusion`（烘焙遮挡）、`film`（后期）等。
+- `npm run export` 生成根目录 [`墨迹回廊.html`](墨迹回廊.html) 单文件离线版（代码、图片、书帖预览全部内嵌，约 9.8MB）。
 
-**Q：第一次启动或第一次提问感觉慢？**
-97 MB 的向量索引在首次检索时加载并常驻内存，之后即走内存余弦比对；线上单实例常驻后无此问题。
-
-**Q：线上 AI 返回 500？**
-先查 Railway 服务变量是否配全（`GUIDE_API_KEY`、`GUIDE_API_BASE`），再看平台日志里的业务审计行；本地可先用 `node tests/smoke.mjs` 复现。
-
-**Q：朗读没声音？**
-朗读按 GLM-TTS → 本机语音 → 浏览器语音三通道降级。服务器通常没有本机语音，会落到浏览器语音；本地 Windows 若也无声，检查系统 TTS 语音包。
-
-**Q：哪些东西绝不能提交？**
-`.env.local`（密钥）、`logs/`、`data/history/`（大文件，已忽略）、压缩包与安装包。提交前先 `git status` 看一眼，按文件添加，不要 `git add -A`。
-
----
-
-## 九、团队信息
-
-| 项目 | 内容 |
-| --- | --- |
-| 赛事 | 传智杯 · AI WEB 网页开发挑战赛 |
-| 参赛方向 | RAG 知识问答系统（主）／AI Agent 智能助手（兼具） |
-| 团队名称 | 前端要秃头（团队编号 44071，B 组，3 人） |
-| 所属院校 | 四川工商学院（眉山校区） |
-| 指导老师 | 邱敏 |
-| 队长 | 胡建铭（参赛编号 2084908，计算机科学与技术，本科） |
-| 队员 | 文骏豪、雷吴玲 |
-| 联系邮箱 | sc159515@qq.com |
-| 分工 | 胡建铭：独立完成项目设计与全部开发（选题与史料整理、前端页面、AI 侍读 RAG/Agent、服务端、部署、技术文档）；雷吴玲：提供前端修改建议与 DeepSeek API |
-
----
+站点自身（`pages/`、`css/`、`js/` 其余文件）不需要任何构建步骤；改完这两个工程后重新构建即可，构建输出与站点现网一致。
 
 ## 十、目录结构
 
-```
+```text
 一江春水/
 ├── index.html                 首页
 ├── pages/                     8 个子页面
-├── css/style.css              全局样式与响应式（3100+ 行）
-├── js/
-│   ├── script.js              首页场景、印章、抽屉、朗读降级
-│   ├── ai-guide.js            AI 侍读交互（ask/search/compose/interpret/reply/share/speak）
-│   ├── map-textures.js        地图纹理数据
-│   └── three.min.js           Three.js 运行时（本地化，零 CDN）
-├── assets/                    字体、图像、音频、视频（约 130 MB）
-├── data/                      词库、事实库、四库语料与向量
-├── server/index.mjs           静态托管 + /api/guide + Deno 兼容壳
+│   ├── story.html             叙事 · 南唐卷首（纸伞开场）
+│   ├── life.html              江山旧梦（937—978 时间轴）
+│   ├── wanxiang.html          帘外余音（意象与人物）
+│   ├── learn.html             词学书斋（书库/书法/填词/吟诵）
+│   ├── map.html               水墨行迹（三维地图）
+│   ├── wenwu.html             文创雅集（概念器物）
+│   ├── finale.html            春水长流（终幕）
+│   └── jianyu.html            笺语墙
+├── css/                       全局样式与各馆样式
+│   ├── style.css              全局样式与响应式（2300+ 行）
+│   ├── portal.css、moon-scroll.css   首页序章与月光滚动
+│   ├── ci-*.css               书架、读词、吟诵、填词工作台
+│   ├── ink-*.css              书法展厅与回廊
+│   ├── study*.css             书斋大厅与分步引导
+│   └── guide/                 梦客面板（companion.css、cards.css）
+├── js/                        站点脚本（全部原生 JS，零构建）
+│   ├── script.js              共用脚本与首页舞台（3100+ 行）
+│   ├── ai-guide.js            AI 梦客交互（1700+ 行）
+│   ├── guide/                 context/reading/compare/quiz 三阶导学
+│   ├── ci-*.js、studio.js      书架、读词、吟诵、填词工作台
+│   ├── ink-*.js               书法画廊、回廊加载、习帖数据
+│   ├── ink-build/、wenwu-build/   dev/ 工程的构建产物
+│   ├── map-textures.js        水墨地图预生成纹理
+│   └── three.min.js           Three.js 运行时（本地化）
+├── assets/                    字体、图像、音频、视频（本地化，无 CDN）
+├── data/                      词库、事实库、教学标注、四库语料与向量
+├── server/
+│   ├── index.mjs              静态托管 + /api/guide + Deno 兼容壳
+│   └── demo.mjs               临时演示的口令验证、资源范围与隧道管理
 ├── supabase/
-│   ├── functions/guide/index.ts   AI 业务主体（3300+ 行 TypeScript）
-│   ├── schema.sql             早期表结构留档
-│   └── config.toml            平台配置留档
-├── scripts/                   语料同步与向量化（离线，不参与线上运行）
-├── tests/                     136 个单元用例 + 冒烟脚本
+│   └── functions/guide/       index.ts（AI 主体）、teaching.ts、ci-writing.ts
+├── scripts/                   语料同步、向量化与启动脚本
+├── tests/                     178 个用例 + 冒烟脚本
+├── dev/                       两个需打包的开发工程
 ├── docs/                      技术文档 PDF 与 HTML 源文件
 ├── .env.example               环境变量模板（无真值，可提交）
-├── .railwayignore             云端上传忽略规则
-├── railway.json               Railway 构建与启动配置
-└── package.json               仅 start 脚本，零依赖
+├── .railwayignore、railway.json   云端上传与部署配置
+└── package.json               零依赖，start / test 脚本
 ```
 
----
+## 十一、内容立场
 
-## 十一、声明
+| 原则 | 做法 |
+| --- | --- |
+| 史实优先 | 叙事截止 978 年；无据时明确回答「史料未载」 |
+| 出处可查 | 回答点了哪一卷，才核对并展示哪一卷原文 |
+| 争议分层 | 正史／笔记／一般看法三层作答并标注性质 |
+| 文创克制 | 概念陈列：不卖、不标价、不导购、无购买入口 |
+| 隐私克制 | 留言只上传读者点下的那一条 |
 
-### 11.1 内容与数据
+## 十二、常见问题
 
-### 11.1 内容与数据
+- **启动报 `ERR_UNKNOWN_FILE_EXTENSION`？** Node 低于 22.18，不能原生加载 `.ts`，升级即可。
+- **端口 53422 被占用？** 在 `.env.local` 里改 `PORT`，云端由平台注入。
+- **不填向量密钥？** 检索退化为关键词匹配，问答不受影响。
+- **不填对话密钥？** 站点正常浏览，AI 侍读不可用；配了 `LIYU_REMOTE_GUIDE_URL` 会转发到远端服务。
+- **本地模型未启动的提示？** 先运行 Ollama，或执行 `scripts/start-local.ps1`（会检查、拉起并拉取模型）。
+- **朗读没声音？** 依次走 GLM-TTS → 本机语音 → 浏览器语音，服务器端通常落到浏览器语音；本地 Windows 检查系统 TTS 语音包。
+- **第一次提问慢？** 97MB 向量索引首次检索时加载进内存，之后常驻走内存余弦比对。
+- **音乐没有跨页续播？** 续播依赖同源服务与 `sessionStorage`；直接双击 `file://` 打开时部分能力（AI、续播）需要本地服务。
+- **线上 AI 返回 500？** 先查 Railway 服务变量是否配全，再看平台日志里的业务审计行；本地用 `npm run test:smoke` 复现。
+- **哪些东西绝不能提交？** `.env.local`（密钥）、`logs/`、`data/history/`（大文件）、压缩包与安装包；提交前先 `git status` 按文件添加，不要 `git add -A`。
 
-- 站内所有词作、史实引用均来自公开古籍语料，仅用于研究与展示。
-- 文创页为概念设计，不构成任何商品或服务要约。
-- AI 生成的文本内容仅供阅读辅助，涉及史实处请以原典为准。
+## 十三、赛事与团队
 
-### 11.2 素材来源与版权
+传智杯 · AI WEB 网页开发挑战赛，主选方向「RAG 知识问答系统」，兼具「AI Agent 智能助手」。团队「前端要秃头」（编号 44071，B 组），来自四川工商学院（眉山校区），指导老师邱敏；队长胡建铭（参赛编号 2084908），队员文骏豪、雷吴玲。联系邮箱 sc159515@qq.com。
 
-本站为学生竞赛作品，所用第三方素材按来源如实声明如下：
+## 十四、版权与素材声明
 
-**图片**
-
-- 部分配图来自互联网公开渠道，涉及游戏《燕云十六声》《忘川风华录》、电视剧《庆余年》、戏曲《天上人间李后主》的相关画面，其著作权归原权利人所有；
-- 部分配图来自 Unsplash、Pexels、Pixabay 等免费图库，具体授权范围以各平台原始协议为准；
-- 部分配图由 AI 图像生成工具创作，在此统一作 AIGC 内容标识。
-
-**视频**
-
-- 站内全部视频片段均取自游戏《燕云十六声》的pv画面，由作者自行剪辑、调色并配合页面叙事重新编排；不包含游戏原始完整流程，片段本身不独立传播、不用于任何商业用途，相关著作权归原权利人所有。
-
-**使用性质与侵权处理**
-
-- 上述第三方素材仅用于本作品的非商业竞赛展示、教学与评审交流，不单独售卖，不嵌入任何付费产品或服务；
-- 如相关权利人认为本站内容存在侵权，请通过邮箱 sc159515@qq.com 联系，核实后将在 48 小时内删除或替换对应素材。
-
-### 11.3 AI 辅助开发
-
-开发过程使用 AI 编程助手辅助生成样板代码与文档初稿；系统架构、提示词与人格设定、四库分级规则、全部业务代码的审查修正、测试与部署均由作者人工完成，AI 生成的内容逐条经人工核对，史实一律以原典校验。
-
-### 11.4 浏览器兼容
-
-支持 Chrome / Edge / Firefox / Safari 的近两年版本，行迹地图依赖 WebGL；移动端做了响应式适配，不支持 IE。
+本站为学生竞赛作品，第三方素材按来源如实声明：部分配图来自互联网公开渠道（涉及游戏《燕云十六声》《忘川风华录》、电视剧《庆余年》、戏曲《天上人间李后主》的画面）与 Unsplash、Pexels、Pixabay 等图库，部分配图由 AI 图像生成工具创作并作 AIGC 标识；站内视频片段均取自《燕云十六声》宣传片，由作者剪辑调色配合页面叙事，不独立传播、不用于商业用途。上述素材仅用于非商业竞赛展示、教学与评审交流，如相关权利人认为存在侵权，请通过 sc159515@qq.com 联系，核实后将在 48 小时内删除或替换。
