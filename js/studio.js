@@ -281,7 +281,8 @@ function localReview(){
 }
 
 $('review').onclick=async()=>{
-  const controller=new AbortController();request=controller;const timer=setTimeout(()=>controller.abort(),48000);
+  // 本地模型评分可能要等首轮加载；放宽到两分半，云端响应速度不变。
+  const controller=new AbortController();request=controller;const timer=setTimeout(()=>controller.abort(),150000);
   try{
     let message=take?.report;
     if(kind==='brush'){

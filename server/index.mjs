@@ -32,6 +32,20 @@ if (!process.env.GUIDE_API_KEY && process.env.ZHIPU_API_KEY) {
   process.env.GUIDE_API_KEY = process.env.ZHIPU_API_KEY;
 }
 
+// ---------- 本地模型开关（可选，不影响云端配置） ----------
+// 在 .env.local 或启动命令行里设置 LIYU_LOCAL_MODEL=模型名（如 qwen2.5:7b），
+// 即把对话端点切到本机 Ollama（默认 http://127.0.0.1:11434）；不设置则完全沿用
+// GUIDE_API_BASE / GUIDE_API_KEY / GUIDE_MODEL 的联网配置，线上部署不受任何影响。
+const localModel = (process.env.LIYU_LOCAL_MODEL || "").trim();
+if (localModel) {
+  const rawBase = (process.env.LIYU_LOCAL_BASE || "http://127.0.0.1:11434").trim().replace(/\/+$/, "");
+  process.env.GUIDE_API_BASE = /\/v1$/.test(rawBase) ? rawBase : `${rawBase}/v1`;
+  process.env.GUIDE_API_KEY = "ollama";
+  process.env.GUIDE_MODEL = localModel;
+  process.env.GUIDE_PRO_MODEL = localModel;
+  console.log(`本地模型模式：${process.env.GUIDE_API_BASE} · ${localModel}（未配置视觉模型时照片评鉴仍按云端/待配置处理）`);
+}
+
 const PORT = Number(process.env.PORT || 53422);
 
 // ---------- Deno 兼容壳：让 index.ts 原样跑在 Node 上 ----------

@@ -416,7 +416,8 @@
     if (!practice || continueButton.disabled || pending) return;
     const sent = fields();
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 65000);
+    // 本地模型续写首轮要加载权重，给足两分半；云端仍会很快返回。
+    const timer = setTimeout(() => controller.abort(), 150000);
     pending = controller;
     proposal = null;
     q('#cw-preview-title').textContent = `《${practice.tune.name}》· ${scopes[practice.part]}`;

@@ -1,8 +1,8 @@
-<!-- 一梦江愁 · 李煜词境 — 终幕页 / finale.html -->
+<!-- 一梦江愁 · 李煜词境 — 春水长流页 / finale.html -->
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<!-- 基础 meta：终幕页为暗色基调 -->
+<!-- 基础 meta：春水长流页为暗色基调 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101917">
@@ -10,24 +10,24 @@
   <meta name="description" content="人间一梦，到此收帆。李煜词境的最后一幕——梦到这里，江山就远了；他把一生写进词里，剩下的，交给读的人。">
   <meta property="og:site_name" content="一梦江愁·李煜词境">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="终幕｜一梦江愁·李煜词境">
+  <meta property="og:title" content="春水长流｜一梦江愁·李煜词境">
   <meta property="og:description" content="人间一梦，到此收帆。梦到这里，江山就远了。他把一生写进词里，剩下的，交给读的人。">
   <meta property="og:image" content="../assets/image/listen-recitation-background.jpg">
   <meta property="og:locale" content="zh_CN">
-  <title>终幕｜一梦江愁·李煜词境</title>
+  <title>春水长流｜一梦江愁·李煜词境</title>
 <!-- 全站样式 -->
 <!-- 尽早给 <html> 挂 finale-js：CSS 靠它启用滚动叙事；无 JS 时不加，内容直接可见 -->
-  <link rel="stylesheet" href="../css/style.css?v=narrative2">
+  <link rel="stylesheet" href="../css/style.css?v=narrative5">
   <script>document.documentElement.classList.add("finale-js");</script>
 <!-- 全站脚本 -->
-  <script src="../js/script.js?v=narrative2" defer></script>
+  <script src="../js/script.js?v=narrative5" defer></script>
   <!-- 梦客须在各页的路由脚本之后读取当前读到的卷目。 -->
   <link rel="stylesheet" href="../css/guide/companion.css?v=2">
-  <script defer src="../js/guide/context.js?v=companion2"></script>
+  <script defer src="../js/guide/context.js?v=companion3"></script>
   <script defer src="../js/guide/reading.js?v=companion1"></script>
   <script defer src="../js/guide/compare.js?v=companion2"></script>
   <script defer src="../js/guide/quiz.js?v=companion2"></script>
-  <script defer src="../js/ai-guide.js?v=companion2"></script>
+  <script defer src="../js/ai-guide.js?v=companion3"></script>
   <script src="../js/mode.js?v=f1" defer></script>
 </head>
 <!-- body 挂 finale-page：CSS 换暗色整页底色与顶栏 -->
@@ -39,7 +39,7 @@
     <a class="brand" href="../index.html"><span class="brand-seal">煜</span><span>一梦江愁<small>李煜词境 · 南唐旧梦</small></span></a>
     <button class="menu-toggle" aria-label="打开导航" aria-expanded="false">☰</button>
     <nav class="main-nav" aria-label="主导航">
-      <a href="story.html">南唐卷首</a><a href="life.html">江山旧梦</a><a href="wanxiang.html">帘外余音</a><a class="active" href="finale.html" aria-current="page">终幕</a>
+      <a href="story.html">南唐卷首</a><a href="life.html">江山旧梦</a><a href="wanxiang.html">帘外余音</a><a class="active" href="finale.html" aria-current="page">春水长流</a>
     </nav>
     <div class="sound-controls"><button class="sound-toggle" type="button" aria-label="关闭背景音乐" aria-pressed="true"><span class="sound-icon">♫</span><span class="sound-status">音乐开启</span></button><label class="volume-control"><span class="visually-hidden">背景音乐音量</span><input class="volume-slider" type="range" min="0" max="1" step="0.01" value="0.6"></label></div>
     <a class="home-back" href="../index.html" aria-label="回到首页"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span class="home-back-long">回到首页</span><span class="home-back-short" aria-hidden="true">首页</span></a>
@@ -49,7 +49,7 @@
 <!-- 外层保留原生滚动，点击续读和键盘推进也使用同一进度。 -->
     <div class="finale-scroll">
 <!-- 吸顶舞台 -->
-      <section class="finale-stage" aria-label="终幕">
+      <section class="finale-stage" aria-label="春水长流">
 <!-- 装饰层：明月（右上）/ 远山·中山·岸苇（repeat-x 视差层）/ 泊船 / 远雁 / 巨字「梦」美术图 / 三团雾感 -->
         <span class="finale-moon" aria-hidden="true"></span>
         <span class="finale-hill far" aria-hidden="true"></span>
@@ -64,7 +64,7 @@
         <span class="finale-mist mist-c" aria-hidden="true"></span>
 <!-- 居中文案：眉题 / 两行标题 / 三行结语 / 按钮组 -->
         <div class="finale-inner">
-          <span class="finale-kicker">EPILOGUE · 终幕</span>
+          <span class="finale-kicker">EPILOGUE · 春水长流</span>
           <h1 class="finale-title"><span class="finale-line">人间一梦，</span><span class="finale-line"><em>到此收帆。</em></span></h1>
 <!-- 金墨笔锋线：pathLength=1 配合 CSS 描边进度（进度 35% 起描） -->
           <svg class="finale-stroke" viewBox="0 0 220 18" aria-hidden="true"><path pathLength="1" d="M2 12 C42 4 73 16 112 9 S178 4 218 8"/></svg>
@@ -76,7 +76,7 @@
             <a class="finale-again text-link" href="story.html">重读南唐卷首 ↩</a>
           </div>
           <p class="finale-signoff"><span class="finale-line">梦外，灯还亮着，词还在。</span></p>
-<!-- 终幕行内分享：不占侧栏，收在结语之下 -->
+<!-- 春水长流行内分享：不占侧栏，收在结语之下 -->
           <div class="share-inline finale-share" aria-label="分享词境">
             <button type="button" class="share-inline-btn" data-share="link">复制链接</button>
             <button type="button" class="share-inline-btn" data-share="system" hidden>系统分享</button>
@@ -94,6 +94,6 @@
       </section>
     </div>
   </main>
-<!-- 终幕主题曲（循环播放；finale-theme.mp3 为新增资源） -->
+<!-- 春水长流主题曲（循环播放；finale-theme.mp3 为新增资源） -->
   <audio class="finale-audio" src="../assets/audio/finale-theme.mp3" preload="auto"></audio>
 </body></html>

@@ -162,7 +162,7 @@
       ],
     },
     finale: {
-      name: "终幕",
+      name: "春水长流",
       greet: "梦到这里就醒了。还有想问的，最后问吧。",
       lead: "梦到这里，江山就远了。最后想问什么，都可以。",
       chips: ["用一句话总结这场梦", "你最想留下的是什么", "如果重来一次会怎样"],
@@ -1023,7 +1023,8 @@
     const response = await fetch(ENDPOINT, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...payload, page: scene.label, sessionId }),
-      signal: AbortSignal.timeout(60000),
+      // 本地模型首轮加载较慢，留足等待；云端一般两三秒即回，不受影响。
+      signal: AbortSignal.timeout(150000),
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "梦客暂未应答，请稍后再试。");

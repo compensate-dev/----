@@ -261,6 +261,28 @@ textarea::placeholder{color:#9aa297}
 .chapter-jump:is(:hover,:focus-visible) svg,.chapter-shortcut:is(:hover,:focus-visible) span{translate:0 4px}
 .chapter-shortcut{gap:.4em;font-size:clamp(16px,1.23vw,20px);text-decoration:underline;text-underline-offset:.45em;text-decoration-color:#e9cf956b}
 .chapter-shortcut:is(:hover,:focus-visible){text-decoration-color:currentColor}
+.chapter-trail{
+  position:relative;display:inline-flex;align-items:center;gap:.7em;min-height:48px;
+  padding:.5em 1em .5em .62em;border-radius:2px;color:#fff3d9;text-decoration:none;
+  background:linear-gradient(135deg,#9e402a,#732c1b 72%);border:1px solid rgba(243,214,162,.66);
+  box-shadow:0 5px 22px rgba(84,29,16,.42),inset 0 0 0 1px rgba(255,236,202,.18);
+  transition:background .25s,transform .25s,box-shadow .25s;animation:chapter-trail-beacon 3s ease-out 2
+}
+.chapter-trail:hover,.chapter-trail:focus-visible{
+  background:linear-gradient(135deg,#b04a31,#81321f 72%);transform:translateY(-2px);
+  box-shadow:0 9px 26px rgba(84,29,16,.5),inset 0 0 0 1px rgba(255,236,202,.26)
+}
+.chapter-trail-seal{
+  display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:4px;
+  background:#f6ecd5;color:#8f3824;font:18px/1 "Xuandong Kaishu",var(--serif);letter-spacing:0;
+  transform:rotate(-2deg);box-shadow:inset 0 0 0 1px rgba(138,58,38,.42)
+}
+.chapter-trail-copy{display:flex;flex-direction:column;gap:1px;text-align:left}
+.chapter-trail-copy b{font:normal clamp(16px,1.28vw,21px)/1.25 "Xuandong Kaishu",var(--serif);letter-spacing:.1em}
+.chapter-trail-copy small{font:10.5px/1.4 var(--sans);letter-spacing:.12em;color:#efd2a1}
+.chapter-trail-arrow{font-size:1.05em;color:#f3d59e;transition:translate .22s}
+.chapter-trail:is(:hover,:focus-visible) .chapter-trail-arrow{translate:3px -2px}
+@keyframes chapter-trail-beacon{0%,100%{box-shadow:0 5px 22px rgba(84,29,16,.42),0 0 0 0 rgba(241,194,116,.48);}55%{box-shadow:0 5px 22px rgba(84,29,16,.42),0 0 0 8px rgba(241,194,116,0);}}
 .chapter-dates{font:clamp(16px,1.1vw,20px) "Times New Roman",serif;letter-spacing:.18em;color:#f3dba9;font-variant-numeric:lining-nums tabular-nums}
 .narrative .subhero :focus-visible{outline:2px solid #f9da99;outline-offset:4px}
 /* 月色故人页 · 生平长栏（story）：中缝花纹饰 + 两栏导语 + 底图滚动视差 */
@@ -1017,6 +1039,15 @@ button:not(.book-open-button):active,.button:active{translate:0 1px}
   .timeline-count{font-size:13px;letter-spacing:.04em}
   .life-page .map-tab{font-size:0;padding:7px 2px;gap:0}
   .life-page .map-tab .map-tab-seal{font-size:14px}
+  .chapter-entries{flex-wrap:wrap;row-gap:12px}
+  .chapter-dates{order:2}
+  .chapter-trail{order:3;flex:1 1 100%;justify-content:center;min-height:54px;padding-block:.6em}
+  .life-page .map-hint{left:12px;right:12px;top:auto;bottom:84px;width:auto;padding:12px 14px 11px;translate:0 12px}
+  .life-page .map-hint.is-in{translate:0 0}
+  .life-page .map-hint::after{display:none}
+  .life-page .map-hint-kicker{display:none}
+  .life-page .map-hint strong{margin:0 0 3px;font-size:20px}
+  .life-page .map-hint p{margin:0 0 8px;font-size:12px;line-height:1.6}
   .life-page .ai-guide-seal{width:44px;height:44px}
   .life-page .ai-guide-root{bottom:14px;right:68px}
   .life-page .back-to-top{bottom:14px;right:14px}
@@ -1833,9 +1864,27 @@ body.home-page.stage-mode .share-inline-foot .share-inline-btn{font-size:10px;pa
 /* 初始位移 140% 隐藏于右缘之外，脚本延时挂 .is-in 后滑入——即「跳出」出场 */
 .map-tab.is-in{transform:translateY(-50%)}
 .map-tab:hover{background:#9d452c;transform:translateY(-50%) translateX(-3px)}
+.map-tab.is-hinting{animation:map-tab-beacon 1.6s ease-in-out 4}
+@keyframes map-tab-beacon{0%,100%{box-shadow:0 0 0 0 rgba(241,194,116,0)}45%{box-shadow:0 0 0 8px rgba(241,194,116,.32),0 8px 24px rgba(83,26,14,.5)}}
 .map-tab .map-tab-seal{writing-mode:horizontal-tb;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;background:#f2ecdd;color:#8a3a26;font-size:12px;letter-spacing:0;box-shadow:inset 0 0 0 1px rgba(138,58,38,.45)}
 body.map-page .map-tab{display:none}
-@media(max-height:720px){.map-tab{top:auto;bottom:306px;transform:translateX(140%)}.map-tab.is-in{transform:none}}
+.map-hint{
+  position:fixed;right:116px;top:calc(50% - 128px);z-index:61;width:min(252px,calc(100vw - 138px));
+  padding:15px 16px 14px;border:1px solid #c8a878;border-radius:6px;
+  background:linear-gradient(160deg,#fbf4e4,#f1e4c9);color:#29423b;
+  box-shadow:0 14px 36px rgba(10,28,25,.34),inset 0 0 0 1px rgba(255,252,243,.7);
+  opacity:0;translate:14px -50%;pointer-events:none;transition:opacity .35s ease,translate .35s ease
+}
+.map-hint.is-in{opacity:1;translate:0 -50%;pointer-events:auto}
+.map-hint-kicker{display:block;font:10.5px/1.4 var(--sans);letter-spacing:.22em;color:#9a6b42}
+.map-hint strong{display:block;margin:2px 0 4px;font:22px/1.3 "Xuandong Kaishu",var(--serif);letter-spacing:.12em;color:#243f38}
+.map-hint p{margin:0 0 11px;font:13px/1.75 var(--serif);color:#46574f}
+.map-hint-go{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:2px;background:#8f3a26;color:#fff3dc;font:15px/1.2 "Xuandong Kaishu",var(--serif);letter-spacing:.08em;transition:background .2s}
+.map-hint-go:hover{background:#a6462e}
+.map-hint-close{position:absolute;top:7px;right:9px;width:26px;height:26px;border-radius:50%;color:#7c6a52;font-size:18px;line-height:1;transition:background .2s,color .2s}
+.map-hint-close:hover{background:#e7d7b8;color:#593a26}
+.map-hint::after{content:"";position:absolute;right:-7px;top:50%;width:12px;height:12px;translate:0 -50%;rotate:45deg;background:#f3e7d0;border-top:1px solid #c8a878;border-right:1px solid #c8a878}
+@media(max-height:720px) and (min-width:761px){.map-tab{top:auto;bottom:306px;transform:translateX(140%)}.map-tab.is-in{transform:none}.map-hint,.map-hint.is-in{top:auto;bottom:326px;translate:0 0}}
 /* 纸片 3D 云游舞台（Three.js） */
 @keyframes map-pulse{0%{transform:scale(.5);opacity:.9}80%{transform:scale(1.7);opacity:0}100%{opacity:0}}
 .stage3d{position:relative;height:clamp(560px,78vh,820px);border:1px solid rgba(122,84,58,.28);border-radius:4px;overflow:hidden;background:#f1ecdd;box-shadow:0 18px 44px rgba(47,59,50,.14);cursor:grab;touch-action:none}

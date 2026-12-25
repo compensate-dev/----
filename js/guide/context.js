@@ -13,7 +13,7 @@
   const shelf = study('吟诵书架', 'voice');
   const life = link('江山旧梦', 'life.html#timeline');
   const map = link('水墨行迹', 'map.html');
-  const finale = link('入终幕', 'finale.html');
+  const finale = link('赴春水长流', 'finale.html');
   const wall = link('去笺语墙', 'jianyu.html');
   const archive = link('器物图录', 'wenwu.html#cong-ci-dao-wu');
 
@@ -201,7 +201,7 @@
 
   const sections = {
     index: portal, story, life: timeline, map: journey, wanxiang: echo, learn, wenwu: objects,
-    finale: () => scene('end', '终幕', ['「梦」在李煜词中有哪些含义？', '从《破阵子》到《虞美人》，写法有何不同？'], [wall, shelf]),
+    finale: () => scene('end', '春水长流', ['「梦」在李煜词中有哪些含义？', '从《破阵子》到《虞美人》，写法有何不同？'], [wall, shelf]),
     jianyu: () => scene('wall', '笺语墙', ['李煜有哪些词句写思念？请注明出处。', '哪几首词写过离别？'], [readPoem(qing), finale]),
   };
 

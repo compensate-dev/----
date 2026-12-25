@@ -100,7 +100,7 @@ export const HISTORY_TOPICS = [
 // 这些原本不在白名单里，「带我去看看」「打开地图」被封成无关话题，导引直接失效。
 export const SITE_TOPICS = [
   "首页", "书封", "开场", "五幕", "页面", "站内", "导航", "导览", "带路", "地图", "足迹",
-  "时间轴", "年表", "生平叙事", "南唐卷首", "江山旧梦", "帘外余音", "水墨行迹", "终幕", "笺语墙",
+  "时间轴", "年表", "生平叙事", "南唐卷首", "江山旧梦", "帘外余音", "水墨行迹", "春水长流", "终幕", "笺语墙",
   "词学书斋", "书法展厅", "吟诵书架", "填词写作", "文创雅集",
   "怎么用", "如何使用", "能做什么", "你会什么", "有什么功能", "功能", "帮助", "指南", "教程",
   "你好", "您好", "在吗", "谢谢", "再见", "你是谁", "介绍一下",
@@ -109,7 +109,7 @@ export const SITE_TOPICS = [
 // 站内导引句式：不点名页面也能识别（「带我去看看」「打开地图」「切换到年表」）
 export const NAV_PATTERNS = [
   /带(我|你)?(去|到|看看|看)/,
-  /(去|到|打开|切换到|逛逛|看看)[^。！？\n]{0,10}(页|地图|时间轴|年表|卷首|旧梦|余音|行迹|终幕|笺语墙|书斋|书架|吟诵|填词|书法|文创|站)/,
+  /(去|到|打开|切换到|逛逛|看看)[^。！？\n]{0,10}(页|地图|时间轴|年表|卷首|旧梦|余音|行迹|春水长流|终幕|笺语墙|书斋|书架|吟诵|填词|书法|文创|站)/,
   /(怎么用|如何使用|能做什么|你会什么|有什么功能|你是谁|介绍一下)/,
 ];
 
@@ -262,11 +262,18 @@ const jsonResponse = (data: unknown, status = 200): Response =>
 
 // 服务端密钥：只存在于服务端环境变量，绝不下发到浏览器
 // 现在是纯 Node 部署（本地或自建服务器），全部模型能力统一走智谱，不再依赖火山
+const isLocalEndpoint = (base: string): boolean =>
+  /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?::\d+)?(?:\/|$)/i.test(base);
 const EXTERNAL_KEY = readEnv("GUIDE_API_KEY");
 const EXTERNAL_BASE = readEnv("GUIDE_API_BASE") || "https://open.bigmodel.cn/api/paas/v4";
-// 向量接口独立配置：对话与向量允许不同供应商（如对话走 DeepSeek、向量仍走智谱）
-const EMBED_KEY = readEnv("EMBED_API_KEY") || EXTERNAL_KEY;
-const EMBED_BASE = readEnv("EMBED_API_BASE") || EXTERNAL_BASE;
+// 对话端点在本机（Ollama / LM Studio 等）即本地模式：可无密钥、放宽超时，并默认不联网取向量。
+// 云端模式（默认，DeepSeek / 智谱）下这些分支都不启用，行为与原来保持一致。
+const LOCAL_MODEL = isLocalEndpoint(EXTERNAL_BASE);
+// 向量接口独立配置：对话与向量允许不同供应商（如对话走 DeepSeek、向量仍走智谱）。
+// 本地模式默认关闭远程向量，检索自动退回关键词/本地字库；需要本地向量时另配 LOCAL_EMBED_*。
+const EMBED_KEY = LOCAL_MODEL ? readEnv("LOCAL_EMBED_KEY") : (readEnv("EMBED_API_KEY") || EXTERNAL_KEY);
+const EMBED_BASE = LOCAL_MODEL ? readEnv("LOCAL_EMBED_BASE") : (readEnv("EMBED_API_BASE") || EXTERNAL_BASE);
+const EMBED_MODEL = readEnv("LOCAL_EMBED_MODEL") || "embedding-3";
 const EXTERNAL_MODEL = readEnv("GUIDE_MODEL") || "glm-4-flash";
 // 站内所有问答默认用免费的 flash；想换更强的模型只改环境变量即可
 const DEFAULT_MODEL = EXTERNAL_MODEL;
@@ -290,7 +297,7 @@ const SITE_CONTEXT = `网站名「一梦江愁 · 李煜词境」，是一座关
 1. 南唐卷首（story）：翻开书封，读生平与词句，写心情笺；
 2. 江山旧梦（life）：937—978 年的时间轴，写他从皇子、国主到囚徒的一生；亦可沿水墨行迹（map）游南唐地图；
 3. 帘外余音（wanxiang）：历代绘画、戏曲、影视、游戏如何重写李煜；
-4. 终幕（finale）：收束叙事，之后可到笺语墙（jianyu）留言。
+4. 春水长流（finale，旧称终幕）：收束叙事，之后可到笺语墙（jianyu）留言。
 想读词、听词或练习吟诵，请到词学书斋（learn）的吟诵书架（voice）；另有书法展厅（brush）、填词写作（write）。
 文创雅集（wenwu）展示从词中取意的器物。
 站点语气：克制、典雅、不煽情；解释史实时要区分“史实”与“传说/戏说”。
@@ -889,7 +896,7 @@ const PAGE_HREFS: Record<string, string> = {
 // 调智谱 Embedding-3 把文本变成向量（RAG 检索用）
 // 失败（限流/欠费/超时）返回 null——调用方静默回退到纯关键词检索，保证功能不死
 const embedText = async (text: string): Promise<number[] | null> => {
-  if (!EMBED_KEY) return null;
+  if (!EMBED_KEY || !EMBED_BASE) return null;
   try {
     const res = await fetch(`${EMBED_BASE}/embeddings`, {
       method: "POST",
@@ -897,7 +904,7 @@ const embedText = async (text: string): Promise<number[] | null> => {
         Authorization: `Bearer ${EMBED_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ model: "embedding-3", input: text.slice(0, 1500) }),
+      body: JSON.stringify({ model: EMBED_MODEL, input: text.slice(0, 1500) }),
     });
     if (!res.ok) return null;
     const data = await res.json();
@@ -911,7 +918,7 @@ const embedText = async (text: string): Promise<number[] | null> => {
 // 批量向量化：在线抓到的整卷一次切成多块，一次请求把整批变成向量
 // 返回 null 表示向量通道不可用，调用方退回关键词
 const embedTexts = async (texts: string[]): Promise<number[][] | null> => {
-  if (!EMBED_KEY || !texts.length) return null;
+  if (!EMBED_KEY || !EMBED_BASE || !texts.length) return null;
   const out: number[][] = [];
   try {
     // 一次最多 16 块，整卷动辄几十块，得分批送
@@ -923,7 +930,7 @@ const embedTexts = async (texts: string[]): Promise<number[][] | null> => {
           Authorization: `Bearer ${EMBED_KEY}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ model: "embedding-3", input: batch.map((t) => t.slice(0, 1500)) }),
+        body: JSON.stringify({ model: EMBED_MODEL, input: batch.map((t) => t.slice(0, 1500)) }),
       });
       if (!res.ok) return null;
       const data = await res.json();
@@ -2187,11 +2194,19 @@ const callModel = async (
   options: ModelOptions = {},
 ): Promise<ModelResult> => {
   // 图像只交给视觉模型，避免将整张照片拼进文本提示词。
-  const key = options.vision ? readEnv("ZHIPU_API_KEY") : EXTERNAL_KEY;
-  const base = options.vision ? "https://open.bigmodel.cn/api/paas/v4" : EXTERNAL_BASE;
+  // 视觉模型默认智谱；需要本地视觉评估时可配 STUDIO_VISION_BASE / STUDIO_VISION_KEY / STUDIO_VISION_MODEL。
+  const visionBase = readEnv("STUDIO_VISION_BASE") || "https://open.bigmodel.cn/api/paas/v4";
+  const base = options.vision ? visionBase : EXTERNAL_BASE;
+  const key = options.vision
+    ? (readEnv("STUDIO_VISION_KEY") || readEnv("ZHIPU_API_KEY") || (isLocalEndpoint(visionBase) ? "ollama" : ""))
+    : (EXTERNAL_KEY || (LOCAL_MODEL ? "ollama" : ""));
   if (!key) throw Object.assign(new Error("梦客尚未配置模型服务"), { code: "MODEL_UNSET" });
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 50_000);
+  // 本机模型首次请求要加载权重、推理也慢；仅本地端点放宽超时，云端仍按原值。
+  const requestedTimeout = options.timeoutMs ?? 50_000;
+  const slowLocal = (LOCAL_MODEL && !options.vision) || (options.vision && isLocalEndpoint(base));
+  const timeoutMs = slowLocal ? Math.min(Math.max(requestedTimeout * 4, 60_000), 180_000) : requestedTimeout;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   const payload: Record<string, unknown> = {
     model: options.vision ? (readEnv("STUDIO_VISION_MODEL") || "glm-4v-flash") : options.model || DEFAULT_MODEL,
     messages,
@@ -2202,18 +2217,27 @@ const callModel = async (
   if (options.tools?.length) {
     // function calling：让模型自己决定是否调工具
     payload.tools = options.tools;
-    payload.tool_choice = "auto";
+    // Ollama 的 OpenAI 兼容层默认就是 auto，不额外传 tool_choice 以免旧版本不认。
+    if (!LOCAL_MODEL) payload.tool_choice = "auto";
   }
   try {
-    const res = await fetch(`${base}/chat/completions`, {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${key}`,
-      },
-      body: JSON.stringify(payload),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${base}/chat/completions`, {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${key}`,
+        },
+        body: JSON.stringify(payload),
+      });
+    } catch (error: any) {
+      if (LOCAL_MODEL && !options.vision && error?.name !== "AbortError") {
+        throw Object.assign(new Error("本地模型服务未启动，请确认 Ollama 正在运行"), { code: "LOCAL_DOWN" });
+      }
+      throw error;
+    }
     // 仅传递状态码，便于书斋区分服务中断、余额不足和鉴权失败，绝不透传上游正文。
     if (!res.ok) throw Object.assign(new Error(`模型服务返回 ${res.status}`), { status: res.status });
     const data = await res.json();
@@ -2505,11 +2529,36 @@ const runAgent = async (
         content: "工具资料已经齐了。请直接用李煜本人的第一人称写出给读者的回答（80—160 字），不要再调用任何工具，不要输出 JSON 或工具名。",
       });
     }
-    const result = await callModel(messages, {
-      ...options,
-      tools: allowTools ? (TOOLS as unknown[]) : undefined,
-      timeoutMs: 30_000, // Agent 要多轮串行，单次调用收短超时，免得顶到函数总时限
-    });
+    let result: ModelResult;
+    try {
+      result = await callModel(messages, {
+        ...options,
+        tools: allowTools ? (TOOLS as unknown[]) : undefined,
+        timeoutMs: 30_000, // Agent 要多轮串行，单次调用收短超时，免得顶到函数总时限
+      });
+    } catch (error: any) {
+      // 本地小模型不支持 function calling 时降级为无工具直答（预检索资料仍在上下文）；
+      // 云端端点的错误保持原样上抛，联网版本行为不变。
+      if (!allowTools || !LOCAL_MODEL || ![400, 404, 422].includes(error?.status)) throw error;
+      const plain = await callModel(messages, { ...options, timeoutMs: 30_000 });
+      let text = plain.text;
+      let model = plain.model;
+      let usage = plain.usage;
+      if (toolTextRe.test(text) || !text) {
+        const retry = await callModel([
+          ...messages,
+          ...(text ? [{ role: "assistant", content: text }] : []),
+          { role: "user", content: "请不要调用工具，像平常说话那样，直接把回答写出来。" },
+        ], { ...options, timeoutMs: 30_000 });
+        text = toolTextRe.test(retry.text) ? "" : retry.text;
+        model = retry.model;
+        usage = retry.usage;
+      }
+      return {
+        text, cards, toolsUsed, sources: [...sourcesSeen.values()], steps,
+        history: [...historySeen.values()], toolTexts, model, usage,
+      };
+    }
     model = result.model;
     usage = result.usage;
 
@@ -2839,6 +2888,9 @@ if (typeof Deno !== "undefined") {
         // 从实际草稿计算，不拿字数冒充意境分，也不从旧版的自然语言提示中猜词牌。
         if (manuscript) return jsonResponse(localWritingReview(manuscript, writingFailure(error)));
         if (quizKind === "write") return jsonResponse({ error: `${writingFailure(error)}，暂未获得评分。` }, 503);
+        if (LOCAL_MODEL && quizKind === "brush") {
+          return jsonResponse({ error: "本地文本模型不能看照片；可配置视觉模型，或切回云端评分。" }, 503);
+        }
         return jsonResponse({error:"AI 评阅暂未完成，请稍后重试。"},503);
       }
     }
@@ -3118,7 +3170,7 @@ if (typeof Deno !== "undefined") {
 
       // 智谱 GLM-TTS：音色更自然，但需要单独充值资源包
       const tryGlm = async (): Promise<{ data: Buffer; type: string; model: string } | null> => {
-        if (!EXTERNAL_KEY) return null;
+        if (!EXTERNAL_KEY || LOCAL_MODEL) return null;
         try {
           const ttsRes = await fetch(`${EXTERNAL_BASE}/audio/speech`, {
             method: "POST",

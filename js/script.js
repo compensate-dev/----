@@ -2362,7 +2362,7 @@
             const response = await fetch("/api/guide", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "reply", message: text, page: "终幕" })
+              body: JSON.stringify({ action: "reply", message: text, page: "春水长流" })
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || "请求失败");
@@ -2607,18 +2607,54 @@
   // 水墨行迹：月色故人页专属侧签。点击直接进入 map.html 新页面，加载后从右缘弹出。
   (function initializeMapTab() {
     if (!document.body.classList.contains("life-page")) return; // 仅月色故人页出现
+    // 进入地图前记住来处页面与滚动位置，供地图页「返回词境」原路返回
+    const rememberReturn = () => {
+      try { sessionStorage.setItem("liyu-map-return", JSON.stringify({ href: location.href, scroll: window.scrollY })); } catch (error) { /* 隐私模式禁用存储时忽略 */ }
+    };
+    const gotoMap = () => { rememberReturn(); location.href = "map.html"; };
+    // 首屏的「云游水墨行迹」按钮同样记录来处，返回时回到时间轴原位。
+    document.querySelectorAll(".chapter-trail").forEach((link) => link.addEventListener("click", rememberReturn));
     const mapTab = document.createElement("button");
     mapTab.type = "button";
     mapTab.className = "shop-tab map-tab";
     mapTab.setAttribute("aria-label", "江山旧梦专属板块：进入水墨行迹，云游李煜生平地图");
     mapTab.innerHTML = "<span class=\"map-tab-seal\" aria-hidden=\"true\">迹</span>江山旧梦<small>水墨行迹 · 云游生平</small>";
-    mapTab.addEventListener("click", () => {
-      // 进入地图前记住来处页面与滚动位置，供地图页「返回词境」原路返回
-      try { sessionStorage.setItem("liyu-map-return", JSON.stringify({ href: location.href, scroll: window.scrollY })); } catch (error) { /* 隐私模式禁用存储时忽略 */ }
-      location.href = "map.html";
-    });
+    mapTab.addEventListener("click", gotoMap);
+
+    // 本次会话首次进入时，在侧签旁浮出一次引导提示；入画或关掉后不再出现。
+    const hintKey = "liyu:map-hint-seen";
+    let hintSeen = false;
+    try { hintSeen = sessionStorage.getItem(hintKey) === "1"; } catch (error) { hintSeen = false; }
+    let hintTimer = 0;
+    let hint = null;
+    const dismissHint = () => {
+      window.clearTimeout(hintTimer);
+      try { sessionStorage.setItem(hintKey, "1"); } catch (error) { /* 忽略 */ }
+      mapTab.classList.remove("is-hinting");
+      if (!hint) return;
+      hint.classList.remove("is-in");
+      const node = hint;
+      hint = null;
+      window.setTimeout(() => node.remove(), 420);
+    };
+    if (!hintSeen) {
+      hint = document.createElement("aside");
+      hint.className = "map-hint";
+      hint.setAttribute("role", "status");
+      hint.setAttribute("aria-label", "水墨行迹提示");
+      hint.innerHTML = "<span class=\"map-hint-kicker\">山水里的生平</span><strong>水墨行迹</strong><p>从金陵到北邙山，八个站点，一图入画。</p><button type=\"button\" class=\"map-hint-go\">入画云游 →</button><button type=\"button\" class=\"map-hint-close\" aria-label=\"关闭提示\">×</button>";
+      hint.querySelector(".map-hint-go").addEventListener("click", () => { dismissHint(); gotoMap(); });
+      hint.querySelector(".map-hint-close").addEventListener("click", dismissHint);
+      mapTab.addEventListener("click", dismissHint);
+      document.body.append(hint);
+    }
     document.body.appendChild(mapTab);
     setTimeout(() => mapTab.classList.add("is-in"), 150); // 跳出动画
+    if (hint) {
+      mapTab.classList.add("is-hinting");
+      setTimeout(() => hint?.classList.add("is-in"), 1150);
+      hintTimer = setTimeout(dismissHint, 16000);
+    }
   })();
 
   // 水墨行迹往返：地图页「返回词境」回到进入地图的那个页面与滚动位置，不再固定回首页

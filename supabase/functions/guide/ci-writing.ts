@@ -67,6 +67,7 @@ ${rows.join("\n")}
 // 仅向页面返回可行动的原因，避免代理地址、密钥或上游响应原文进入界面。
 export const writingFailure = (error: unknown) => {
   const { status, code, name } = (error ?? {}) as { status?: number; code?: string; name?: string };
+  if (code === "LOCAL_DOWN") return "本地模型未启动，请先打开 Ollama";
   if (code === "MODEL_UNSET") return "尚未配置 AI 服务";
   if (status === 402) return "AI 服务额度不足";
   if (status === 401 || status === 403) return "AI 服务授权失败";

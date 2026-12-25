@@ -19,3 +19,7 @@ data/history/
 
 # 比赛下载包附带的便携 Node，不纳入版本管理
 runtime/
+
+# 本地模型权重体积大，放本机即可，不进仓库
+models/
+*.gguf
