@@ -12,22 +12,24 @@
     return { ...poem, href: target.href };
   }
 
-  function load() {
-    // 仅在读者打开对读时取词；并发请求共用一份结果，断网后可直接重试。
+  function library() {
+    // 对读、查词和年表导览共用一次读取，静态版也只取站内公开底本。
     if (!pending) {
       pending = fetch(new URL('data/liyu-data.json', site))
         .then(response => {
           if (!response.ok) throw new Error('词库暂未取到，请稍后重试。');
           return response.json();
         })
-        .then(({ poems }) => poems.map(toWork))
-        .catch(error => {
+        .then(({ poems, timeline_events }) => ({ poems: poems.map(toWork), events: timeline_events }))
+        .catch(() => {
           pending = null;
-          throw error;
+          throw new Error('词库暂未取到，请稍后重试。');
         });
     }
     return pending;
   }
+
+  const load = async () => (await library()).poems;
 
   function pick(works, keyword) {
     const word = String(keyword ?? '').trim();
@@ -48,5 +50,12 @@
     return matches;
   }
 
-  window.LiyuGuideReading = { load, pick };
+  window.LiyuGuideReading = { load, pick, library };
+
+  // 读者首次使用梦客时再载入请求处理；每个分卷和书斋共用同一个接口状态。
+  window.LiyuGuideRequest = async (payload, options) => {
+    if (site.protocol === 'file:') throw new Error('请从网站打开此页，或运行本机服务后再试。');
+    const client = await import('./client.js');
+    return client.request(payload, options);
+  };
 })();

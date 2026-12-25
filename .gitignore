@@ -27,5 +27,5 @@ runtime/
 models/
 *.gguf
 
-# 容器构建时的语料包（由 scripts/package-history.ps1 生成，勿提交）
+# 旧语料归档也只留在本机，不随源码分发。
 history.tar.gz

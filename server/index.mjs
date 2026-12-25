@@ -9,7 +9,6 @@ import { stat } from "node:fs/promises";
 import { existsSync, readFileSync, createReadStream } from "node:fs";
 import { extname, join, normalize as normPath } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDemo, DEMO_BODY_LIMIT } from "./demo.mjs";
 
 // 站点根目录：本文件在 <root>/server/ 下，向上一级即站点根
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -36,7 +35,7 @@ if (!process.env.GUIDE_API_KEY && process.env.ZHIPU_API_KEY) {
 // ---------- 本地模型开关（可选，不影响云端配置） ----------
 // 在 .env.local 或启动命令行里设置 LIYU_LOCAL_MODEL=模型名（如 qwen2.5:7b），
 // 即把对话端点切到本机 Ollama（默认 http://127.0.0.1:11434）；不设置则完全沿用
-// GUIDE_API_BASE / GUIDE_API_KEY / GUIDE_MODEL 的联网配置，线上部署不受任何影响。
+// GUIDE_API_BASE / GUIDE_API_KEY / GUIDE_MODEL 的联网配置。
 const localModel = (process.env.LIYU_LOCAL_MODEL || "").trim();
 if (localModel) {
   const rawBase = (process.env.LIYU_LOCAL_BASE || "http://127.0.0.1:11434").trim().replace(/\/+$/, "");
@@ -48,8 +47,6 @@ if (localModel) {
 }
 
 const PORT = Number(process.env.PORT || 53422);
-// 只有明确选择分享才创建隧道；普通启动和本机预演都不会联系 Cloudflare。
-const demo = process.argv.includes("--demo") ? createDemo() : null;
 
 // ---------- Deno 兼容壳：让 index.ts 原样跑在 Node 上 ----------
 // 只实现业务代码用到的两件事：读环境变量、注册 HTTP 处理函数
@@ -59,69 +56,31 @@ globalThis.Deno = {
     const server = createServer(async (req, res) => {
       try {
         const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-        if (demo && !demo.allow(req, res, url)) return;
         // 静态文件：非 /api 前缀一律按站点根目录取文件
         if (!url.pathname.startsWith("/api/")) {
           await serveStatic(url.pathname, req, res);
           return;
         }
-        // 读请求体 → 转成标准 Request → 交给业务处理函数 → 回写 Response
+        // 未配置模型时也由本站处理，保留规则小测等不需要密钥的功能。
         const chunks = [];
-        let size = 0;
-        for await (const chunk of req) {
-          size += chunk.length;
-          // 流式上传可能没有 Content-Length，仍须在拼接请求体之前限制内存。
-          if (demo && size > DEMO_BODY_LIMIT) {
-            res.writeHead(413, { "Content-Type": "application/json; charset=utf-8" });
-            res.end(JSON.stringify({ error: "请求过大，请压缩图片后再试。" }));
-            return;
-          }
-          chunks.push(chunk);
-        }
+        for await (const chunk of req) chunks.push(chunk);
         const body = Buffer.concat(chunks);
-        // 下载包没有模型密钥时才转发到比赛服务；线上 Node 实例始终用自己的服务端密钥。
-        if (!demo && url.pathname === "/api/guide" && !process.env.GUIDE_API_KEY && process.env.LIYU_REMOTE_GUIDE_URL) {
-          const upstream = await fetch(process.env.LIYU_REMOTE_GUIDE_URL, {
-            method: req.method,
-            headers: { "Content-Type": req.headers["content-type"] || "application/json" },
-            body: req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS" ? undefined : body,
-          });
-          const headers = {};
-          for (const name of ["content-type", "cache-control"]) {
-            const value = upstream.headers.get(name);
-            if (value) headers[name] = value;
-          }
-          res.writeHead(upstream.status, headers);
-          res.end(Buffer.from(await upstream.arrayBuffer()));
-          return;
-        }
         const request = new Request(url, {
           method: req.method,
           headers: req.headers,
           body: req.method === "GET" || req.method === "HEAD" ? undefined : body,
         });
         const response = await handler(request);
-        // 演示模式不向访客传递模型端或本机文件系统的异常明细。
-        if (demo && response.status >= 500) {
-          res.writeHead(response.status, { "Content-Type": "application/json; charset=utf-8" });
-          res.end(JSON.stringify({ error: "梦客暂时无法回应，请稍后再试。" }));
-          return;
-        }
-        const headers = Object.fromEntries(response.headers);
-        if (demo) delete headers["access-control-allow-origin"];
-        res.writeHead(response.status, headers);
+        res.writeHead(response.status, Object.fromEntries(response.headers));
         res.end(Buffer.from(await response.arrayBuffer()));
       } catch (error) {
         res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ error: demo ? "本次请求未完成，请稍后再试。" : `服务端异常：${error.message}` }));
+        res.end(JSON.stringify({ error: `服务端异常：${error.message}` }));
       }
     });
-    if (demo) {
-      server.listen(0, "127.0.0.1", () => demo.start(server));
-      return;
-    }
     server.listen(PORT, () => {
-      console.log(`一梦江愁已启动： http://localhost:${PORT}`);
+      // 端口设为 0 时由系统分配，便于测试时与正在运行的站点共存。
+      console.log(`一梦江愁已启动： http://localhost:${server.address().port}`);
     });
   },
 };

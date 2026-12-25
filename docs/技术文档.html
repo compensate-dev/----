@@ -120,10 +120,10 @@
     <div><span>团队名称</span>前端要秃头（编号 44071，3 人）</div>
     <div><span>所属院校</span>四川工商学院（眉山校区）　指导老师：邱敏</div>
     <div><span>队长</span>胡建铭（编号 2084908，计算机科学与技术，本科）</div>
-    <div><span>在线演示</span>web-production-e6033138.up.railway.app（免登录）</div>
+    <div><span>在线浏览</span><a href="https://yijiangchunshui.netlify.app/">yijiangchunshui.netlify.app</a>（静态展示版）</div>
     <div><span>代码仓库</span>https://github.com/compensate-dev/----（GitHub 公开仓库）</div>
     <div><span>演示视频</span>1080p 重制版（7 分半逐页讲解）：<br>https://v.douyin.com/xYcEVjCfTfs/<br><span style="font-weight:normal;color:#7a6a55;font-size:9pt">注：早期提交的视频经平台转码后画面模糊，已重录并以此链接替换，原链接作废</span></div>
-    <div><span>文档版本</span>v2.1（2026-11-18，按提交系统七项要求重构；补充演示视频重制版链接）</div>
+    <div><span>文档版本</span>v2.1 参赛记录（2026-11-18）；2026-12-25 更新访问说明，原版截图与测试记录保留</div>
   </div>
 </section>
 
@@ -186,7 +186,7 @@
     <tr><td>技术栈</td><td>HTML / CSS / 原生 JavaScript / Three.js；Node.js ≥ 22.18（原生 TypeScript 类型擦除）；OpenAI 兼容大模型接口</td></tr>
     <tr><td>数据规模</td><td>词作库 24 首；史实事实库；四库语料 470 卷 / 5059 块 / 3949 条 2048 维向量</td></tr>
     <tr><td>运行依赖</td><td>服务端零第三方包；前端零构建、零 CDN</td></tr>
-    <tr><td>在线演示</td><td>Railway 托管，Node 22.23.4，公网 HTTPS，免登录访问</td></tr>
+    <tr><td>在线浏览</td><td>Netlify 提供静态页面；梦客功能另需本机运行后端，详见第二章</td></tr>
     <tr><td>代码仓库</td><td><code>https://github.com/compensate-dev/----</code>（GitHub 公开仓库），保留完整中文提交历史，含语料重建全过程</td></tr>
   </table>
 
@@ -223,17 +223,17 @@
 <!-- ============ 二、使用方式 ============ -->
 <section class="chapter">
   <h2 class="ch"><span class="no">二</span>使用方式</h2>
-  <p class="ch-lead">评审既可直接打开公网地址零配置体验，也可按本章步骤在本地完整运行。</p>
+  <p class="ch-lead">在线版可直接浏览叙事、词学与文创。下文所述的梦客功能需要在本机运行后端，生成式问答与评阅还需配置相应模型。</p>
 
-  <h3>2.1 在线体验（推荐评审方式）</h3>
+  <h3>2.1 在线体验（静态展示版）</h3>
   <table class="kv">
-    <tr><td>访问地址</td><td><code>https://web-production-e6033138.up.railway.app</code></td></tr>
-    <tr><td>账号要求</td><td><b>免登录、免注册、免安装</b>，无测试账号环节</td></tr>
+    <tr><td>访问地址</td><td><a href="https://yijiangchunshui.netlify.app/">https://yijiangchunshui.netlify.app/</a></td></tr>
+    <tr><td>账号要求</td><td>首次进入点击「访客登录」，无需注册或安装</td></tr>
     <tr><td>浏览器</td><td>Edge / Chrome / Safari 近年版本；桌面端与手机端均已适配</td></tr>
-    <tr><td>可用性保障</td><td>平台健康检查 + 失败自动重启；评审期单实例常驻</td></tr>
+    <tr><td>体验范围</td><td>可读词、浏览年表和地图、依谱填词、欣赏习帖与器物。在线版未接入梦客接口。</td></tr>
     <tr><td>演示视频</td><td>1080p 重制版（约 7 分半，按页面顺序逐页讲解）：<code>https://v.douyin.com/xYcEVjCfTfs/</code><br>说明：早先提交的视频经平台转码后分辨率不足、画面模糊，已重录上传并以此链接为准，原视频链接作废</td></tr>
   </table>
-  <p>打开地址即进入水墨首页，点击「翻开词境」印章按钮入场。站内所有页面与 AI 问答均走同源接口，无需任何额外配置。</p>
+  <p>本页保留参赛时的设计说明、截图及验收记录。现行功能与运行条件请参阅<a href="../README.md">项目说明</a>。</p>
 
   <h3>2.2 本地运行</h3>
   <p><b>环境要求：</b>Node.js ≥ 22.18（用到原生 TypeScript 类型擦除，低版本启动时会明确报错退出）；可访问 OpenAI 兼容的对话与向量接口。</p>
@@ -250,14 +250,14 @@ npm start
 
 # 4. 浏览器访问
 #   http://localhost:53422</pre>
-  <p>语料与向量文件随仓库提供，首次检索时解析一次后常驻内存；若缺失向量文件，系统自动降级为关键词检索，站点仍可完整浏览。</p>
+  <p>词作与教学标注随仓库提供，四库史料和相应向量需另行准备。仅浏览或使用规则小测时可跳过模型配置。</p>
 
   <h3>2.3 环境变量配置</h3>
   <table>
     <tr><th style="width:26%">变量</th><th style="width:10%">必填</th><th>说明</th></tr>
     <tr><td><code>GUIDE_API_KEY</code></td><td>是</td><td>对话模型密钥，仅服务端使用，前端与静态资源中不含任何 Key</td></tr>
     <tr><td><code>GUIDE_API_BASE</code></td><td>是</td><td>OpenAI 兼容接口地址</td></tr>
-    <tr><td><code>GUIDE_MODEL</code></td><td>否</td><td>缺省 <code>glm-4-flash</code>，线上为 <code>deepseek-chat</code>，改变量即换模型</td></tr>
+    <tr><td><code>GUIDE_MODEL</code></td><td>否</td><td>缺省 <code>glm-4-flash</code>，按所用对话接口指定模型</td></tr>
     <tr><td><code>EMBED_API_KEY / EMBED_API_BASE</code></td><td>否</td><td>向量接口（模型固定 embedding-3，2048 维）；缺省时退化为关键词检索</td></tr>
     <tr><td><code>AGENT_ROUNDS</code></td><td>否</td><td>Agent 循环轮数 2—5，缺省 4</td></tr>
     <tr><td><code>TTS_PROVIDER</code></td><td>否</td><td>设为 <code>glm</code> 时优先 GLM-TTS 朗读</td></tr>
@@ -433,7 +433,7 @@ npm start
 
   <h3>4.7 落地成效与成本</h3>
   <ul>
-    <li><b>质量守护</b>：纯逻辑（闸门、检索打分、引文抽取、争议判定、脱敏）与网络调用分离，<code>node --test</code> 覆盖 136 项断言；线上公网实测问答、引文、四库对照全部连通（详见 §5.6）。</li>
+    <li><b>质量守护</b>：纯逻辑（闸门、检索打分、引文抽取、争议判定、脱敏）与网络调用分离。参赛时使用 <code>node --test</code> 覆盖 136 项断言，后端验收记录见 §5.6。</li>
     <li><b>单次成本</b>：1 次对话调用（含 2—3 轮工具回填），检索用预计算向量不产生 embedding 费用，仅在线补抓整卷时计费；回答 420 tokens 上限 + 限量工具返回控制上下文膨胀。</li>
     <li><b>响应实测</b>：静态页秒开；检索接口通常 1—3 s；问答受模型首 token 影响实测 3—15 s。</li>
   </ul>
@@ -489,7 +489,7 @@ npm start
   <p>加载函数采用「未加载 / 加载中 / 失败」三态缓存：失败一次不反复重试，解析异常只记日志不抛出，站点其余功能不受影响。以约 130 MB 的一次解析换取每次请求零磁盘 IO，是单实例小流量场景下更划算的取舍。</p>
 
   <h3>5.5 项目实景</h3>
-  <p class="small">以下 9 幅截图均取自线上同版本站点的真实运行画面（1440×900），未作后期合成；截图时仅临时关闭教学弹窗与 AI 招呼气泡，页面本体与线上一致。</p>
+  <p class="small">以下 9 幅截图取自参赛版本的真实运行画面（1440×900），未作后期合成；截图时临时关闭教学弹窗与 AI 招呼气泡。</p>
 
   <figure class="shot wide">
     <img src="screenshots/01-home.png" alt="首页水墨书封">
@@ -544,12 +544,11 @@ npm start
     <tr><th style="width:24%">测试层</th><th style="width:34%">方式</th><th>覆盖与结果</th></tr>
     <tr><td>单元测试</td><td><code>node --test</code>，136 项断言</td><td>规范化、白/黑名单、注入拦截、检索权重、引文抽取、争议判定、脱敏全通过</td></tr>
     <tr><td>冒烟测试</td><td>tests/smoke.mjs 起服务实测</td><td>首页与 /api/guide 端到端连通</td></tr>
-    <tr><td>线上验收</td><td>Railway 公网 HTTPS 实测</td><td>静态资源 200；search 命中 6 首词；问牵机药返回 citations 1、compare 2，分层生效；音频拖动返回 206；私有路径拦截返回 404</td></tr>
+    <tr><td>历史验收</td><td>参赛时的完整服务，现已停用</td><td>静态资源 200；search 命中 6 首词；问牵机药返回 citations 1、compare 2，分层生效；音频拖动返回 206；私有路径拦截返回 404</td></tr>
   </table>
-  <pre>npm start                         # 本地：Node 单进程监听 53422
-railway up --service web          # 云端：快照上传，平台装 Node 22（无业务依赖）
-railway domain update &lt;id&gt; --port 53422   # 域名绑定容器端口，平台签发 HTTPS</pre>
-  <p class="small">部署踩坑已固化为配置：.railwayignore 规则锚定根目录避免误排除 supabase/functions；显式 PORT 绑定消除 502；健康检查路径 / + 失败自动重启保障评审期可用。</p>
+  <pre>npm test                          # 本机自动化测试
+npm start                         # 启动 Node 服务，默认端口 53422</pre>
+  <p class="small">本节记录原参赛环境的测试结果。当前静态站点仅提供前端体验，接口请在本机服务中验证。</p>
 </section>
 
 <!-- ============ 六、获奖与公开发表情况 ============ -->
@@ -572,10 +571,10 @@ railway domain update &lt;id&gt; --port 53422   # 域名绑定容器端口，平
   <table>
     <tr><th style="width:28%">材料</th><th>核验方式与说明</th></tr>
     <tr><td>Git 完整提交历史</td><td>公开仓库 <code>https://github.com/compensate-dev/----</code> 的 main 分支保留全量中文提交记录，按功能分批提交，涵盖语料重建、AI 业务、页面开发、部署调试全过程，可还原真实开发节奏</td></tr>
-    <tr><td>公网在线演示</td><td>Railway 地址长期可访问（免登录），评审可随时复核本文档描述的每项功能与数据</td></tr>
+    <tr><td>公网在线展示</td><td><a href="https://yijiangchunshui.netlify.app/">一梦江愁 · 李煜词境</a>，网站阅读与本机 AI 体验方式见第二章</td></tr>
     <tr><td>演示讲解视频</td><td>抖音平台 1080p 重制版（约 7 分半，按封面→落字→导引→各页面的顺序逐页讲解）：<code>https://v.douyin.com/xYcEVjCfTfs/</code>；早期版本因平台转码分辨率不足已作废，以重制版为准</td></tr>
-    <tr><td>本文档实景截图</td><td>§5.5 九幅截图取自同版本线上站点，可与在线演示逐一对照</td></tr>
-    <tr><td>单元测试与验收记录</td><td>136 项断言测试代码随仓库提交；线上验收数据见 §5.6，可现场复跑</td></tr>
+    <tr><td>本文档实景截图</td><td>§5.5 九幅截图记录参赛版本的界面</td></tr>
+    <tr><td>单元测试与验收记录</td><td>自动化测试代码随仓库提交；参赛验收数据见 §5.6</td></tr>
   </table>
   <p class="small">说明：公网可访问的演示站点属于作品部署，不等同于学术意义上的「公开发表」，本文档严格区分二者表述。</p>
 </section>

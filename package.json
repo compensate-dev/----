@@ -7,9 +7,7 @@
   },
   "scripts": {
     "start": "node server/index.mjs",
-    "demo:preview": "node server/index.mjs --demo --preview",
-    "demo": "node server/index.mjs --demo --share",
-    "test": "node --test tests/ai-guide.test.ts tests/teaching.test.ts tests/guide-reading.test.mjs tests/ci-writing.test.ts tests/local-model.test.mjs tests/demo.test.mjs",
+    "test": "node --test tests/ai-guide.test.ts tests/teaching.test.ts tests/guide-reading.test.mjs tests/ci-writing.test.ts tests/local-model.test.mjs tests/server.test.mjs",
     "test:smoke": "node tests/smoke.mjs"
   }
 }

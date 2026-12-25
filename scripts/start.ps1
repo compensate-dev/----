@@ -3,7 +3,7 @@
 #       powershell -File scripts\start.ps1 test     只跑单元测试，不起服务
 #
 # 本机 Node 是便携版（LOCALAPPDATA\nodejs），没进系统 PATH，这里直接取绝对路径调用。
-# 下载版只需本地托管页面；没有本地密钥时由服务转发到比赛接口，不需随包提供密钥。
+# 没有模型配置时也能在本机读词、校谱与做小测。
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -27,9 +27,6 @@ try {
   if ($args -contains "test") {
     & $node --test tests\ai-guide.test.ts
     return
-  }
-  if (-not $env:LIYU_REMOTE_GUIDE_URL) {
-    $env:LIYU_REMOTE_GUIDE_URL = "https://dazzling-wholeness-production-72f5.up.railway.app/api/guide"
   }
   & $node server\index.mjs
 }
