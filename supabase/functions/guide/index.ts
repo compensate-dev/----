@@ -3035,14 +3035,29 @@ export const handleGuideRequest = async (req: Request): Promise<Response> => {
     if (action === "cite_check") {
       if (!message) return jsonResponse({ error: "请先贴上要核对的文字。" }, 400);
       loadRuntimeRag();
+      // 云函数未随包携带完整四库时，按读者点名的卷补抓一次，再交给统一核引规则。
+      for (const ref of extractCitationRefs(message)) {
+        const present = [...(loadHistoryIndex()?.chunks ?? []), ...runtimeChunks].some((chunk) => {
+          const sameJuan = chunk.juan.replace(/^第/, "") === ref.juan.replace(/^第/, "");
+          const sameBook = chunk.book === ref.book || chunk.book.includes(ref.book) || ref.book.includes(chunk.book);
+          return sameJuan && sameBook;
+        });
+        if (!present) {
+          const canonical = BOOK_ALIASES[ref.book] ?? ref.book;
+          await fetchHistoryOnline(message.slice(0, 60), canonical, ref.juan).catch(() => null);
+        }
+      }
       const chunks = [...(loadHistoryIndex()?.chunks ?? []), ...runtimeChunks];
       const { checks, summary } = checkCitations(message, (book, juan) => {
         const clean = juan.replace(/^第/, "");
-        const found = chunks.find((chunk) => {
+        // 同一卷可能被切成多块，拼接后核对，避免短引落在后续分块时误判。
+        const found = chunks.filter((chunk) => {
           if (chunk.juan.replace(/^第/, "") !== clean) return false;
           return chunk.book === book || chunk.book.includes(book) || book.includes(chunk.book);
         });
-        return found ? { text: found.text, url: found.url } : null;
+        return found.length
+          ? { text: found.map((chunk) => chunk.text).join("\n"), url: found[0].url }
+          : null;
       });
       logGuide({
         session_id: sessionId,
