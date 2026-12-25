@@ -428,13 +428,12 @@
     if (!preview.open) preview.showModal();
     preserve.focus({preventScroll:true});
     try {
-      const response = await fetch(window.LIYU_AI_ENDPOINT || '/api/guide', {
-        method:'POST', headers:{'Content-Type':'application/json'}, signal:controller.signal,
-        body:JSON.stringify({action:'ci_continue',page:'learn',...sent})
-      });
-      const data = await response.json();
+      const data = await window.LiyuGuideRequest(
+        {action:'ci_continue',page:'learn',...sent},
+        {signal:controller.signal},
+      );
       if (pending !== controller || !preview.open || draft.value !== sent.draft) return;
-      if (!response.ok) throw Error(data.error || '本次续写未完成，请重试。');
+      if (data.error) throw Error(data.error);
       showProposal(data,sent);
     } catch (error) {
       if (pending !== controller) return;

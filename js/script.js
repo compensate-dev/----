@@ -2028,13 +2028,9 @@
           replyBox.innerHTML = `<b>梦客回笺</b><p class="is-loading">梦客正在提笔……</p>`;
           button.disabled = true;
           try {
-            const response = await fetch("/api/guide", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "reply", message: text, page: "春水长流" })
+            const data = await window.LiyuGuideRequest({
+              action: "reply", message: text, page: "春水长流"
             });
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.error || "请求失败");
             const answer = data.answer || "这一笺，我一时没接上。";
             replies.set(text, answer);
             replyBox.innerHTML = `<b>梦客回笺</b><p>${escapeHtml(answer)}</p>`;
@@ -2184,13 +2180,9 @@
       box.classList.remove("is-error");
       draftText.textContent = "梦客正在想一句……";
       try {
-        const response = await fetch("/api/guide", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "share", message: pageTitle, page: pageTitle.split("｜")[0] })
+        const data = await window.LiyuGuideRequest({
+          action: "share", message: pageTitle, page: pageTitle.split("｜")[0]
         });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "请求失败");
         draftText.textContent = data.answer || "这一句，我一时没想好。";
       } catch (error) {
         box.classList.add("is-error");

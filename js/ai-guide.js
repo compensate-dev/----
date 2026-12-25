@@ -1020,15 +1020,10 @@
   };
 
   const request = async (payload) => {
-    const response = await fetch(ENDPOINT, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...payload, page: scene.label, sessionId }),
+    return window.LiyuGuideRequest({ ...payload, page: scene.label, sessionId }, {
       // 本地模型首轮加载较慢，留足等待；云端一般两三秒即回，不受影响。
       signal: AbortSignal.timeout(150000),
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "梦客暂未应答，请稍后再试。");
-    return data;
   };
 
   // 对话只在本标签页留最近一问一答。留言页单独隔离，避免把回笺带到下一页。
@@ -1372,21 +1367,16 @@
       setBusy(true);
       if (card) card.querySelectorAll("button").forEach((button) => (button.disabled = true));
       try {
-        const response = await fetch(ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "tutor",
-            poemSlug,
-            message: text,
-            hintLevel: level,
-            reveal: Boolean(reveal),
-            page: here.label,
-            sessionId,
-          }),
+        const data = await window.LiyuGuideRequest({
+          action: "tutor",
+          poemSlug,
+          message: text,
+          hintLevel: level,
+          reveal: Boolean(reveal),
+          page: here.label,
+          sessionId,
         });
-        const data = await response.json();
-        if (!response.ok || !data.hint) {
+        if (!data.hint) {
           appendMessage("system", data.error || data.answer || "暂时没有导学提示。");
           return;
         }
@@ -1464,6 +1454,10 @@
 
       const answer = data.answer || "这一处我没有答上来。";
       appendMessage("seer", answer);
+      // 无后端或模型不可用时使用站内规则导读，明确标注来源，避免冒充 AI 回答。
+      if (data.local) {
+        appendMessage("system", data.notice || "以上为站内词库导读，未连接云端模型。");
+      }
       // 争议辨析徽标 → 引文核对 → 四库对照，再交代查过什么与动作卡
       if (action === "ask" && data.dispute) appendDispute();
       if (action === "ask") appendCitations(data.citations);
@@ -1682,13 +1676,10 @@
         );
         tools.querySelectorAll("button").forEach((button) => (button.disabled = true));
         try {
-          const response = await fetch(ENDPOINT, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action, message: text, page: page.name, sessionId }),
+          const data = await window.LiyuGuideRequest({
+            action, message: text, page: page.name, sessionId,
           });
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.error || "请求失败");
+          if (data.error) throw new Error(data.error);
           if (action === "critique") renderCritique(data.critique);
           else renderAnswer(action, data.answer || "这一句我没有接上。");
         } catch (error) {

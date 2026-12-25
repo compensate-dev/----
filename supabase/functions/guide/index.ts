@@ -7,6 +7,10 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { request as httpsRequest } from "node:https";
+// 无服务器函数打包后没有仓库目录，体积较小的公开底本随模块一起打入函数。
+import bundledPoems from "../../../data/liyu-data.json" with { type: "json" };
+import bundledFacts from "../../../data/facts.json" with { type: "json" };
+import bundledVectors from "../../../data/vectors.json" with { type: "json" };
 import {
   continuationPrompt, DraftError, localWritingReview,
   patternSpecText, prepareContinuation, readWriting, revisionSession, writingFailure,
@@ -237,9 +241,13 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// 「Deno 不存在」的守卫是为了让单元测试能在 Node 里直接导入本文件（生产环境永远有 Deno）
-const readEnv = (key: string): string =>
-  (typeof Deno !== "undefined" ? Deno.env.get(key) ?? "" : "").replace(/\/$/, "");
+// 本机兼容壳提供 Deno.env；Netlify Functions 的原生 Node 运行时读取 process.env。
+const readEnv = (key: string): string => {
+  const value = typeof Deno !== "undefined"
+    ? Deno.env.get(key) ?? ""
+    : (typeof process !== "undefined" ? process.env[key] ?? "" : "");
+  return value.replace(/\/$/, "");
+};
 
 // 返回 JSON 响应（统一带上 CORS 头）
 const jsonResponse = (data: unknown, status = 200): Response =>
@@ -275,7 +283,10 @@ const HISTORY_DIR = join(DATA_DIR, "history");
 // 卷页原文和同卷检索分块共享目录，以文件后缀区分，避免迁移时只改一处。
 const PAGE_DIR = join(HISTORY_DIR, "pages");
 const TTS_DIR = join(DATA_DIR, "tts");
-const LOG_DIR = join(ROOT_DIR, "logs");
+// 云函数实例的文件系统只读且短暂，不把访客原话写到可能被复制或遗弃的临时日志里。
+const SERVERLESS = typeof process !== "undefined"
+  && Boolean(process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const LOG_DIR = SERVERLESS ? "" : join(ROOT_DIR, "logs");
 
 // 站点的叙事底盘：让模型知道“这是哪儿、在讲什么”，回答才贴合页面
 const SITE_CONTEXT = `网站名「一梦江愁 · 李煜词境」，是一座关于南唐后主李煜的静态叙事站，用“一场梦”串起他的生平与词。
@@ -680,10 +691,14 @@ let factLibraryCache: FactEntry[] | null = null;
 export const loadFactLibrary = (): FactEntry[] => {
   if (factLibraryCache) return factLibraryCache;
   try {
-    const parsed = JSON.parse(readFileSync(join(DATA_DIR, "facts.json"), "utf8"));
+    const file = join(DATA_DIR, "facts.json");
+    const parsed = existsSync(file)
+      ? JSON.parse(readFileSync(file, "utf8"))
+      : bundledFacts;
     factLibraryCache = [...(parsed.people ?? []), ...(parsed.events ?? [])] as FactEntry[];
   } catch {
-    factLibraryCache = [];
+    // 文件损坏或路径不存在时继续用随函数打包的底本，避免整项能力静默消失。
+    factLibraryCache = [...(bundledFacts.people ?? []), ...(bundledFacts.events ?? [])] as FactEntry[];
   }
   return factLibraryCache;
 };
@@ -938,9 +953,15 @@ const loadVectors = (): Record<string, number[]> | null => {
   if (poemVectors !== undefined) return poemVectors;
   try {
     const file = join(DATA_DIR, "vectors.json");
-    poemVectors = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+    const parsed = existsSync(file)
+      ? JSON.parse(readFileSync(file, "utf8"))
+      : bundledVectors;
+    const usable = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, number[]>
+      : bundledVectors as Record<string, number[]>;
+    poemVectors = usable;
   } catch {
-    poemVectors = null;
+    poemVectors = bundledVectors as Record<string, number[]>;
   }
   return poemVectors;
 };
@@ -977,8 +998,14 @@ const vectorSearchPoems = async (query: string): Promise<any[] | null> => {
 let siteData: any | null = null;
 const loadData = (): any => {
   if (siteData) return siteData;
-  const file = join(DATA_DIR, "liyu-data.json");
-  siteData = JSON.parse(readFileSync(file, "utf8"));
+  try {
+    const file = join(DATA_DIR, "liyu-data.json");
+    siteData = existsSync(file)
+      ? JSON.parse(readFileSync(file, "utf8"))
+      : bundledPoems;
+  } catch {
+    siteData = bundledPoems;
+  }
   return siteData;
 };
 
@@ -2605,6 +2632,8 @@ const runAgent = async (
 // 问答日志：追加写入 logs/guide.jsonl，一行一次问答，方便回看与统计
 // 写盘失败只告警，不影响这次回答
 const writeLog = async (row: Record<string, unknown>) => {
+  // Netlify 等无服务器环境中不保存访客问答摘要。
+  if (!LOG_DIR) return;
   try {
     mkdirSync(LOG_DIR, { recursive: true });
     writeFileSync(join(LOG_DIR, "guide.jsonl"), `${JSON.stringify({ ...row, at: new Date().toISOString() })}\n`, {
@@ -2706,9 +2735,8 @@ const localSpeech = (text: string, key: string): string | null => {
   }
 };
 
-// 主入口（守卫同上：Node 导入本文件做单元测试时不启动服务）
-if (typeof Deno !== "undefined") {
-  Deno.serve(async (req: Request) => {
+// 标准 Request → Response 入口：本机 Node 壳与 Netlify Functions 共用同一套业务代码。
+export const handleGuideRequest = async (req: Request): Promise<Response> => {
   // CORS 预检
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse({ error: "Method Not Allowed" }, 405);
@@ -3749,5 +3777,9 @@ ${hits.map((h) => `-《${h.book}·${h.juan}》〔${tierName(chunkTier(h))}〕：
     const messageText = error instanceof Error ? error.message : "未知错误";
     return jsonResponse({ error: `梦客暂时走神了：${messageText}` }, 500);
   }
-  });
+};
+
+// 本机兼容壳或 Deno 运行时负责监听；Netlify 直接调用导出的处理函数。
+if (typeof Deno !== "undefined") {
+  Deno.serve(handleGuideRequest);
 }

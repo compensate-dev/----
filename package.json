@@ -7,7 +7,8 @@
   },
   "scripts": {
     "start": "node server/index.mjs",
-    "test": "node --test tests/ai-guide.test.ts tests/teaching.test.ts tests/guide-reading.test.mjs tests/ci-writing.test.ts tests/local-model.test.mjs tests/server.test.mjs",
+    "build:netlify": "node scripts/build-netlify.mjs",
+    "test": "node --test tests/ai-guide.test.ts tests/teaching.test.ts tests/guide-reading.test.mjs tests/ci-writing.test.ts tests/local-model.test.mjs tests/server.test.mjs tests/netlify-function.test.mjs tests/guide-client.test.mjs",
     "test:smoke": "node tests/smoke.mjs"
   }
 }

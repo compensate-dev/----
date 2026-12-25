@@ -304,10 +304,9 @@ $('review').onclick=async()=>{
     // 另传当前习作与词谱键，模型不可用时仍可按真实字位核对，不靠截取提示语还原原稿。
     const payload={action:'studio',kind,message,image:kind==='brush'?photo:undefined,page:'learn',
       ...(kind==='write' && window.ciCompose.fields())};
-    const endpoint=kind==='write' && window.LIYU_AI_ENDPOINT || '/api/guide';
-    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});
-    const data=await response.json();if(request!==controller)return;
-    if(kind==='write' && response.ok && data.action==='studio' && data.local===true){
+    const data=await window.LiyuGuideRequest(payload,{signal:controller.signal});if(request!==controller)return;
+    if(data.error)throw Error(data.error);
+    if(kind==='write' && data.action==='studio' && data.local===true){
       // 计数和声调初校不能折算为文学分数，也不能写入与 AI 分数比较的上次记录。
       if(![data.labels,data.scores].every(values=>Array.isArray(values)&&values.length===3&&values.every(value=>typeof value==='string')) ||
         ![data.comment,data.next].every(value=>typeof value==='string'&&value.trim()))throw Error('校谱结果不完整，请重新评分。');
@@ -316,7 +315,7 @@ $('review').onclick=async()=>{
       $('notice').textContent=`${data.reason || 'AI 评分暂不可用'}，已显示${summary}，可稍后重新评分。`;
       return;
     }
-    if(!response.ok||data.action!=='studio'||!Array.isArray(data.scores)||data.scores.length!==3||
+    if(data.action!=='studio'||!Array.isArray(data.scores)||data.scores.length!==3||
       !data.scores.every(n=>Number.isInteger(n)&&n>=0&&n<=100)||![data.comment,data.next].every(s=>typeof s==='string'&&s.trim()))
       throw Error(data.error||'未获得有效评阅，请调整习作后重试。');
     const key=kind+(kind==='brush'?$('brush').dataset.focus:kind==='voice'?$('poem').value:window.ciCompose.key());

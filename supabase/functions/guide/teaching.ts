@@ -4,6 +4,8 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+// 打包进无服务器函数后没有仓库目录，用同一份公开标注兜底。
+import bundledPoemMeta from "../../../data/teaching/poem-meta.json" with { type: "json" };
 // 出题和基础导学不依赖文件系统，静态页面可以复用相同规则。
 import { imagesOf, phaseLabel, splitPoemLines } from "../../../js/guide/lessons.js";
 export { buildQuiz, phaseLabel, splitPoemLines, tutorFallback, tutorFocus } from "../../../js/guide/lessons.js";
@@ -72,11 +74,16 @@ let metaCache: { dir: string; data: Record<string, PoemMeta> } | null = null;
 export const loadPoemMeta = (rootDir: string): Record<string, PoemMeta> => {
   if (metaCache && metaCache.dir === rootDir) return metaCache.data;
   const file = join(rootDir, "data", "teaching", "poem-meta.json");
-  let data: Record<string, PoemMeta> = {};
+  let data: Record<string, PoemMeta> = bundledPoemMeta as unknown as Record<string, PoemMeta>;
   try {
-    if (existsSync(file)) data = JSON.parse(readFileSync(file, "utf8"));
+    if (existsSync(file)) {
+      const parsed = JSON.parse(readFileSync(file, "utf8"));
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        data = parsed;
+      }
+    }
   } catch (error) {
-    console.warn("poem-meta.json 读取失败，lesson/quiz 将降级", error);
+    console.warn("poem-meta.json 读取失败，改用打包的公开标注", error);
   }
   metaCache = { dir: rootDir, data };
   return data;

@@ -1,0 +1,22 @@
+# Netlify 只发布前端静态目录，并把 /api/guide 交给函数；源码、日志与密钥不进入发布目录。
+[build]
+  command = "node scripts/build-netlify.mjs"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/guide"
+  to = "/.netlify/functions/guide"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/api/guide"
+  [headers.values]
+    Cache-Control = "no-store"
